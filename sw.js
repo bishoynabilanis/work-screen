@@ -144,6 +144,10 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
+  if (url.pathname.endsWith('/weather.json')) {
+    return; /* weather.json is never stored or answered here: the page reads it fresh from the network, offline means the plain sky */
+  }
+
   if (url.pathname.endsWith('/feed.json')) {
     event.respondWith(handleFeed(request));
     return;

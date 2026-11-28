@@ -66,6 +66,17 @@
     }
   } catch (e) { /* lighting stays as before */ }
   var winMats = [], cityLights = [], lampGlows = [];
+  /* Idea 61: weather overlays. All hidden until a valid, fresh weather.json is read from our own site. */
+  var rainPlanes = [], tempShown = null, cloudSprites = [], rainMat = null;
+  (function () {
+    try {
+      var rc = document.createElement('canvas'); rc.width = 128; rc.height = 256; var rx = rc.getContext('2d');
+      rx.strokeStyle = 'rgba(235,245,255,0.75)'; rx.lineWidth = 2;
+      for (var q = 0; q < 26; q++) { var x0 = (q * 53) % 128, y0 = (q * 97) % 256; rx.beginPath(); rx.moveTo(x0, y0); rx.lineTo(x0 - 5, y0 + 34 + (q % 4) * 8); rx.stroke(); }
+      var rt = new THREE.CanvasTexture(rc);
+      rainMat = new THREE.MeshBasicMaterial({ map: rt, transparent: true, opacity: 0.55, depthWrite: false });
+    } catch (e) { rainMat = null; }
+  })();
   var sun = new THREE.DirectionalLight(0xfff3dc, 1.9);
   sun.position.set(1.5, 24, 22.5);
   sun.target.position.set(11.5, 0, 8.5); scene.add(sun.target);
@@ -151,6 +162,7 @@
         bld.position.set(win.position.x - 1.0 + cl * 0.33, -1.35 + 0.15 + ((cl * 37 + i * 11) % 9) * 0.05, 0.23);
         bld.visible = false; bld.userData.seed = (cl * 7 + i * 3) % 5; g.add(bld); cityLights.push(bld);
       }
+      if (rainMat) { var rp = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.2), rainMat); rp.position.set(win.position.x, 0.2, 0.31); rp.visible = false; g.add(rp); rainPlanes.push(rp); }
       var frame = box(2.8, 3.4, 0.08, 0xffffff);
       frame.position.set(win.position.x, 0.2, 0.17);
       g.add(frame);
@@ -778,7 +790,7 @@
   function refreshAvoid() {
     
     var lr = labelLayer.getBoundingClientRect(); avoidRects = [];
-    ['.o3-floors', '.o3-floors-toggle', '.o3-sound', '.o3-view', '.o3-clock', '.o3-cams', '.o3-fs-btn', '.o3-modes', '.o3-fsbtn'].forEach(function (sel) {
+    ['.o3-floors', '.o3-floors-toggle', '.o3-sound', '.o3-view', '.o3-clock', '.o3-temp', '.o3-cams', '.o3-fs-btn', '.o3-modes', '.o3-fsbtn'].forEach(function (sel) {
       var n = host.querySelectorAll(sel);
       for (var i = 0; i < n.length; i++) { var r = n[i].getBoundingClientRect(); if (r.width > 4 && r.height > 4) { avoidRects.push({ l: r.left - lr.left - 4, t: r.top - lr.top - 4, r: r.right - lr.left + 4, b: r.bottom - lr.top + 4 }); } }
     });
@@ -862,11 +874,66 @@
   var sunDisc = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24), new THREE.MeshBasicMaterial({ color: 0xfff2b0, fog: false }));
   sunDisc.position.set(-14, 16, -22); sunDisc.lookAt(camera.position.x, camera.position.y, camera.position.z); scene.add(sunDisc);
   var clockEl = document.createElement('div'); clockEl.className = 'o3-clock'; (host.querySelector('.o3-stage') || host).appendChild(clockEl);
+  var tempEl = document.createElement('div'); tempEl.className = 'o3-temp'; tempEl.hidden = true; (host.querySelector('.o3-stage') || host).appendChild(tempEl);
   function dubaiHour() {
     var m = /[?&]hour=([0-9.]+)/.exec(location.search); if (m) { return parseFloat(m[1]) % 24; }
     var d = new Date(Date.now() + 4 * 3600 * 1000); return d.getUTCHours() + d.getUTCMinutes() / 60;
   }
   function lerpC(a, b, k) { return new THREE.Color(a).lerp(new THREE.Color(b), k); }
+  /* Idea 61: weather comes only from our own weather.json (written hourly by a server-side job). No third-party request here. */
+  var wxData = null, WX_KEYS = ['cloud', 'code', 'temp', 'updated'], WX_MAX_AGE = 3 * 3600 * 1000;
+  function wxValid(j) {
+    if (!j || typeof j !== 'object' || Array.isArray(j)) { return null; }
+    var ks = Object.keys(j).sort(); if (ks.join() !== WX_KEYS.join()) { return null; }
+    if (typeof j.code !== 'number' || typeof j.cloud !== 'number' || typeof j.temp !== 'number' || typeof j.updated !== 'string') { return null; }
+    if (!(j.cloud >= 0 && j.cloud <= 100) || !(j.temp > -30 && j.temp < 70) || !(j.code >= 0 && j.code <= 99)) { return null; }
+    var ts = Date.parse(j.updated); if (!(ts > 0)) { return null; }
+    return { code: j.code, cloud: j.cloud, temp: Math.round(j.temp), ts: ts };
+  }
+  window.__o3Wx = function () { var w = curWx(); return w ? { code: w.code, cloud: w.cloud, temp: w.temp, clouds: cloudSprites.filter(function (c) { return c.visible; }).length, rain: rainPlanes.length && rainPlanes[0].visible ? 1 : 0, bar: tempEl.hidden ? 0 : 1 } : null; }; /* read-only, coarse values, for tests */
+  function curWx() { if (!wxData) { return null; } var age = Date.now() - wxData.ts; return (age > WX_MAX_AGE || age < -600000) ? null : wxData; }
+  function loadWx() {
+    try {
+      fetch('weather.json?m=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
+        .then(function (r) { return r && r.ok ? r.json() : null; })
+        .then(function (j) { wxData = wxValid(j); applyTime(); })
+        .catch(function () { /* no weather: keep the plain sky */ });
+    } catch (e) { /* ignore */ }
+  }
+  function drawTemp(t) {
+    if (tempShown === t) { return; }
+    tempEl.innerHTML = '<span class="o3-temp-k">\u062d\u0631\u0627\u0631\u0629</span> <span class="o3-temp-v" dir="ltr">' + t + '\u00B0</span>';
+    tempShown = t;
+  }
+  function placeTemp() { tempEl.style.top = (clockEl.offsetTop + clockEl.offsetHeight + 6) + 'px'; }
+  function ensureClouds() {
+    if (cloudSprites.length || !scene) { return; }
+    try {
+      var cc = document.createElement('canvas'); cc.width = 128; cc.height = 64; var cx = cc.getContext('2d');
+      [[40, 36, 26], [66, 28, 30], [92, 38, 24], [64, 42, 34]].forEach(function (b) { var gr = cx.createRadialGradient(b[0], b[1], 2, b[0], b[1], b[2]); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 128, 64); });
+      var ct = new THREE.CanvasTexture(cc);
+      var pos = [[-18, 17, -21.5], [-7, 20, -21.5], [3, 15, -21.5], [-13, 11, -21.5], [8, 19, -21.5], [-2, 24, -21.5], [13, 13, -21.5], [-24, 22, -21.5]];
+      pos.forEach(function (q) { var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, transparent: true, opacity: 0.9, depthWrite: false, fog: false })); sp.position.set(q[0], q[1], q[2]); sp.scale.set(14, 7, 1); sp.visible = false; scene.add(sp); cloudSprites.push(sp); });
+    } catch (e) { cloudSprites = []; }
+  }
+  function applyWeather(day, sky, glass) {
+    var wx = curWx(), cl = wx ? wx.cloud / 100 : 0;
+    var rain = !!wx && ((wx.code >= 51 && wx.code <= 67) || (wx.code >= 80 && wx.code <= 82) || wx.code >= 95);
+    var haze = !!wx && (wx.code === 45 || wx.code === 48);
+    if (wx) {
+      ensureClouds();
+      sky.lerp(lerpC(0x151b2b, 0x9aa7b8, day), Math.min(0.75, 0.45 * cl + (rain ? 0.2 : 0)));
+      if (haze) { sky.lerp(lerpC(0x151b2b, 0xd8c39c, day), 0.55); }
+      glass.lerp(lerpC(0x0b1738, 0x9aa7b8, day), 0.35 * cl + (haze ? 0.2 : 0));
+    }
+    var n = wx ? Math.round(cl * cloudSprites.length) : 0;
+    cloudSprites.forEach(function (sp, i) { sp.visible = i < n; if (sp.visible) { sp.material.color.copy(lerpC(0x2a3350, 0xffffff, day)); } });
+    rainPlanes.forEach(function (rp) { rp.visible = rain; });
+    tempEl.hidden = !wx; if (wx) { drawTemp(wx.temp); placeTemp(); }
+    sunDisc.material.transparent = !!wx; sunDisc.material.opacity = wx ? Math.max(0.2, 1 - 0.75 * cl - (haze ? 0.3 : 0)) : 1;
+    sunDisc.material.needsUpdate = true;
+    sun.intensity *= wx ? Math.max(0.35, 1 - 0.45 * cl - (rain ? 0.15 : 0)) : 1;
+  }
   function applyTime() {
     var h = dubaiHour();
     // daylight 0..1: dark before 5:30, ramps to full by 7:30, falls from 17:00 to 19:00
@@ -874,10 +941,12 @@
     var warm = (h > 5.5 && h < 8) ? 1 - Math.abs(h - 6.7) / 1.3 : (h > 16.5 && h < 19.3) ? 1 - Math.abs(h - 17.9) / 1.4 : 0; warm = Math.max(0, Math.min(1, warm));
     var night = 1 - day;
     var sky = lerpC(0x0c1428, 0xdfeaf5, day); if (warm > 0) { sky.lerp(new THREE.Color(0xf0a878), warm * 0.55); }
-    renderer.setClearColor(sky, 1); scene.fog.color.copy(sky);
+    // (sky colour is set after weather is applied below)
     hemi.intensity = 0.42 + 0.53 * day; hemi.color.set(lerpC(0xb8c6ff, 0xffffff, day));
     sun.intensity = 0.1 + 0.65 * day; sun.color.set(lerpC(0xfff3dc, 0xffb070, warm));
     var glass = lerpC(0x0b1738, 0xbfe3ff, day); if (warm > 0) { glass.lerp(new THREE.Color(0xffc99a), warm * 0.6); }
+    applyWeather(day, sky, glass);
+    renderer.setClearColor(sky, 1); scene.fog.color.copy(sky);
     winMats.forEach(function (m) { m.color.copy(glass); });
     cityLights.forEach(function (b) { b.visible = night > 0.35 && ((b.userData.seed + Math.floor(h * 2)) % 5 !== 0); });
     lampGlows.forEach(function (l) { l.pool.material.opacity = 0.5 * night; l.head.material.color.set(night > 0.4 ? 0xffd27a : 0x777c86); });
@@ -889,9 +958,10 @@
     sunDisc.lookAt(camera.position);
     var hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
     clockEl.textContent = (isDay ? '☀ ' : '☾ ') + 'دبي ' + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
-    clockEl.className = 'o3-clock' + (night > 0.5 ? ' is-night' : '');
+    clockEl.className = 'o3-clock' + (night > 0.5 ? ' is-night' : ''); if (!tempEl.hidden) { placeTemp(); }
   }
   applyTime(); setInterval(applyTime, 15000);
+  loadWx(); setInterval(loadWx, 30 * 60000);
 
   var walkRing = null, walkFor = null;
   function walk(item) {
@@ -1205,7 +1275,7 @@
     var zRects = [];
     (function () { /* keep labels clear of the floor menu, camera buttons and clock */
       var cw = canvasWrap.getBoundingClientRect();
-      ['.o3-floors', '.o3-floors-toggle', '.o3-cams', '.o3-clock', '.o3-fs-btn'].forEach(function (sel) {
+      ['.o3-floors', '.o3-floors-toggle', '.o3-cams', '.o3-clock', '.o3-temp', '.o3-fs-btn'].forEach(function (sel) {
         var e = host.querySelector(sel); if (!e || e.hidden) { return; }
         var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') { return; }
         var r = e.getBoundingClientRect(); if (!r.width) { return; }

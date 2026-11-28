@@ -18,5 +18,15 @@ if (!/ver: \(e\.ver === true \|\| e\.ver === false\) \? e\.ver : undefined/.test
 var sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 if (/SHELL\s*=\s*\[[^\]]*feed\.json/.test(sw)) { bad.push('sw.js pre-caches feed.json'); }
 if (/cache\.put\(key, copy\)/.test(sw)) { bad.push('sw.js stores feed.json responses'); }
+/* Idea 61: weather.json may hold only the three coarse fields plus its timestamp. */
+var wxPath = path.join(root, 'weather.json');
+if (fs.existsSync(wxPath)) {
+  var wx = null; try { wx = JSON.parse(fs.readFileSync(wxPath, 'utf8')); } catch (e) { bad.push('weather.json is not valid JSON'); }
+  if (wx) {
+    if (Object.keys(wx).sort().join() !== 'cloud,code,temp,updated') { bad.push('weather.json keys must be exactly cloud, code, temp, updated'); }
+    if (typeof wx.code !== 'number' || typeof wx.cloud !== 'number' || typeof wx.temp !== 'number') { bad.push('weather.json code, cloud and temp must be numbers'); }
+    if (typeof wx.updated !== 'string' || !(Date.parse(wx.updated) > 0)) { bad.push('weather.json updated must be a date string'); }
+  }
+}
 if (bad.length) { console.error('GUARD FAILED:\n' + bad.join('\n')); process.exit(1); }
 console.log('guard ok: free text off, feed.json clean, service worker does not store feed.json');
