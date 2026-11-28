@@ -2576,3 +2576,17 @@
   setTimeout(function () { try { renderLog(); renderSummary(); renderDecisions(); renderWaiting(); } catch (e) { /* optional */ } try { updateBadge(); } catch (e) { /* optional */ } }, 1500);
   setInterval(function () { try { renderSummary(); renderCard(); } catch (e) { /* optional */ } }, 60000);
 })();
+
+/* RELOAD66-BEGIN. Idea 66. When the screen comes back after being hidden for 10 minutes or more, reload once so the home-screen app picks up the newest version. Under 10 minutes: nothing happens. No text is shown. */
+(function (win, doc) {
+  'use strict';
+  var LIMIT = win.__RELOAD_LIMIT_MS || 600000, hiddenAt = 0;
+  function onVis() {
+    var now = Date.now();
+    if (doc.hidden) { if (!hiddenAt) { hiddenAt = now; } return; }
+    var was = hiddenAt; hiddenAt = 0;
+    if (was && now - was >= LIMIT) { try { win.location.reload(); } catch (e) { /* optional */ } }
+  }
+  doc.addEventListener('visibilitychange', onVis);
+})(window, document);
+/* RELOAD66-END */
