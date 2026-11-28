@@ -4,13 +4,15 @@
 var fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 function rd(f) { return fs.readFileSync(path.join(root, f), 'utf8'); }
 var html = rd('index.html'), readme = rd('README.md');
-var script = rd('scripts/update-weather.js'), wf = rd('.github/workflows/weather.yml'), o3 = rd('office3d.js'), sw = rd('sw.js'), app = rd('app.js');
+var a11y = rd('a11y.css'), script = rd('scripts/update-weather.js'), wf = rd('.github/workflows/weather.yml'), o3 = rd('office3d.js'), sw = rd('sw.js'), app = rd('app.js');
 if (process.env.WX_BAD) {
   script = script.replace('latitude=25.2&longitude=55.3', 'latitude=25.204849&longitude=55.270783') + "\nrequire('fs').readFileSync('feed.json');";
   wf = wf.replace("cron: '17 * * * *'", "cron: '*/5 * * * *'").replace('contents: write', 'contents: write\n  actions: write\n  issues: write');
   html = html.replace('Weather data: Open-Meteo.com', 'Weather');
   readme = 'Static page.';
   o3 += "\nfetch('https://api.open-meteo.com/v1/forecast');";
+  o3 = o3.replace("tempEl.hidden = !wx;", 'tempEl.hidden = false;').replace("className = 'o3-temp'", "className = 'o3-sign'");
+  a11y = a11y.replace('font: 700 14px', 'font: 700 11px');
   sw = sw.replace("endsWith('/weather.json')", "endsWith('/nothing.json')");
 }
 var bad = [], n = 0; function chk(ok, t) { n++; if (!ok) { bad.push(t); } }
@@ -57,5 +59,10 @@ chk(/fetch\('weather\.json\?m='/.test(o3), 'reader fetches our own weather.json'
 chk(/WX_MAX_AGE = 3 \* 3600 \* 1000/.test(o3), 'reader treats data older than 3 hours as missing');
 chk(/ks\.join\(\) !== WX_KEYS\.join\(\)/.test(o3), 'reader refuses a file with extra or missing keys');
 chk(/endsWith\('\/weather\.json'\)\) \{\n    return;/.test(sw), 'service worker does not store or answer weather.json');
+/* v3: temperature is a DOM bar under the clock, not a 3D sign */
+chk(/tempEl\.hidden = !wx;/.test(o3) && /tempEl\.hidden = true/.test(o3), 'temperature bar is hidden unless valid fresh weather exists');
+chk(!/tempPlane|tempTex|CanvasTexture\(tc\)/.test(o3), 'no 3D temperature sign is left in the scene');
+chk(/className = 'o3-temp'/.test(o3) && /'\.o3-clock', '\.o3-temp'/.test(o3) && /'\.o3-cams', '\.o3-clock', '\.o3-temp'/.test(o3), 'name labels keep clear of the temperature bar');
+chk(/\.o3-temp \{[^}]*font: 700 14px/.test(a11y) && /\.o3-temp-v \{[^}]*font-size: 16px/.test(a11y) && /\.o3-temp\[hidden\] \{ display: none; \}/.test(a11y), 'bar text is at least 14px and the hidden state really hides it');
 if (bad.length) { console.error('weather test FAILED (' + bad.length + ' of ' + n + '):\n' + bad.join('\n')); process.exit(1); }
 console.log('weather ok: ' + n + ' of ' + n + ' checks');
