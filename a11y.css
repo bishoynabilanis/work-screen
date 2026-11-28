@@ -23,3 +23,44 @@ html:not([data-theme]) .sheet-close { background: #c2410c !important; background
 .o3-temp[hidden] { display: none; }
 .o3-temp-k { font-size: 14px; color: #dbe7f5; }
 .o3-temp-v { font-size: 16px; font-weight: 800; }
+
+/* idea 64: status shapes beside colour. running = circle, waiting or stale = square, done = diamond, blocked = triangle, none or unknown = empty ring. */
+html .op-dot { width: 14px; height: 14px; box-sizing: border-box; }
+html .op-chip .op-dot { width: 12px; height: 12px; }
+html .op-dot[data-state="done"] { border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: none; }
+html .op-dot[data-state="stale"] { border-radius: 2px; box-shadow: none; }
+html .op-dot[data-state="none"] { background: transparent; border: 2px solid #9ca3af; box-shadow: none; }
+.sheet-state::before, .o3-label::before { content: ''; display: inline-block; width: 10px; height: 10px; background: currentColor; border-radius: 50%; }
+.sheet-state::before { margin-inline-end: 6px; vertical-align: -1px; }
+.sheet-state[data-state="waiting"]::before { border-radius: 2px; }
+.sheet-state[data-state="done"]::before { border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.sheet-state[data-state="blocked"]::before { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.sheet-state[data-state="unknown"]::before { background: transparent; border: 2px solid currentColor; box-sizing: border-box; }
+.o3-label::before { position: absolute; top: 50%; margin-top: -6px; inset-inline-start: -16px; width: 12px; height: 12px; background: #9ca3af; box-shadow: 0 0 0 2px #070d18; }
+.o3-label[data-state="running"]::before { background: #4ade80; }
+.o3-label[data-state="waiting"]::before { background: #fbbf24; border-radius: 2px; }
+.o3-label[data-state="done"]::before { background: #38bdf8; border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: none; }
+.o3-label[data-state="blocked"]::before { background: #f87171; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: none; }
+.o3-label:not([data-state])::before, .o3-label[data-state="unknown"]::before { background: transparent; border: 2px solid #9ca3af; box-sizing: border-box; }
+
+/* idea 64: user asks for more contrast. Brighter muted text, solid borders, no glow. */
+@media (prefers-contrast: more) {
+  :root, html[data-theme] { --muted: #e5e7eb; --text-soft: #f4f5f7; --line: rgba(255, 255, 255, 0.55); --line-strong: #ffffff; }
+  html .op-dot, html .op-dot[data-state] { box-shadow: none; animation: none; }
+  html .op-dot[data-state="none"] { border-color: #ffffff; }
+  .o3-label, .o3-status { border-width: 2px !important; box-shadow: none !important; }
+  .o3-label[data-state], .o3-status[data-state] { border-color: #ffffff !important; }
+  .sheet-state, .op-state, .pin-item { border-color: #ffffff !important; }
+  .sheet-state, .op-state, .pin-state { color: #ffffff !important; }
+}
+
+/* idea 64: Windows high contrast and other forced-colour modes. Shapes keep their meaning because they are drawn by shape, not only by colour. */
+@media (forced-colors: active) {
+  html .op-dot, html .op-dot[data-state] { background: CanvasText; box-shadow: none; animation: none; forced-color-adjust: none; }
+  html .op-dot[data-state="none"] { background: Canvas; border: 2px solid CanvasText; }
+  .sheet-state::before, .sheet-state[data-state]::before { background: CanvasText; }
+  .sheet-state[data-state="unknown"]::before { background: Canvas; border-color: CanvasText; }
+  .o3-label::before, .o3-label[data-state]::before { background: CanvasText; box-shadow: 0 0 0 2px Canvas; }
+  .o3-label:not([data-state])::before, .o3-label[data-state="unknown"]::before { background: Canvas; border-color: CanvasText; }
+  .o3-label, .o3-status, .sheet-state, .op-state, .pin-item { border: 2px solid CanvasText !important; box-shadow: none !important; }
+}
