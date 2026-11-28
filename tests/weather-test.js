@@ -3,10 +3,13 @@
 'use strict';
 var fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 function rd(f) { return fs.readFileSync(path.join(root, f), 'utf8'); }
+var html = rd('index.html'), readme = rd('README.md');
 var script = rd('scripts/update-weather.js'), wf = rd('.github/workflows/weather.yml'), o3 = rd('office3d.js'), sw = rd('sw.js'), app = rd('app.js');
 if (process.env.WX_BAD) {
   script = script.replace('latitude=25.2&longitude=55.3', 'latitude=25.204849&longitude=55.270783') + "\nrequire('fs').readFileSync('feed.json');";
   wf = wf.replace("cron: '17 * * * *'", "cron: '*/5 * * * *'").replace('contents: write', 'contents: write\n  actions: write\n  issues: write');
+  html = html.replace('Weather data: Open-Meteo.com', 'Weather');
+  readme = 'Static page.';
   o3 += "\nfetch('https://api.open-meteo.com/v1/forecast');";
   sw = sw.replace("endsWith('/weather.json')", "endsWith('/nothing.json')");
 }
@@ -42,7 +45,12 @@ chk(/runs-on: ubuntu-latest/.test(wf) && !/self-hosted/.test(wf), 'runs on a fre
 chk(/git add weather\.json\n/.test(wf) && !/git add (-A|\.)/.test(wf) && !/feed\.json/.test(wf), 'workflow commits weather.json only');
 chk(/git diff --cached --quiet && exit 0/.test(wf), 'workflow commits only when the file changed');
 /* page: no third-party request from the visitor's browser */
-chk(!/open-meteo/i.test(o3) && !/open-meteo/i.test(app) && !/open-meteo/i.test(rd('index.html')), 'page code never mentions Open-Meteo');
+chk(!/open-meteo/i.test(o3) && !/open-meteo/i.test(app), 'scene and app code never mention Open-Meteo');
+var om = html.match(/open-meteo/gi) || [];
+chk(om.length === 2 && /<a href="https:\/\/open-meteo\.com\/" rel="noopener noreferrer"[^>]*>Weather data: Open-Meteo\.com<\/a>/.test(html), 'index.html mentions Open-Meteo only in the credit link');
+chk(!/<(script|link|img|iframe)[^>]*open-meteo/i.test(html), 'index.html loads nothing from Open-Meteo');
+chk(/Weather data: Open-Meteo\.com<\/a><\/footer>/.test(html) && /min-height:44px/.test(html.match(/<a href="https:\/\/open-meteo[^>]*>/)[0]), 'credit sits in the footer with a 44px touch area');
+chk(/Open-Meteo/.test(readme) && /CC BY 4\.0/.test(readme), 'README credits Open-Meteo and the CC BY 4.0 licence');
 var fetches = (o3.match(/fetch\(\s*['"][^'"]+['"]/g) || []);
 chk(fetches.length >= 1 && fetches.every(function (x) { return !/https?:|\/\//.test(x); }), 'every fetch in office3d.js is a same-site relative address');
 chk(/fetch\('weather\.json\?m='/.test(o3), 'reader fetches our own weather.json');
