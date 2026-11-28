@@ -1282,12 +1282,47 @@
   function kickAll() { feedPoller.kick(); statusPoller.kick(); }
   /* POLL58-END */
   var statusLines = [], statusSeen = {}, statusSince = '12h';
+  /* DEMO67-BEGIN. Idea 65. Open the screen with ?demo=1 for a safe recording: the live ntfy feeds are off, nothing is read from or saved to this phone, and a few staff get made-up states (working, done and blocked) so every status shape shows. A banner says it is a demo. Without ?demo=1 nothing here runs. */
+  var DEMO = /[?&]demo=1(?:&|$)/.test(String(window.location.search || ''));
+  var demoDone = false;
+  function demoStatus(done) {
+    if (demoDone) { if (done) { done('quiet'); } return; }
+    if (!baseFeed || !Array.isArray(baseFeed.staff) || baseFeed.staff.length < 7) { if (done) { done('news'); } return; }
+    demoDone = true;
+    var now = Date.now(), plan = [['start', 0], ['start', 0], ['start', 0], ['done', 1], ['done', 1], ['done', 1], ['blocked', 0]];
+    plan.forEach(function (p, i) {
+      var st = baseFeed.staff[i], job = jobSafe(st.title, 40) || 'شغلانة', base = now - (i + 1) * 90000;
+      function line(state, ms, n) { statusLines.push({ mid: 'demo' + i + n, id: st.id, name: st.name, text: job, state: state, ver: null, next: '', done: -1, pending: -1, job: job, result: state === 'done' ? 'got' : '', ms: ms, ask: '', options: [] }); }
+      if (p[0] === 'done') { line('start', base - 120000, 's'); line('done', base, 'd'); } else { line(p[0], base, 'x'); }
+    });
+    [['q-gen', 'إبراهيم', 'مراجع عام مستقل', 'start'], ['q1', 'منى', 'الحقائق', 'done'], ['q2', 'أحمد', 'اختبار جيسيكا', 'late'], ['q3', 'رنا', 'الروابط', 'start']].forEach(function (r, i) {
+      var ms = now - (i + 2) * 45000;
+      if (r[3] === 'late') { ms = now - 3 * 3600000; r = [r[0], r[1], r[2], 'start']; }
+      if (r[3] === 'done') { statusLines.push({ mid: 'demoq' + i + 's', id: r[0], name: r[1], text: r[2], state: 'start', ver: null, next: '', done: -1, pending: -1, job: r[2], result: '', ms: ms - 90000, ask: '', options: [] }); }
+      statusLines.push({ mid: 'demoq' + i, id: r[0], name: r[1], text: r[2], state: r[3], ver: null, next: '', done: -1, pending: -1, job: r[2], result: r[3] === 'done' ? 'got' : '', ms: ms, ask: '', options: [] });
+    });
+    statusLines.sort(function (a, b) { return b.ms - a.ms; });
+    try { learnAvg(); renderLog(); renderCard(); } catch (e) { /* optional */ }
+    try { applyMerged(); } catch (e) { /* optional */ }
+    try { renderSummary(); } catch (e) { /* optional */ }
+    if (done) { done('news'); }
+  }
+  if (DEMO) {
+    try {
+      var db = document.createElement('div'); db.id = 'demoBanner'; db.setAttribute('role', 'status');
+      db.textContent = 'عرض تجريبي: الحالات دي مش حقيقية';
+      db.style.cssText = 'display:block;box-sizing:border-box;min-height:44px;padding:10px 12px;background:#070d18;color:#22d3ee;border-bottom:2px solid #22d3ee;font:700 14px/1.6 "Noto Kufi Arabic",system-ui,sans-serif;text-align:center;direction:rtl';
+      document.body.insertBefore(db, document.body.firstChild);
+    } catch (e) { /* optional */ }
+  }
+  /* DEMO67-END */
   var TL_KEY = 'ws-timeline-v1';
-  function saveTL() { try { localStorage.setItem(TL_KEY, JSON.stringify(statusLines.slice(0, 500).map(function (e) { return { mid: e.mid, id: e.id, name: e.name, text: e.text, state: e.state, job: e.job, ms: e.ms, ask: e.ask || '', options: e.options || [], done: e.done, pending: e.pending, ver: (e.ver === true || e.ver === false) ? e.ver : undefined }; }))); } catch (e) { /* storage full or blocked */ } }
-  function restoreTL() { try { var a = JSON.parse(localStorage.getItem(TL_KEY) || '[]'); if (Array.isArray(a)) { a.slice(0, 500).forEach(function (e) { if (e && e.mid && e.ms && e.text) { statusSeen[e.mid] = true; statusSince = e.mid; statusLines.push({ mid: String(e.mid), id: cleanText(e.id, 40), name: cleanText(e.name, 40), text: FREE_TEXT_OK ? (publicText(cleanText(e.text, 160)) || NOJOB) : (jobSafe(e.job, 40) || NOJOB), state: e.state === 'done' ? 'done' : (e.state === 'blocked' ? 'blocked' : 'start'), next: '', ver: (e.ver === true ? true : (e.ver === false ? false : null)), done: (isFinite(+e.done) && +e.done >= 0 ? Math.min(9999, Math.floor(+e.done)) : -1), pending: (isFinite(+e.pending) && +e.pending >= 0 ? Math.min(9999, Math.floor(+e.pending)) : -1), job: jobSafe(e.job, 40), result: '', ms: +e.ms, ask: (cleanText(e.ask, 140) === PRIV_PH ? '' : (FREE_TEXT_OK ? cleanText(e.ask, 140) : (cleanText(e.ask, 140) ? 'في قرار مستني' : ''))), options: FREE_TEXT_OK ? cleanOpts(e.options) : [] }); } }); statusLines.sort(function (x, y) { return y.ms - x.ms; }); } } catch (e) { console.warn('restoreTL', String(e)); statusLines = []; } }
+  function saveTL() { if (DEMO) { return; } try { localStorage.setItem(TL_KEY, JSON.stringify(statusLines.slice(0, 500).map(function (e) { return { mid: e.mid, id: e.id, name: e.name, text: e.text, state: e.state, job: e.job, ms: e.ms, ask: e.ask || '', options: e.options || [], done: e.done, pending: e.pending, ver: (e.ver === true || e.ver === false) ? e.ver : undefined }; }))); } catch (e) { /* storage full or blocked */ } }
+  function restoreTL() { if (DEMO) { return; } try { var a = JSON.parse(localStorage.getItem(TL_KEY) || '[]'); if (Array.isArray(a)) { a.slice(0, 500).forEach(function (e) { if (e && e.mid && e.ms && e.text) { statusSeen[e.mid] = true; statusSince = e.mid; statusLines.push({ mid: String(e.mid), id: cleanText(e.id, 40), name: cleanText(e.name, 40), text: FREE_TEXT_OK ? (publicText(cleanText(e.text, 160)) || NOJOB) : (jobSafe(e.job, 40) || NOJOB), state: e.state === 'done' ? 'done' : (e.state === 'blocked' ? 'blocked' : 'start'), next: '', ver: (e.ver === true ? true : (e.ver === false ? false : null)), done: (isFinite(+e.done) && +e.done >= 0 ? Math.min(9999, Math.floor(+e.done)) : -1), pending: (isFinite(+e.pending) && +e.pending >= 0 ? Math.min(9999, Math.floor(+e.pending)) : -1), job: jobSafe(e.job, 40), result: '', ms: +e.ms, ask: (cleanText(e.ask, 140) === PRIV_PH ? '' : (FREE_TEXT_OK ? cleanText(e.ask, 140) : (cleanText(e.ask, 140) ? 'في قرار مستني' : ''))), options: FREE_TEXT_OK ? cleanOpts(e.options) : [] }); } }); statusLines.sort(function (x, y) { return y.ms - x.ms; }); } } catch (e) { console.warn('restoreTL', String(e)); statusLines = []; } }
   var PRIV_PH = 'نشاط على حساب، التفاصيل مخفية';
   function cleanOpts(a) { var o = []; if (Array.isArray(a)) { a.slice(0, 3).forEach(function (x) { var t = cleanText(typeof x === 'string' ? x : '', 50); if (t && t !== PRIV_PH) { o.push(t); } }); } return o; }
   function pollStatus(done) {
+    if (DEMO) { demoStatus(done); return; }
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tmo = ctl ? window.setTimeout(function () { ctl.abort(); }, 25000) : 0;  /* aborts a hung request just before the 30 s watchdog, so an old request can never overlap the next one */
     fetch(STATUS_BASE + '/json?poll=1&since=' + encodeURIComponent(statusSince), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .then(function (r) { if (tmo) { window.clearTimeout(tmo); } if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.text(); }, function (e) { if (tmo) { window.clearTimeout(tmo); } throw e; })
@@ -2391,6 +2426,7 @@
 
   window.__o3Live = function (b) { if (ingestLive({ event: 'message', id: 'dbg' + Math.random(), time: Math.floor(Date.now() / 1000), message: JSON.stringify(b) })) { applyMerged(); } };
   function startLive() {
+    if (DEMO) { return; }
     if (typeof EventSource === 'undefined') {
       return;
     }
@@ -2576,3 +2612,17 @@
   setTimeout(function () { try { renderLog(); renderSummary(); renderDecisions(); renderWaiting(); } catch (e) { /* optional */ } try { updateBadge(); } catch (e) { /* optional */ } }, 1500);
   setInterval(function () { try { renderSummary(); renderCard(); } catch (e) { /* optional */ } }, 60000);
 })();
+
+/* RELOAD66-BEGIN. Idea 66. When the screen comes back after being hidden for 10 minutes or more, reload once so the home-screen app picks up the newest version. Under 10 minutes: nothing happens. No text is shown. */
+(function (win, doc) {
+  'use strict';
+  var LIMIT = win.__RELOAD_LIMIT_MS || 600000, hiddenAt = 0;
+  function onVis() {
+    var now = Date.now();
+    if (doc.hidden) { if (!hiddenAt) { hiddenAt = now; } return; }
+    var was = hiddenAt; hiddenAt = 0;
+    if (was && now - was >= LIMIT) { try { win.location.reload(); } catch (e) { /* optional */ } }
+  }
+  doc.addEventListener('visibilitychange', onVis);
+})(window, document);
+/* RELOAD66-END */
