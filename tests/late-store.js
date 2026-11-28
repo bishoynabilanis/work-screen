@@ -10,6 +10,7 @@ if (process.env.LATE_BAD) { code = code.replace("lateAvg[d] = [n,", "lateAvg[d +
 var store = {}, bad = [];
 var NOW = 1800000000000, MIN = 60000;
 var ctx = { localStorage: { getItem: function (k) { return k in store ? store[k] : null; }, setItem: function (k, v) { store[k] = String(v); } }, Date: Date, Math: Math, JSON: JSON, isFinite: isFinite, Object: Object, Array: Array, String: String, console: console };
+ctx.DEMO = false; /* the real page defines DEMO (idea 65); normal mode */
 ctx.baseFeed = { staff: [{ id: 'w1', dept: 'content' }, { id: 'w2', dept: 'content' }, { id: 'w3', dept: 'seo' }] };
 var SECRET_JOB = 'اسم شغلانة سري ٩٩';
 function L(id, state, minAgo, extra) { var o = { id: id, name: 'اسم ' + id, text: SECRET_JOB, job: SECRET_JOB, state: state, ms: NOW - minAgo * MIN }; return o; }
