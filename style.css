@@ -1767,3 +1767,17 @@ body, .o3-clock, .o3-line-head, #o3-summary { font-variant-numeric: tabular-nums
 .updated.is-stale .updated-label { display: inline-flex; align-items: center; gap: 5px; color: #fbbf24 !important; font-weight: 800; }
 .updated.is-stale .updated-label::before { content: '\25B2'; font-size: 10px; color: #fbbf24; }
 .updated.is-stale .updated-value { color: #fbbf24 !important; text-shadow: none !important; }
+
+/* Idea 60: short landscape screens (phone turned sideways). Only under 500px tall; portrait, tablet, desktop and fullscreen are untouched.
+   The scene gets the whole short screen, the floor bar stays on one row, and the alert sits right above the camera bar. */
+@media screen and (orientation: landscape) and (max-height: 500px) {
+  html.o3-on:not(.o3-fs) .o3-active .o3-stage { height: calc(100dvh - 8px); min-height: 300px; }
+  html.o3-on:not(.o3-fs) .o3-floors { top: 6px; }
+  html.o3-on:not(.o3-fs) .o3-cams { bottom: 6px; }
+  html.o3-on:not(.o3-fs) .o3-fs-btn { bottom: 6px !important; }
+  html.o3-on:not(.o3-fs) .o3-alertbar { bottom: 62px; }
+}
+@media screen and (orientation: landscape) and (max-height: 500px) and (min-width: 780px) {
+  html.o3-on:not(.o3-fs) .o3-floors { flex-wrap: nowrap; width: max-content; max-width: calc(100% - 200px); }
+  html.o3-on:not(.o3-fs) .o3-floors button { white-space: nowrap; }
+}
