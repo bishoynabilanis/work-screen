@@ -1282,7 +1282,7 @@
   function kickAll() { feedPoller.kick(); statusPoller.kick(); }
   /* POLL58-END */
   var statusLines = [], statusSeen = {}, statusSince = '12h';
-  /* DEMO67-BEGIN. Idea 65. Open the screen with ?demo=1 for a safe recording: the live ntfy feeds are off, nothing is read from or saved to this phone, and a few staff get made-up states (working, done and blocked) so every status shape shows. A banner says it is a demo. Without ?demo=1 nothing here runs. */
+  /* DEMO67-BEGIN. Idea 65. Open the screen with ?demo=1 for a safe recording: the live ntfy feeds are off, the timeline and the late-time averages are neither read nor saved on this phone, and a few staff get made-up states (working, done, late) so every status shape shows. A banner says it is a demo. Without ?demo=1 nothing here runs. */
   var DEMO = /[?&]demo=1(?:&|$)/.test(String(window.location.search || ''));
   var demoDone = false;
   function demoStatus(done) {
@@ -1295,14 +1295,14 @@
       function line(state, ms, n) { statusLines.push({ mid: 'demo' + i + n, id: st.id, name: st.name, text: job, state: state, ver: null, next: '', done: -1, pending: -1, job: job, result: state === 'done' ? 'got' : '', ms: ms, ask: '', options: [] }); }
       if (p[0] === 'done') { line('start', base - 120000, 's'); line('done', base, 'd'); } else { line(p[0], base, 'x'); }
     });
-    [['q-gen', 'إبراهيم', 'مراجع عام مستقل', 'start'], ['q1', 'منى', 'الحقائق', 'done'], ['q2', 'أحمد', 'اختبار جيسيكا', 'late'], ['q3', 'رنا', 'الروابط', 'start']].forEach(function (r, i) {
-      var ms = now - (i + 2) * 45000;
-      if (r[3] === 'late') { ms = now - 3 * 3600000; r = [r[0], r[1], r[2], 'start']; }
-      if (r[3] === 'done') { statusLines.push({ mid: 'demoq' + i + 's', id: r[0], name: r[1], text: r[2], state: 'start', ver: null, next: '', done: -1, pending: -1, job: r[2], result: '', ms: ms - 90000, ask: '', options: [] }); }
-      statusLines.push({ mid: 'demoq' + i, id: r[0], name: r[1], text: r[2], state: r[3], ver: null, next: '', done: -1, pending: -1, job: r[2], result: r[3] === 'done' ? 'got' : '', ms: ms, ask: '', options: [] });
+    [['q-gen', 'start'], ['q1', 'done'], ['q2', 'late'], ['q3', 'start']].forEach(function (r, i) {
+      var ms = now - (i + 2) * 45000, state = r[1] === 'late' ? 'start' : r[1];
+      if (r[1] === 'late') { ms = now - 3 * 3600000; }
+      if (state === 'done') { statusLines.push({ mid: 'demoq' + i + 's', id: r[0], name: 'مراجع تجريبي', text: 'فحص', state: 'start', ver: null, next: '', done: -1, pending: -1, job: 'فحص', result: '', ms: ms - 90000, ask: '', options: [] }); }
+      statusLines.push({ mid: 'demoq' + i, id: r[0], name: 'مراجع تجريبي', text: 'فحص', state: state, ver: null, next: '', done: -1, pending: -1, job: 'فحص', result: state === 'done' ? 'got' : '', ms: ms, ask: '', options: [] });
     });
     statusLines.sort(function (a, b) { return b.ms - a.ms; });
-    try { learnAvg(); renderLog(); renderCard(); } catch (e) { /* optional */ }
+    try { renderLog(); renderCard(); } catch (e) { /* optional */ }
     try { applyMerged(); } catch (e) { /* optional */ }
     try { renderSummary(); } catch (e) { /* optional */ }
     if (done) { done('news'); }
@@ -1385,13 +1385,14 @@
   function deptOf(id) { var s = (baseFeed && baseFeed.staff || []).filter(function (p) { return String(p.id) === String(id); })[0], d = s && s.dept; return (typeof d === 'string' && /^[a-z0-9_-]{1,20}$/i.test(d)) ? d : 'all'; }
   function loadAvg() {
     lateAvg = {}; lateT = 0;
+    if (DEMO) { return; }
     try {
       var o = JSON.parse(localStorage.getItem(LATE_KEY) || '{}'); if (!o || typeof o !== 'object') { o = {}; }
       Object.keys(o).forEach(function (k) { var v = o[k]; if (/^[a-z0-9_-]{1,20}$/i.test(k) && Array.isArray(v) && isFinite(+v[0]) && isFinite(+v[1]) && +v[0] >= 0 && +v[1] > 0 && +v[1] <= 720) { lateAvg[k] = [Math.min(20, Math.floor(+v[0])), Math.round(+v[1] * 10) / 10]; } });
       var t = +localStorage.getItem(LATE_T_KEY); lateT = isFinite(t) && t > 0 ? t : 0;
     } catch (e) { lateAvg = {}; lateT = 0; }
   }
-  function saveAvg() { try { localStorage.setItem(LATE_KEY, JSON.stringify(lateAvg)); localStorage.setItem(LATE_T_KEY, String(lateT)); } catch (e) { /* storage full or blocked */ } }
+  function saveAvg() { if (DEMO) { return; } try { localStorage.setItem(LATE_KEY, JSON.stringify(lateAvg)); localStorage.setItem(LATE_T_KEY, String(lateT)); } catch (e) { /* storage full or blocked */ } }
   function lateKeyOf(e) { return e.id || e.name || '?'; }
   /* Learn: each finished task (a start line, then a done line of the same worker) adds its minutes to that department's average. */
   function learnAvg() {
@@ -2612,17 +2613,3 @@
   setTimeout(function () { try { renderLog(); renderSummary(); renderDecisions(); renderWaiting(); } catch (e) { /* optional */ } try { updateBadge(); } catch (e) { /* optional */ } }, 1500);
   setInterval(function () { try { renderSummary(); renderCard(); } catch (e) { /* optional */ } }, 60000);
 })();
-
-/* RELOAD66-BEGIN. Idea 66. When the screen comes back after being hidden for 10 minutes or more, reload once so the home-screen app picks up the newest version. Under 10 minutes: nothing happens. No text is shown. */
-(function (win, doc) {
-  'use strict';
-  var LIMIT = win.__RELOAD_LIMIT_MS || 600000, hiddenAt = 0;
-  function onVis() {
-    var now = Date.now();
-    if (doc.hidden) { if (!hiddenAt) { hiddenAt = now; } return; }
-    var was = hiddenAt; hiddenAt = 0;
-    if (was && now - was >= LIMIT) { try { win.location.reload(); } catch (e) { /* optional */ } }
-  }
-  doc.addEventListener('visibilitychange', onVis);
-})(window, document);
-/* RELOAD66-END */
