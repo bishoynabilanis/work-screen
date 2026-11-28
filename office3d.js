@@ -67,7 +67,7 @@
   } catch (e) { /* lighting stays as before */ }
   var winMats = [], cityLights = [], lampGlows = [];
   /* Idea 61: weather overlays. All hidden until a valid, fresh weather.json is read from our own site. */
-  var rainPlanes = [], tempPlane = null, tempTex = null, tempShown = null, cloudSprites = [], rainMat = null;
+  var rainPlanes = [], tempShown = null, cloudSprites = [], rainMat = null;
   (function () {
     try {
       var rc = document.createElement('canvas'); rc.width = 128; rc.height = 256; var rx = rc.getContext('2d');
@@ -163,13 +163,6 @@
         bld.visible = false; bld.userData.seed = (cl * 7 + i * 3) % 5; g.add(bld); cityLights.push(bld);
       }
       if (rainMat) { var rp = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.2), rainMat); rp.position.set(win.position.x, 0.2, 0.31); rp.visible = false; g.add(rp); rainPlanes.push(rp); }
-      if (!tempPlane && axis === 'z' && i === 1) {
-        try {
-          var tc = document.createElement('canvas'); tc.width = 256; tc.height = 128; tempTex = new THREE.CanvasTexture(tc); tempTex.userData = { c: tc };
-          tempPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshBasicMaterial({ map: tempTex, transparent: true, depthWrite: false }));
-          tempPlane.position.set(win.position.x, 0.95, 0.32); tempPlane.visible = false; g.add(tempPlane);
-        } catch (e) { tempPlane = null; }
-      }
       var frame = box(2.8, 3.4, 0.08, 0xffffff);
       frame.position.set(win.position.x, 0.2, 0.17);
       g.add(frame);
@@ -797,7 +790,7 @@
   function refreshAvoid() {
     
     var lr = labelLayer.getBoundingClientRect(); avoidRects = [];
-    ['.o3-floors', '.o3-floors-toggle', '.o3-sound', '.o3-view', '.o3-clock', '.o3-cams', '.o3-fs-btn', '.o3-modes', '.o3-fsbtn'].forEach(function (sel) {
+    ['.o3-floors', '.o3-floors-toggle', '.o3-sound', '.o3-view', '.o3-clock', '.o3-temp', '.o3-cams', '.o3-fs-btn', '.o3-modes', '.o3-fsbtn'].forEach(function (sel) {
       var n = host.querySelectorAll(sel);
       for (var i = 0; i < n.length; i++) { var r = n[i].getBoundingClientRect(); if (r.width > 4 && r.height > 4) { avoidRects.push({ l: r.left - lr.left - 4, t: r.top - lr.top - 4, r: r.right - lr.left + 4, b: r.bottom - lr.top + 4 }); } }
     });
@@ -881,6 +874,7 @@
   var sunDisc = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24), new THREE.MeshBasicMaterial({ color: 0xfff2b0, fog: false }));
   sunDisc.position.set(-14, 16, -22); sunDisc.lookAt(camera.position.x, camera.position.y, camera.position.z); scene.add(sunDisc);
   var clockEl = document.createElement('div'); clockEl.className = 'o3-clock'; (host.querySelector('.o3-stage') || host).appendChild(clockEl);
+  var tempEl = document.createElement('div'); tempEl.className = 'o3-temp'; tempEl.hidden = true; (host.querySelector('.o3-stage') || host).appendChild(tempEl);
   function dubaiHour() {
     var m = /[?&]hour=([0-9.]+)/.exec(location.search); if (m) { return parseFloat(m[1]) % 24; }
     var d = new Date(Date.now() + 4 * 3600 * 1000); return d.getUTCHours() + d.getUTCMinutes() / 60;
@@ -896,7 +890,7 @@
     var ts = Date.parse(j.updated); if (!(ts > 0)) { return null; }
     return { code: j.code, cloud: j.cloud, temp: Math.round(j.temp), ts: ts };
   }
-  window.__o3Wx = function () { var w = curWx(); return w ? { code: w.code, cloud: w.cloud, temp: w.temp, clouds: cloudSprites.filter(function (c) { return c.visible; }).length, rain: rainPlanes.length && rainPlanes[0].visible ? 1 : 0, glass: tempPlane && tempPlane.visible ? 1 : 0 } : null; }; /* read-only, coarse values, for tests */
+  window.__o3Wx = function () { var w = curWx(); return w ? { code: w.code, cloud: w.cloud, temp: w.temp, clouds: cloudSprites.filter(function (c) { return c.visible; }).length, rain: rainPlanes.length && rainPlanes[0].visible ? 1 : 0, bar: tempEl.hidden ? 0 : 1 } : null; }; /* read-only, coarse values, for tests */
   function curWx() { if (!wxData) { return null; } var age = Date.now() - wxData.ts; return (age > WX_MAX_AGE || age < -600000) ? null : wxData; }
   function loadWx() {
     try {
@@ -907,13 +901,11 @@
     } catch (e) { /* ignore */ }
   }
   function drawTemp(t) {
-    if (!tempTex || tempShown === t) { return; }
-    var cv = tempTex.userData.c, x = cv.getContext('2d'); x.clearRect(0, 0, 256, 128);
-    x.fillStyle = 'rgba(7,13,24,0.82)'; x.beginPath(); if (x.roundRect) { x.roundRect(8, 14, 240, 100, 30); } else { x.rect(8, 14, 240, 100); } x.fill();
-    x.strokeStyle = 'rgba(34,211,238,0.9)'; x.lineWidth = 4; x.stroke();
-    x.fillStyle = '#ffffff'; x.font = '700 92px "Noto Kufi Arabic", "Noto Kufi", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t + '\u00B0', 128, 66);
-    tempTex.needsUpdate = true; tempShown = t;
+    if (tempShown === t) { return; }
+    tempEl.innerHTML = '<span class="o3-temp-k">\u062d\u0631\u0627\u0631\u0629</span> <span class="o3-temp-v" dir="ltr">' + t + '\u00B0</span>';
+    tempShown = t;
   }
+  function placeTemp() { tempEl.style.top = (clockEl.offsetTop + clockEl.offsetHeight + 6) + 'px'; }
   function ensureClouds() {
     if (cloudSprites.length || !scene) { return; }
     try {
@@ -937,7 +929,7 @@
     var n = wx ? Math.round(cl * cloudSprites.length) : 0;
     cloudSprites.forEach(function (sp, i) { sp.visible = i < n; if (sp.visible) { sp.material.color.copy(lerpC(0x2a3350, 0xffffff, day)); } });
     rainPlanes.forEach(function (rp) { rp.visible = rain; });
-    if (tempPlane) { tempPlane.visible = !!wx; if (wx) { drawTemp(wx.temp); } }
+    tempEl.hidden = !wx; if (wx) { drawTemp(wx.temp); placeTemp(); }
     sunDisc.material.transparent = !!wx; sunDisc.material.opacity = wx ? Math.max(0.2, 1 - 0.75 * cl - (haze ? 0.3 : 0)) : 1;
     sunDisc.material.needsUpdate = true;
     sun.intensity *= wx ? Math.max(0.35, 1 - 0.45 * cl - (rain ? 0.15 : 0)) : 1;
@@ -966,7 +958,7 @@
     sunDisc.lookAt(camera.position);
     var hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
     clockEl.textContent = (isDay ? '☀ ' : '☾ ') + 'دبي ' + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
-    clockEl.className = 'o3-clock' + (night > 0.5 ? ' is-night' : '');
+    clockEl.className = 'o3-clock' + (night > 0.5 ? ' is-night' : ''); if (!tempEl.hidden) { placeTemp(); }
   }
   applyTime(); setInterval(applyTime, 15000);
   loadWx(); setInterval(loadWx, 30 * 60000);
@@ -1283,7 +1275,7 @@
     var zRects = [];
     (function () { /* keep labels clear of the floor menu, camera buttons and clock */
       var cw = canvasWrap.getBoundingClientRect();
-      ['.o3-floors', '.o3-floors-toggle', '.o3-cams', '.o3-clock', '.o3-fs-btn'].forEach(function (sel) {
+      ['.o3-floors', '.o3-floors-toggle', '.o3-cams', '.o3-clock', '.o3-temp', '.o3-fs-btn'].forEach(function (sel) {
         var e = host.querySelector(sel); if (!e || e.hidden) { return; }
         var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') { return; }
         var r = e.getBoundingClientRect(); if (!r.width) { return; }
