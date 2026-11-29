@@ -517,6 +517,30 @@
         var pl = new THREE.PointLight(0xffd9a8, 0.8, 9); pl.position.set(cxm, 3.2, czm); scene.add(pl);
       }
       buildOffice(8.3, 14.7, 'mgr'); buildOffice(14.7, 19.5, 'meet'); buildOffice(19.5, 25.9, 'owner');
+      /* IDEA71-LOUNGE-BEGIN. A rest area in the free corner: two sofas, a coffee table, a ping-pong table, a coffee bar and two plants. No people sit here and nothing in it reads the feed. Always visible (it has no floor number). */
+      try {
+        (function () {
+          var LX = 24.3, LZ = 20.0, g = new THREE.Group(); g.position.set(LX, 0, LZ);
+          function box(par, w, h, d, c, x, y, z) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); par.add(m); return m; }
+          var rg = new THREE.Group(); box(rg, 7.4, 0.05, 5.8, 0x26354f, 0, 0.03, 0).receiveShadow = true; box(rg, 6.6, 0.06, 5.0, 0x3a4f73, 0, 0.05, 0).receiveShadow = true; box(rg, 6.6, 0.07, 0.18, 0xf4511e, 0, 0.06, 2.35); bakeStatic(rg, []); g.add(rg);
+          function sofa(x, z, ry, c) {
+            var sg = new THREE.Group(); box(sg, 2.6, 0.5, 1.0, c, 0, 0.4, 0); box(sg, 2.6, 0.8, 0.28, c, 0, 0.8, 0.4); box(sg, 0.28, 0.7, 1.0, c, -1.3, 0.55, 0); box(sg, 0.28, 0.7, 1.0, c, 1.3, 0.55, 0);
+            bakeStatic(sg, []); sg.position.set(x, 0, z); sg.rotation.y = ry; g.add(sg);
+          }
+          sofa(1.0, 1.9, Math.PI, 0x4a5a78); sofa(1.0, -1.9, 0, 0xc2410c);
+          var ct = new THREE.Group(); var top = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.1, 22), mat(0xe9dfcf)); top.position.y = 0.5; ct.add(top); var lg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.5, 8), mat(0x5b3a26)); lg.position.y = 0.25; ct.add(lg); bakeStatic(ct, []); ct.position.set(1.0, 0, 0); g.add(ct);
+          var pp = new THREE.Group(); box(pp, 1.5, 0.08, 2.7, 0x1f7a5a, 0, 0.8, 0); box(pp, 1.4, 0.09, 0.05, 0xf3f3ee, 0, 0.8, 0); box(pp, 0.05, 0.09, 2.6, 0xf3f3ee, 0, 0.8, 0); box(pp, 1.6, 0.22, 0.03, 0xe8eef4, 0, 0.95, 0);
+          [[-0.65, -1.2], [0.65, -1.2], [-0.65, 1.2], [0.65, 1.2]].forEach(function (q) { box(pp, 0.08, 0.76, 0.08, 0x2b2b30, q[0], 0.38, q[1]); });
+          bakeStatic(pp, []); pp.position.set(-2.4, 0, 0); g.add(pp);
+          var bar = new THREE.Group(); box(bar, 0.6, 0.9, 2.4, 0x6b4a30, 0, 0.45, 0); box(bar, 0.7, 0.06, 2.5, 0xe9dfcf, 0, 0.93, 0); box(bar, 0.3, 0.35, 0.32, 0x2b2b30, 0, 1.13, -0.6); box(bar, 0.12, 0.12, 0.12, 0xf4511e, 0, 1.06, 0.5);
+          bakeStatic(bar, []); bar.position.set(3.4, 0, 0); g.add(bar);
+          scene.add(g); plant(LX - 3.3, LZ + 2.6); plant(LX - 3.3, LZ - 2.6);
+          var ll = document.createElement('button'); ll.type = 'button'; ll.className = 'o3-zone'; ll.textContent = 'الاستراحة';
+          ll.addEventListener('click', function () { flyTo(new THREE.Vector3(LX, 0, LZ), 2.4); }); labelLayer.appendChild(ll);
+          zoneInfo.lounge = { cx: LX, cz: LZ, w: 7.4, d: 5.8, name: 'الاستراحة', el: ll };
+        })();
+      } catch (e) { noteErr(e, 'lounge'); }
+      /* IDEA71-LOUNGE-END */
     }
     if (nm0 !== undefined) { tagDept('mgr', nm0); }
     try { groupFloors(); } catch (e) { noteErr(e, 'floors'); }
@@ -1741,6 +1765,26 @@
   (host.querySelector('.o3-stage') || host).appendChild(floorBar);
   var floorTog = document.createElement('button'); floorTog.type = 'button'; floorTog.className = 'o3-floors-toggle'; floorTog.textContent = 'الأدوار ▾'; floorTog.setAttribute('aria-expanded', 'false');
   (host.querySelector('.o3-stage') || host).appendChild(floorTog);
+  /* IDEA71-AREAS-BEGIN. Area tabs live inside the floors menu (the "الأدوار" button), so they never cover the scene by themselves and the labels already keep clear of that menu. One tap flies the camera to a place. The chosen tab shows a tick and aria-selected (a second cue besides colour); touching the scene clears it. */
+  var AREA_TABS = [['all', 'الكل'], ['work', 'الشغل'], ['lounge', 'الاستراحة'], ['meet', 'الاجتماعات'], ['mgr', 'المديرة']];
+  var areaBar = document.createElement('div'); areaBar.className = 'o3-areas'; areaBar.setAttribute('role', 'tablist'); areaBar.setAttribute('aria-label', 'أماكن المكتب'); var areaBtns = {};
+  function areaMark(k) { Object.keys(areaBtns).forEach(function (id) { var on = id === k, b = areaBtns[id]; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.classList.toggle('on', on); b.textContent = (on ? '\u2713 ' : '') + b.getAttribute('data-t'); }); }
+  function areaGo(k) {
+    userTouch(); setCamMode('free');
+    if (k === 'all') { resetView(); }
+    else if (k === 'work') { flyTo(new THREE.Vector3(12.5, 0, 9), (canvasWrap.clientWidth || 1) / (canvasWrap.clientHeight || 1) < 0.85 ? 0.9 : 1.2); }
+    else if (k === 'mgr') { flyTo(new THREE.Vector3(11.5, 0, -3.6), 3.2); }
+    else { var z = zoneInfo[k === 'meet' ? 'meet' : k]; if (!z) { return; } flyTo(new THREE.Vector3(z.cx, 0, k === 'meet' ? -3.6 : z.cz), k === 'meet' ? 3.0 : 1.5); }
+    areaMark(k);
+  }
+  AREA_TABS.forEach(function (t) {
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', 'false'); b.setAttribute('data-t', t[1]); b.setAttribute('data-area', t[0]); b.textContent = t[1];
+    b.addEventListener('click', function () { areaGo(t[0]); }); areaBtns[t[0]] = b; areaBar.appendChild(b);
+  });
+  floorBar.appendChild(areaBar);
+  el.addEventListener('pointerdown', function () { areaMark(''); });
+  window.__o3Area = areaGo;
+  /* IDEA71-AREAS-END */
   var phoneMQ = window.matchMedia ? window.matchMedia('(max-width: 600px)') : { matches: false };
   function syncFloorMenu(open) { var closed = phoneMQ.matches && !open; floorBar.classList.toggle('is-closed', closed); floorTog.setAttribute('aria-expanded', open ? 'true' : 'false'); floorTog.textContent = open ? 'الأدوار ▴' : 'الأدوار ▾'; }
   floorTog.addEventListener('click', function () { syncFloorMenu(floorBar.classList.contains('is-closed')); });
