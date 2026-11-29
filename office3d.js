@@ -181,6 +181,7 @@
 
   var swayers = [], steams = [], ambStamp = -1;
   function ambientLife(t) {
+    try { if (props) { props.tick(t); } } catch (e) { /* optional */ }
     for (var i = 0; i < swayers.length; i++) { var s = swayers[i]; s.m.position.x = s.bx + Math.sin(t * 1.3 + s.ph) * 0.035; s.m.position.z = s.bz + Math.cos(t * 1.1 + s.ph) * 0.03; s.m.rotation.z = Math.sin(t * 1.3 + s.ph) * 0.08; }
     for (var j = 0; j < steams.length; j++) { var st = steams[j], p = ((t * 0.35 + st.ph) % 1); st.m.position.y = st.y0 + p * 0.55; st.m.position.x = st.x0 + Math.sin(t * 2 + st.ph * 9) * 0.05 * p; st.m.material.opacity = Math.sin(p * Math.PI) * 0.35; var sc = 0.18 + p * 0.28; st.m.scale.set(sc, sc, 1); }
   }
@@ -242,6 +243,69 @@
   // ---------- people ----------
   var feedNewest = 0, staleShow = true;
   var people = {}; // id -> {id, group, deskPos, chairPos, parts, state, label, ...}
+  /* IDEA68-BEGIN. Props that tell the story. Free shapes only (box, cylinder, plane, canvas drawings with no text): a whiteboard of arrows and boxes that glows when a department hands work to another, a printer that puts out one sheet on each handoff, a water cooler in the back corner, three posters in the theme colours, and a keyboard and a mouse on every desk drawn as two instanced meshes (2 draw calls for all desks, instead of one per desk). */
+  function makeProps(T, scene, mat, doc, people) {
+    var out = {}, glowT = -99, sheetT = -99, clockT = 0, lastCount = -1, MAXD = 128;
+    function canvasTex(w, h, draw) { var c = doc.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'); draw(x, w, h); var t = new T.CanvasTexture(c); if (T.SRGBColorSpace) { t.colorSpace = T.SRGBColorSpace; } return t; }
+    function arrow(x, x1, y1, x2, y2, col) { x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke(); var a = Math.atan2(y2 - y1, x2 - x1); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - 20 * Math.cos(a - 0.45), y2 - 20 * Math.sin(a - 0.45)); x.lineTo(x2 - 20 * Math.cos(a + 0.45), y2 - 20 * Math.sin(a + 0.45)); x.closePath(); x.fill(); }
+    function rbx(x, px, py, w, h, col) { x.fillStyle = col; x.beginPath(); if (x.roundRect) { x.roundRect(px, py, w, h, 14); } else { x.rect(px, py, w, h); } x.fill(); }
+    /* whiteboard on an easel in the back left corner (the middle of the back wall is the manager, meeting and owner rooms) */
+    var wb = new T.Group(), WX = -3.6, WY = 1.75, WZ = -6.2;
+    var frame = new T.Mesh(new T.BoxGeometry(2.2, 1.35, 0.06), mat(0x8a9099)); frame.position.set(WX, WY, WZ); wb.add(frame);
+    [-0.8, 0.8].forEach(function (lx) { var leg = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 1.15, 6), mat(0x8a9099)); leg.position.set(WX + lx, 0.575, WZ - 0.05); wb.add(leg); });
+    var tray = new T.Mesh(new T.BoxGeometry(2.0, 0.04, 0.1), mat(0x8a9099)); tray.position.set(WX, WY - 0.7, WZ + 0.05); wb.add(tray);
+    var tex = canvasTex(512, 300, function (x, w, h) {
+      x.fillStyle = '#f4f7fb'; x.fillRect(0, 0, w, h);
+      rbx(x, 30, 40, 120, 80, '#f4511e'); rbx(x, 196, 40, 120, 80, '#22d3ee'); rbx(x, 362, 40, 120, 80, '#8b5cf6');
+      arrow(x, 150, 80, 196, 80, '#070d18'); arrow(x, 316, 80, 362, 80, '#070d18'); rbx(x, 196, 190, 120, 80, '#f4511e'); arrow(x, 256, 120, 256, 188, '#070d18'); arrow(x, 422, 120, 322, 190, '#070d18'); arrow(x, 196, 230, 90, 230, '#070d18'); rbx(x, 30, 190, 60, 80, '#22d3ee');
+    });
+    var board = new T.Mesh(new T.PlaneGeometry(2.04, 1.2), new T.MeshBasicMaterial({ map: tex })); board.position.set(WX, WY, WZ + 0.04); wb.add(board);
+    var glow = new T.Mesh(new T.PlaneGeometry(2.3, 1.45), new T.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0, depthWrite: false })); glow.position.set(WX, WY, WZ + 0.05); wb.add(glow);
+    scene.add(wb); out.glow = glow;
+    /* three posters on the left wall in the theme colours (orange, cyan, violet on navy), no text */
+    var pc = [['#f4511e', '#22d3ee'], ['#22d3ee', '#8b5cf6'], ['#8b5cf6', '#f4511e']];
+    [15.8, 11.6, 7.4].forEach(function (pz, i) {
+      var t = canvasTex(200, 280, function (x, w, h) {
+        x.fillStyle = '#070d18'; x.fillRect(0, 0, w, h); x.fillStyle = pc[i][0]; x.beginPath(); x.arc(100, 100, 52 + i * 6, 0, 7); x.fill();
+        x.fillStyle = pc[i][1]; x.fillRect(30, 190, 140, 16); x.fillRect(30, 220, 90 + i * 20, 16);
+      });
+      var po = new T.Mesh(new T.PlaneGeometry(1.0, 1.4), new T.MeshBasicMaterial({ map: t })); po.position.set(-5.38, 2.8, pz); po.rotation.y = Math.PI / 2; scene.add(po);
+    });
+    /* printer on a small cabinet against the back wall; one sheet slides out on each handoff */
+    var pr = new T.Group(); pr.position.set(-0.5, 0, -6.65);
+    var cab = new T.Mesh(new T.BoxGeometry(1.0, 0.8, 0.6), mat(0x5b3a26)); cab.position.y = 0.4; pr.add(cab);
+    var pb = new T.Mesh(new T.BoxGeometry(0.7, 0.3, 0.5), mat(0xdfe3e8)); pb.position.y = 0.95; pr.add(pb);
+    var pt = new T.Mesh(new T.BoxGeometry(0.5, 0.04, 0.3), mat(0x2a2d33)); pt.position.set(0, 1.12, 0); pr.add(pt);
+    var sheet = new T.Mesh(new T.PlaneGeometry(0.28, 0.36), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide, transparent: true, opacity: 0 })); sheet.rotation.x = -Math.PI / 2; sheet.position.set(0, 1.0, 0.3); sheet.visible = false; pr.add(sheet);
+    scene.add(pr); out.sheet = sheet;
+    /* water cooler in the back right corner */
+    var wc = new T.Group(); wc.position.set(27.8, 0, -6.4);
+    var cb = new T.Mesh(new T.BoxGeometry(0.55, 0.95, 0.5), mat(0xeef1f4)); cb.position.y = 0.475; wc.add(cb);
+    var bt = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.55, 12), new T.MeshStandardMaterial({ color: 0x7cc4ff, transparent: true, opacity: 0.6, roughness: 0.2 })); bt.position.y = 1.22; wc.add(bt);
+    var tap = new T.Mesh(new T.BoxGeometry(0.12, 0.06, 0.1), mat(0x3a7bd0)); tap.position.set(0, 0.75, 0.27); wc.add(tap);
+    scene.add(wc);
+    /* keyboard and mouse on every desk: two instanced meshes */
+    var kbI = new T.InstancedMesh(new T.BoxGeometry(0.55, 0.03, 0.2), mat(0xdadde2), MAXD), msI = new T.InstancedMesh(new T.BoxGeometry(0.08, 0.03, 0.12), mat(0xdadde2), MAXD);
+    kbI.count = 0; msI.count = 0; kbI.frustumCulled = false; msI.frustumCulled = false; scene.add(kbI); scene.add(msI); out.kb = kbI; out.mouse = msI;
+    var M = new T.Matrix4();
+    out.sync = function () {
+      var ids = Object.keys(people); if (ids.length === lastCount) { return; } lastCount = ids.length;
+      var n = 0; ids.forEach(function (id) { var r = people[id], g = r && r.desk && r.desk.group; if (!g || n >= MAXD) { return; } M.makeTranslation(g.position.x, 0.85, g.position.z + 0.3); kbI.setMatrixAt(n, M); M.makeTranslation(g.position.x + 0.42, 0.85, g.position.z + 0.3); msI.setMatrixAt(n, M); n++; });
+      kbI.count = n; msI.count = n; kbI.instanceMatrix.needsUpdate = true; msI.instanceMatrix.needsUpdate = true;
+    };
+    out.handoff = function () { glowT = clockT; sheetT = clockT; };
+    out.tick = function (t) {
+      clockT = t; out.sync();
+      var g = t - glowT; glow.material.opacity = (g >= 0 && g < 6) ? 0.18 + 0.16 * Math.sin(g * 6) : 0;
+      var s = t - sheetT;
+      if (s >= 0 && s < 5) { sheet.visible = true; var k = Math.min(1, s / 1.2); sheet.position.z = 0.3 + 0.28 * k; sheet.position.y = 1.0 - 0.18 * k; sheet.material.opacity = s < 4 ? 1 : (5 - s); }
+      else { sheet.visible = false; }
+    };
+    return out;
+  }
+  var props = null;
+  /* IDEA68-END */
+  try { props = makeProps(THREE, scene, mat, document, people); } catch (e) { props = null; window.__o3err = 'props: ' + (e && e.message ? e.message : e); }
   var texLoader = new THREE.TextureLoader();
   texLoader.setCrossOrigin('anonymous');
 
@@ -313,7 +377,6 @@
     scr.position.set(0, 1.12, 0.08); d.add(scr);
     var scr2 = scr.clone(); scr2.position.z = 0.02; scr2.rotation.y = Math.PI; d.add(scr2);
     var stand = box(0.08, 0.28, 0.08, 0x2a2d33); stand.position.set(0, 0.93, 0.05); d.add(stand);
-    var kb = box(0.55, 0.03, 0.2, 0xdadde2); kb.position.set(0, 0.85, 0.3); d.add(kb);
     var mug = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 8), mat(0xf4511e)); mug.position.set(0.65, 0.89, 0.2); d.add(mug);
     var lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.03, 8), mat(0x2a2d33)); lampBase.position.set(-0.62, 0.85, 0.15); d.add(lampBase);
     var lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.32, 5), mat(0x2a2d33)); lampArm.position.set(-0.62, 1.0, 0.15); d.add(lampArm);
@@ -965,6 +1028,7 @@
 
   var walkRing = null, walkFor = null;
   function walk(item) {
+    try { if (props) { props.handoff(); } } catch (e) { /* optional */ }
     var from = people[String(item.from)], to = people[String(item.to)];
     if (from && to && from !== to) { sendEnvelope(from, to); }
     if (!from || !to || from === to || from.away) { return Promise.resolve(); }
