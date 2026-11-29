@@ -245,7 +245,7 @@
   var people = {}; // id -> {id, group, deskPos, chairPos, parts, state, label, ...}
   /* IDEA68-BEGIN. Props that tell the story. Free shapes only (box, cylinder, plane, canvas drawings with no text): a whiteboard of arrows and boxes that glows when a department hands work to another, a printer that puts out one sheet on each handoff, a water cooler in the back corner, three posters in the theme colours, and a keyboard and a mouse on every desk drawn as two instanced meshes (2 draw calls for all desks, instead of one per desk). */
   function makeProps(T, scene, mat, doc, people) {
-    var out = {}, glowT = -99, sheetT = -99, clockT = 0, lastCount = -1, MAXD = 128;
+    var out = {}, glowT = -99, sheetT = -99, clockT = 0, lastCount = -1, lastY = [], MAXD = 128;
     function canvasTex(w, h, draw) { var c = doc.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'); draw(x, w, h); var t = new T.CanvasTexture(c); if (T.SRGBColorSpace) { t.colorSpace = T.SRGBColorSpace; } return t; }
     function arrow(x, x1, y1, x2, y2, col) { x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke(); var a = Math.atan2(y2 - y1, x2 - x1); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - 20 * Math.cos(a - 0.45), y2 - 20 * Math.sin(a - 0.45)); x.lineTo(x2 - 20 * Math.cos(a + 0.45), y2 - 20 * Math.sin(a + 0.45)); x.closePath(); x.fill(); }
     function rbx(x, px, py, w, h, col) { x.fillStyle = col; x.beginPath(); if (x.roundRect) { x.roundRect(px, py, w, h, 14); } else { x.rect(px, py, w, h); } x.fill(); }
@@ -289,8 +289,8 @@
     kbI.count = 0; msI.count = 0; kbI.frustumCulled = false; msI.frustumCulled = false; scene.add(kbI); scene.add(msI); out.kb = kbI; out.mouse = msI;
     var M = new T.Matrix4();
     out.sync = function () {
-      var ids = Object.keys(people); if (ids.length === lastCount) { return; } lastCount = ids.length;
-      var n = 0; ids.forEach(function (id) { var r = people[id], g = r && r.desk && r.desk.group; if (!g || n >= MAXD) { return; } M.makeTranslation(g.position.x, 0.85, g.position.z + 0.3); kbI.setMatrixAt(n, M); M.makeTranslation(g.position.x + 0.42, 0.85, g.position.z + 0.3); msI.setMatrixAt(n, M); n++; });
+      var ids = Object.keys(people), dirty = ids.length !== lastCount; lastCount = ids.length; ids.forEach(function (id, i) { var r = people[id], g = r && r.desk && r.desk.group, y = g ? g.position.y : 0; if (lastY[i] !== y) { lastY[i] = y; dirty = true; } }); if (!dirty) { return; }
+      var n = 0; ids.forEach(function (id) { var r = people[id], g = r && r.desk && r.desk.group; if (!g || n >= MAXD) { return; } M.makeTranslation(g.position.x, 0.85 + g.position.y, g.position.z + 0.3); kbI.setMatrixAt(n, M); M.makeTranslation(g.position.x + 0.42, 0.85 + g.position.y, g.position.z + 0.3); msI.setMatrixAt(n, M); n++; });
       kbI.count = n; msI.count = n; kbI.instanceMatrix.needsUpdate = true; msI.instanceMatrix.needsUpdate = true;
     };
     out.handoff = function () { glowT = clockT; sheetT = clockT; };
