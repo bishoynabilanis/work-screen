@@ -9,6 +9,7 @@ var M = process.env.AREAS_BAD;
 if (M === '1') { src = src.replace("else if (k === 'mgr') { flyTo(new THREE.Vector3(11.5, 0, -3.6), 3.2); }", "else if (k === 'mgr') { flyTo(new THREE.Vector3(11.5, 0, 9), 3.2); }"); }
 if (M === '2') { src = src.replace('var LX = 24.3, LZ = 20.0', 'var LX = 14.3, LZ = 12.0'); }
 if (M === '4') { src = src.replace('floorBar.appendChild(areaBar);', "(host.querySelector('.o3-stage') || host).appendChild(areaBar);"); }
+if (M === '5') { src = src.replace('sofa(1.0, 1.9, 0, 0x4a5a78); sofa(1.0, -1.9, Math.PI, 0xc2410c);', 'sofa(1.0, 1.9, Math.PI, 0x4a5a78); sofa(1.0, -1.9, 0, 0xc2410c);'); }
 if (M === '3') { css = css.replace('min-height: 44px !important; min-width: 44px !important', 'min-height: 30px !important; min-width: 30px !important'); }
 var bad = [], n = 0; function chk(ok, t) { n++; if (!ok) { bad.push(t); } }
 function between(a, b) { var i = src.indexOf(a), j = src.indexOf(b); chk(i > 0 && j > i, 'marker ' + a); return i > 0 && j > i ? src.slice(i, src.lastIndexOf('/*', j)) : ''; }
@@ -46,6 +47,11 @@ if (Z) {
 var group = scene.children[0], meshes = 0; if (group) { group.traverse(function (o) { if (o.isMesh) { meshes++; } }); }
 chk(!!group && meshes > 0 && meshes <= 8, 'lounge costs at most 8 meshes after baking (got ' + meshes + ')');
 chk(plants.length === 2, 'two plants');
+// sofas must face the coffee table (table at local z 0; the sofa back sits at local +z, so the back points to world z = cos(ry))
+var sofaCalls = []; loungeBlock.replace(/sofa\(([-\d.]+), ([-\d.]+), (Math\.PI|0),/g, function (m, x, z, r) { sofaCalls.push({ z: +z, ry: r === '0' ? 0 : Math.PI }); return m; });
+chk(sofaCalls.length === 2 && sofaCalls.every(function (c) { return c.z * Math.cos(c.ry) < 0 ? false : true; }) === true && sofaCalls.every(function (c) { return (c.z > 0) === (Math.cos(c.ry) > 0); }), 'both sofas face the coffee table (backs away from it)');
+// plants keep clear of the ping-pong table (table centre x LX-2.4, half width 0.75, half length 1.35) by at least 0.8
+chk(plants.every(function (q) { var dx = Math.max(0, Math.abs(q[0] - (24.3 - 2.4)) - 0.75), dz = Math.max(0, Math.abs(q[1] - 20.0) - 1.35); return Math.sqrt(dx * dx + dz * dz) >= 0.8; }), 'plants are not touching the ping-pong table');
 chk(/IDEA71-LOUNGE-END/.test(src) && !/FLOOR\.lounge|FLOOR\['lounge'\]/.test(src), 'lounge has no floor number (always visible)');
 // ---- tabs
 var host = fakeDoc.createElement(); var stage = fakeDoc.createElement(); host.querySelector = function () { return stage; };
