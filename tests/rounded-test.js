@@ -7,7 +7,7 @@ var root = path.join(__dirname, '..'), o3 = fs.readFileSync(path.join(root, 'off
 var bad = [], n = 0; function chk(ok, t) { n++; if (!ok) { bad.push(t); } }
 var m = o3.match(/\/\* IDEA67-BEGIN[\s\S]*?IDEA67-END \*\//); chk(!!m, 'IDEA67 block found'); if (!m) { console.error('FAIL: block not found'); process.exit(1); }
 var code = m[0];
-if (process.env.ROUND_BAD) { code = code.replace(/pos\.setXYZ\(i, [^;]*;/, 'pos.setXYZ(i, x * w, y * h, z * d);').replace('if (rbCache[key]) { return rbCache[key]; }', ''); }
+if (process.env.ROUND_BAD) { code = code.replace('var half = 0.5 / s,', 'var half = 0.5 / seg,').replace(/pos\.setXYZ\(i, [^;]*;/, 'pos.setXYZ(i, x * w, y * h, z * d);').replace('if (rbCache[key]) { return rbCache[key]; }', ''); }
 var win = {}; var ctx = { window: win, console: { warn: function () {}, log: function () {} }, self: win, document: {}, navigator: {} };
 vm.createContext(ctx); vm.runInContext(three, ctx); var T = ctx.THREE || win.THREE; chk(!!T && !!T.BoxGeometry, 'three.js loaded');
 ctx.THREE = T; ctx.mat = function (c) { return new T.MeshStandardMaterial({ color: c }); };
@@ -18,6 +18,8 @@ for (i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i);
 chk(maxSum < 1.5 - 0.05, 'the sharp corner is cut off (corner reach ' + maxSum.toFixed(3) + ' of 1.5)');
 chk(maxAbs <= 0.5 + 1e-6, 'nothing sticks out of the box size (' + maxAbs.toFixed(4) + ')');
 chk(nanC === 0 && unit, 'no NaN and unit normals');
+var flat = 0, flatBad = 0; for (i = 0; i < p.count; i++) { if (Math.abs(Math.abs(p.getZ(i)) - 0.5) < 1e-6 && Math.abs(p.getX(i)) <= 0.4 + 1e-6 && Math.abs(p.getY(i)) <= 0.4 + 1e-6) { flat++; if (Math.abs(Math.abs(nr.getZ(i)) - 1) > 1e-3 || Math.abs(nr.getX(i)) > 1e-3 || Math.abs(nr.getY(i)) > 1e-3) { flatBad++; } } }
+chk(flat > 0 && flatBad === 0, 'flat face: vertex normals equal the face axis (' + flat + ' checked, ' + flatBad + ' off)');
 var big = ctx.G(0.1, 0.2, 0.3, 5, 2).attributes.position, nb = 0; for (i = 0; i < big.count; i++) { if (!isFinite(big.getX(i) + big.getY(i) + big.getZ(i))) { nb++; } } chk(nb === 0, 'too-big radius is clamped, no NaN');
 chk(ctx.G(2, 1, 1, 0.05, 2) === ctx.G(2, 1, 1, 0.05, 2), 'one shared geometry per size');
 chk(ctx.G(2, 1, 1, 0.05, 2) !== ctx.G(2, 1, 1, 0.05, 3), 'a different segment count is a different geometry');
