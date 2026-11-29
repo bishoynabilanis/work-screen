@@ -6,7 +6,7 @@
 var fs = require('fs'), path = require('path'), vm = require('vm'), root = path.join(__dirname, '..');
 var src = fs.readFileSync(path.join(root, 'office3d.js'), 'utf8');
 var BAD = !!process.env.PROPS_BAD;
-if (BAD) { src = src.replace("x.fillStyle = '#f4f7fb'; x.fillRect(0, 0, w, h);", "x.fillStyle = '#f4f7fb'; x.fillRect(0, 0, w, h); x.fillText('abc', 5, 5);").replace('out.handoff = function () { glowT = clockT; sheetT = clockT; };', 'out.handoff = function () { };').replace('kbI.count = n; msI.count = n;', 'kbI.count = 1; msI.count = 1;'); }
+if (BAD) { src = src.replace("x.fillStyle = '#f4f7fb'; x.fillRect(0, 0, w, h);", "x.fillStyle = '#f4f7fb'; x.fillRect(0, 0, w, h); x.fillText('abc', 5, 5);").replace('out.handoff = function () { glowT = clockT; sheetT = clockT; };', 'out.handoff = function () { };').replace('kbI.count = n; msI.count = n;', 'kbI.count = 1; msI.count = 1;').replace('0.85 + g.position.y, g.position.z + 0.3); kbI', '0.85, g.position.z + 0.3); kbI'); }
 var a = src.indexOf('IDEA68-BEGIN'), b = src.indexOf('IDEA68-END');
 var block = src.slice(src.indexOf('function makeProps', a), src.indexOf('var props = null', a));
 var bad = [], n = 0; function chk(ok, t) { n++; if (!ok) { bad.push(t); } }
@@ -26,6 +26,12 @@ chk(props.kb.isInstancedMesh && props.mouse.isInstancedMesh, 'keyboard and mouse
 chk(props.kb.count === 7 && props.mouse.count === 7, 'one keyboard and one mouse per desk (7 desks)');
 var inst = 0; scene.traverse(function (o) { if (o.isInstancedMesh) { inst++; } }); chk(inst === 2, 'exactly 2 instanced meshes (2 draw calls)');
 people.p7 = { desk: { group: new T.Group() } }; props.tick(2); chk(props.kb.count === 8, 'a new desk gets its own keyboard');
+var me = new T.Matrix4(), yv = new T.Vector3(), q0 = new T.Quaternion(), s0 = new T.Vector3();
+props.kb.getMatrixAt(0, me); me.decompose(yv, q0, s0); chk(Math.abs(yv.y - 0.85) < 1e-6, 'keyboard sits at 0.85 on a resting desk');
+people.p0.desk.group.position.y = 0.05; props.tick(2.1);
+props.kb.getMatrixAt(0, me); me.decompose(yv, q0, s0); chk(Math.abs(yv.y - 0.90) < 1e-6, 'keyboard follows a bouncing desk (y 0.90)');
+props.mouse.getMatrixAt(0, me); me.decompose(yv, q0, s0); chk(Math.abs(yv.y - 0.90) < 1e-6, 'mouse follows a bouncing desk (y 0.90)');
+people.p0.desk.group.position.y = 0; props.tick(2.2); props.kb.getMatrixAt(0, me); me.decompose(yv, q0, s0); chk(Math.abs(yv.y - 0.85) < 1e-6, 'keyboard returns to 0.85 when the desk settles');
 chk(texts === 0, 'no text is drawn on any prop (fillText calls: ' + texts + ')');
 chk(props.glow.material.opacity === 0 && props.sheet.visible === false, 'idle: glow off and no sheet');
 props.tick(10); props.handoff(); props.tick(10.5);
