@@ -1768,6 +1768,12 @@ body, .o3-clock, .o3-line-head, #o3-summary { font-variant-numeric: tabular-nums
 .updated.is-stale .updated-label::before { content: '\25B2'; font-size: 10px; color: #fbbf24; }
 .updated.is-stale .updated-value { color: #fbbf24 !important; text-shadow: none !important; }
 
+/* IDEA71-AREAS-CSS. Area tabs sit in the floors menu on their own full row. 44px touch size, 14px text, a tick plus bold and a white border on the chosen one. */
+.o3-floors .o3-areas { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; direction: rtl; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, .18); }
+.o3-floors .o3-areas button { min-height: 44px !important; min-width: 44px !important; padding: 0 12px !important; border-radius: 999px; border: 1px solid #22d3ee; background: rgba(7, 13, 24, .92); color: #fff !important; font: 700 14px/1.2 "Noto Kufi Arabic", sans-serif !important; cursor: pointer; white-space: nowrap; }
+.o3-floors .o3-areas button.on, .o3-floors .o3-areas button[aria-selected="true"] { background: #f4511e; border-color: #fff; border-width: 2px; font-weight: 800; }
+.o3-floors .o3-areas button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
 /* Idea 60: short landscape screens (phone turned sideways). Only under 500px tall; portrait, tablet, desktop and fullscreen are untouched.
    The scene gets the whole short screen, the floor bar stays on one row, and the alert sits right above the camera bar. */
 @media screen and (orientation: landscape) and (max-height: 500px) {
