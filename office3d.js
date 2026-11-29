@@ -303,6 +303,26 @@
     FLOORT = { map: lt(window.__TEX.floor, 9, 8.5, true), rmap: lt(window.__TEX.floorR, 9, 8.5, false) };
     carpet.material.map = FLOORT.map; carpet.material.roughnessMap = FLOORT.rmap; carpet.material.roughness = 1; carpet.material.metalness = 0.04; carpet.material.envMapIntensity = 0.4; carpet.material.color.setRGB(2.3, 2.3, 2.4); carpet.material.needsUpdate = true; WOODM.color.setRGB(1.7, 1.55, 1.4);
   })();
+  /* IDEA70-BEGIN. Draw-call cut: the plain solid parts of one desk (or chair) are baked into one mesh with vertex colours, so a desk costs a handful of draw calls instead of fifteen. Parts that are looked up later (monitor, screens, lamp glow) and textured parts stay separate. Positions are baked in the group's own space, so the desk bounce and visibility still work. */
+  var BAKE_MAT = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.35 });
+  function bakeStatic(group, keep) {
+    var items = group.children.filter(function (c) { return c.isMesh && keep.indexOf(c) < 0 && c.material && c.material.isMeshStandardMaterial && !c.material.map && c.geometry && c.geometry.index && c.geometry.attributes.uv; });
+    if (items.length < 2) { return 0; }
+    var P = [], N = [], U = [], C = [], I = [], off = 0;
+    items.forEach(function (m) {
+      m.updateMatrix(); var g = m.geometry.clone(); g.applyMatrix4(m.matrix);
+      var pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, col = m.material.color, ix = g.index, i;
+      for (i = 0; i < pa.count; i++) { P.push(pa.getX(i), pa.getY(i), pa.getZ(i)); N.push(na.getX(i), na.getY(i), na.getZ(i)); U.push(ua.getX(i), ua.getY(i)); C.push(col.r, col.g, col.b); }
+      for (i = 0; i < ix.count; i++) { I.push(ix.getX(i) + off); }
+      off += pa.count; group.remove(m); g.dispose(); m.geometry.dispose(); m.material.dispose();
+    });
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.setIndex(I);
+    var merged = new THREE.Mesh(geo, BAKE_MAT); merged.userData.baked = items.length; group.add(merged);
+    return items.length;
+  }
+  /* IDEA70-END */
   function buildDesk(color) {
     var d = new THREE.Group();
     var top = box(1.7, 0.1, 0.95, 0xc08f62); if (WOODM) { top.material = WOODM; } top.position.y = 0.78; d.add(top);
@@ -321,6 +341,7 @@
     var lampPool = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.0, depthWrite: false }));
     lampPool.rotation.x = -Math.PI / 2; lampPool.position.set(-0.55, 0.845, 0.25); d.add(lampPool);
     lampGlows.push({ head: lampHead, pool: lampPool });
+    try { bakeStatic(d, [mon, scr, scr2, lampHead, lampPool]); } catch (e) { /* keep the separate parts */ }
     return { group: d, screens: [scr, scr2], monitor: mon };
   }
 
@@ -330,6 +351,7 @@
     var back = box(0.62, 0.62, 0.1, 0x2a2d35); back.position.set(0, 0.92, -0.32); c.add(back);
     var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 6), mat(0x555a66)); stem.position.y = 0.25; c.add(stem);
     var base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 8), mat(0x3a3e48)); base.position.y = 0.03; c.add(base);
+    try { bakeStatic(c, []); } catch (e) { /* keep the separate parts */ }
     return c;
   }
 
@@ -1572,7 +1594,9 @@
     inst.traverse(function (o) { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; } });
     var h = hashStr(rec.id), wrap = new THREE.Group(); wrap.add(inst);
     if (!tpl.hh) { inst.updateMatrixWorld(true); var tb = {}; inst.traverse(function (o) { if (o.isBone) { tb[o.name] = o; } }); var vh = new THREE.Vector3(), vt = new THREE.Vector3(), vt2 = new THREE.Vector3(); if (tb.Head && tb.LeftToeBase) { tb.Head.getWorldPosition(vh); tb.LeftToeBase.getWorldPosition(vt); (tb.RightToeBase || tb.LeftToeBase).getWorldPosition(vt2); var ty = Math.min(vt.y, vt2.y); tpl.hh = (vh.y - ty) * 1.12; tpl.my = ty - (vh.y - ty) * 0.02; } else { tpl.hh = tpl.h; tpl.my = tpl.minY; } }
-    var sc = G_H / tpl.hh * (0.96 + (h % 9) * 0.01); inst.scale.setScalar(sc);
+    var sc = G_H / tpl.hh * (0.93 + (h % 15) * 0.01), wd = 0.95 + (hashStr(rec.id + 'w') % 12) * 0.01; inst.scale.set(sc * wd, sc, sc * wd);
+    /* variety: every person gets their own copy of the textured material with a small tint, so the same model does not look the same */
+    try { var tn = hashStr(rec.id + 't'), tk = [[1, 1, 1], [1.12, 1.0, 0.92], [0.92, 1.02, 1.12], [1.06, 1.1, 0.9], [0.9, 0.92, 1.0], [1.1, 0.94, 1.1], [1.0, 1.08, 1.08]][tn % 7], lm = 0.88 + ((tn >> 3) % 6) * 0.04; inst.traverse(function (o) { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.setRGB(Math.min(1.2, tk[0] * lm), Math.min(1.2, tk[1] * lm), Math.min(1.2, tk[2] * lm)); } }); } catch (e) { /* keep the original look */ }
     var bones = {}; inst.traverse(function (o) { if (o.isBone) { bones[o.name] = o; o.userData.bp = o.position.clone(); o.userData.br = o.rotation.clone(); } });
     var g = rec.person.group;
     g.children.forEach(function (c) { c.visible = false; });
