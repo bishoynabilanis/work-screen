@@ -137,7 +137,7 @@
     var key = [w, h, d, r, seg].join('|'); if (rbCache[key]) { return rbCache[key]; }
     r = Math.min(r, Math.min(w, h, d) / 2 - 0.001); var s = seg * 2 + 1;
     var g = new THREE.BoxGeometry(1, 1, 1, s, s, s), pos = g.attributes.position, nor = g.attributes.normal;
-    var half = 0.5 / seg, bx = w / 2 - r, by = h / 2 - r, bz = d / 2 - r, i, x, y, z, l;
+    var half = 0.5 / s, bx = w / 2 - r, by = h / 2 - r, bz = d / 2 - r, i, x, y, z, l;
     for (i = 0; i < pos.count; i++) {
       x = pos.getX(i); y = pos.getY(i); z = pos.getZ(i);
       var nx = x - Math.sign(x) * half, ny = y - Math.sign(y) * half, nz = z - Math.sign(z) * half;
