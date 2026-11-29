@@ -131,6 +131,24 @@
   // ---------- environment ----------
   function mat(color, extra) { var m = new THREE.MeshStandardMaterial({ color: color, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.35 }); if (extra) { Object.assign(m, extra); } return m; }
   function box(w, h, d, color) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color)); return m; }
+  /* IDEA67-BEGIN. Rounded edges on furniture. A box with its corners and edges rounded (same method as three.js RoundedBoxGeometry, written here because the bundled three build has no loader for the examples folder). One shared geometry per size, so 46 desks cost the memory of one. */
+  var RB_SEG = 2, rbCache = {};
+  function roundedBoxGeo(w, h, d, r, seg) {
+    var key = [w, h, d, r, seg].join('|'); if (rbCache[key]) { return rbCache[key]; }
+    r = Math.min(r, Math.min(w, h, d) / 2 - 0.001); var s = seg * 2 + 1;
+    var g = new THREE.BoxGeometry(1, 1, 1, s, s, s), pos = g.attributes.position, nor = g.attributes.normal;
+    var half = 0.5 / seg, bx = w / 2 - r, by = h / 2 - r, bz = d / 2 - r, i, x, y, z, l;
+    for (i = 0; i < pos.count; i++) {
+      x = pos.getX(i); y = pos.getY(i); z = pos.getZ(i);
+      var nx = x - Math.sign(x) * half, ny = y - Math.sign(y) * half, nz = z - Math.sign(z) * half;
+      l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= l; ny /= l; nz /= l;
+      pos.setXYZ(i, bx * Math.sign(x) + nx * r, by * Math.sign(y) + ny * r, bz * Math.sign(z) + nz * r);
+      nor.setXYZ(i, nx, ny, nz);
+    }
+    rbCache[key] = g; return g;
+  }
+  function rbox(w, h, d, color, r) { return new THREE.Mesh(roundedBoxGeo(w, h, d, r, RB_SEG), mat(color)); }
+  /* IDEA67-END */
 
   var floor = new THREE.Mesh(new THREE.BoxGeometry(34, 0.4, 32), mat(0xf4f1ea));
   floor.position.set(11.5, -0.2, 8.5);
@@ -305,10 +323,10 @@
   })();
   function buildDesk(color) {
     var d = new THREE.Group();
-    var top = box(1.7, 0.1, 0.95, 0xc08f62); if (WOODM) { top.material = WOODM; } top.position.y = 0.78; d.add(top);
-    var side1 = box(0.08, 0.76, 0.9, 0x39414d); side1.position.set(-0.8, 0.38, 0); d.add(side1);
-    var side2 = box(0.08, 0.76, 0.9, 0x39414d); side2.position.set(0.8, 0.38, 0); d.add(side2);
-    var mon = box(0.78, 0.5, 0.05, 0x1b1e24); mon.position.set(0, 1.12, 0.05); d.add(mon);
+    var top = rbox(1.7, 0.1, 0.95, 0xc08f62, 0.03); if (WOODM) { top.material = WOODM; } top.position.y = 0.78; d.add(top);
+    var side1 = rbox(0.08, 0.76, 0.9, 0x39414d, 0.02); side1.position.set(-0.8, 0.38, 0); d.add(side1);
+    var side2 = rbox(0.08, 0.76, 0.9, 0x39414d, 0.02); side2.position.set(0.8, 0.38, 0); d.add(side2);
+    var mon = rbox(0.78, 0.5, 0.05, 0x1b1e24, 0.02); mon.position.set(0, 1.12, 0.05); d.add(mon);
     var scr = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.42), new THREE.MeshBasicMaterial({ color: 0x3aa0ff, side: THREE.DoubleSide }));
     scr.position.set(0, 1.12, 0.08); d.add(scr);
     var scr2 = scr.clone(); scr2.position.z = 0.02; scr2.rotation.y = Math.PI; d.add(scr2);
@@ -327,7 +345,7 @@
   function buildChair() {
     var c = new THREE.Group();
     var seat = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.1, 10), mat(0x2a2d35)); seat.position.y = 0.5; c.add(seat);
-    var back = box(0.62, 0.62, 0.1, 0x2a2d35); back.position.set(0, 0.92, -0.32); c.add(back);
+    var back = rbox(0.62, 0.62, 0.1, 0x2a2d35, 0.04); back.position.set(0, 0.92, -0.32); c.add(back);
     var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 6), mat(0x555a66)); stem.position.y = 0.25; c.add(stem);
     var base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 8), mat(0x3a3e48)); base.position.y = 0.03; c.add(base);
     return c;
@@ -464,9 +482,9 @@
         for (var r = 0; r < 4; r++) { for (var k = 0; k < 11; k++) { var bk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.46, 0.2), mat(bc[(r * 3 + k) % bc.length])); bk.position.set(0.12, 0.45 + r * 0.6, -1.4 + k * 0.28); shelf.add(bk); } }
         shelf.position.set(X0 + 0.45, 0, -4.9); scene.add(shelf);
         var sofa = new THREE.Group(), sm = mat(0x4a5a78);
-        var sb = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 1.0), sm); sb.position.y = 0.4; sofa.add(sb);
-        var sk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.8, 0.28), sm); sk.position.set(0, 0.8, 0.4); sofa.add(sk);
-        [-1.3, 1.3].forEach(function (x) { var ar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.7, 1.0), sm); ar.position.set(x, 0.55, 0); sofa.add(ar); });
+        var sb = new THREE.Mesh(roundedBoxGeo(2.6, 0.5, 1.0, 0.05, RB_SEG), sm); sb.position.y = 0.4; sofa.add(sb);
+        var sk = new THREE.Mesh(roundedBoxGeo(2.6, 0.8, 0.28, 0.05, RB_SEG), sm); sk.position.set(0, 0.8, 0.4); sofa.add(sk);
+        [-1.3, 1.3].forEach(function (x) { var ar = new THREE.Mesh(roundedBoxGeo(0.28, 0.7, 1.0, 0.05, RB_SEG), sm); ar.position.set(x, 0.55, 0); sofa.add(ar); });
         sofa.position.set(X1 - 0.9, 0, -5.6); sofa.rotation.y = -Math.PI / 2; scene.add(sofa); if (kind === 'meet') { sofa.visible = false; }
         var ctab = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.12, 20), mat(0xe9dfcf)); ctab.position.set(X1 - 2.5, 0.5, -5.6); scene.add(ctab);
         (function () {
