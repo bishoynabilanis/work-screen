@@ -50,19 +50,19 @@
 
   var scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xdfeaf5, 60, 120);
-  var hemi = new THREE.HemisphereLight(0xffffff, 0xb8c4d0, 0.95);
+  var hemi = new THREE.HemisphereLight(0xf4f6fa, 0x9aa4b0, 0.95);
   scene.add(hemi);
 
   /* Step 1 lighting: Poly Haven studio_small_09 (CC0) as image-based light */
   try {
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.94;
     if (window.__ENV) {
       var E = window.__ENV, bin = atob(E.b64), u8 = new Uint8Array(bin.length), k;
       for (k = 0; k < bin.length; k++) { u8[k] = bin.charCodeAt(k); }
       var tex = new THREE.DataTexture(new Uint16Array(u8.buffer), E.w, E.h, THREE.RGBAFormat, THREE.HalfFloatType);
       tex.mapping = THREE.EquirectangularReflectionMapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
       var pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(tex).texture; tex.dispose(); pm.dispose();
-      hemi.intensity = 0.8;
+      hemi.intensity = 0.58;
     }
   } catch (e) { /* lighting stays as before */ }
   var winMats = [], cityLights = [], lampGlows = [];
@@ -323,13 +323,27 @@
     return items.length;
   }
   /* IDEA70-END */
+  /* R1: soft baked contact shadow (ambient occlusion look) under furniture, one shared texture, multiplied into the floor */
+  var AO_TEX = (function () {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d');
+      var g = x.createRadialGradient(64, 64, 6, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.55, 'rgba(0,0,0,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+    } catch (e) { return null; }
+  })();
+  function aoBlob(w, d, op) {
+    if (!AO_TEX) { return null; }
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: AO_TEX, transparent: true, opacity: op, depthWrite: false, fog: false }));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = 1; return m;
+  }
   function buildDesk(color) {
     var d = new THREE.Group();
+    var ao1 = aoBlob(2.5, 2.2, 0.8); if (ao1) { ao1.position.set(0, 0.012, 0.35); d.add(ao1); }
     var top = box(1.7, 0.1, 0.95, 0xc08f62); if (WOODM) { top.material = WOODM; } top.position.y = 0.78; d.add(top);
     var side1 = box(0.08, 0.76, 0.9, 0x39414d); side1.position.set(-0.8, 0.38, 0); d.add(side1);
     var side2 = box(0.08, 0.76, 0.9, 0x39414d); side2.position.set(0.8, 0.38, 0); d.add(side2);
     var mon = box(0.78, 0.5, 0.05, 0x1b1e24); mon.position.set(0, 1.12, 0.05); d.add(mon);
-    var scr = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.42), new THREE.MeshBasicMaterial({ color: 0x3aa0ff, side: THREE.DoubleSide }));
+    var scr = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.42), new THREE.MeshBasicMaterial({ color: 0x3f8fd8, side: THREE.DoubleSide }));
     scr.position.set(0, 1.12, 0.08); d.add(scr);
     var scr2 = scr.clone(); scr2.position.z = 0.02; scr2.rotation.y = Math.PI; d.add(scr2);
     var stand = box(0.08, 0.28, 0.08, 0x2a2d33); stand.position.set(0, 0.93, 0.05); d.add(stand);
@@ -341,7 +355,8 @@
     var lampPool = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.0, depthWrite: false }));
     lampPool.rotation.x = -Math.PI / 2; lampPool.position.set(-0.55, 0.845, 0.25); d.add(lampPool);
     lampGlows.push({ head: lampHead, pool: lampPool });
-    try { bakeStatic(d, [mon, scr, scr2, lampHead, lampPool]); } catch (e) { /* keep the separate parts */ }
+    var scrGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })); scrGlow.rotation.x = -Math.PI / 2; scrGlow.position.set(0, 0.835, 0.3); d.add(scrGlow);
+    try { bakeStatic(d, [mon, scr, scr2, lampHead, lampPool, scrGlow, ao1]); } catch (e) { /* keep the separate parts */ }
     return { group: d, screens: [scr, scr2], monitor: mon };
   }
 
