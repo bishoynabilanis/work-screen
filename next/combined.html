@@ -32,6 +32,6 @@ html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:sy
 <div id="bar"><button class="o" id="bTop">Top view</button><button id="bWork">Work floor</button><button id="bLounge">Lounge</button><button id="bStairs">Stairs</button><button class="o" id="bFollow">Follow</button></div>
 <div id="wait" hidden></div><div id="fl"></div><div id="log"></div><div id="chain" hidden></div><div id="test">TEST DATA</div>
 <div id="nx-ui"></div>
-<script src="../7-three.min.js"></script><script src="office-next.js"></script><script src="ui-core.js"></script><script src="ui.js"></script>
+<script src="../7-three.min.js"></script><script src="chars.js"></script><script src="office-next.js"></script><script src="ui-core.js"></script><script src="ui.js"></script>
 <script>fetch('../feed.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(f){NextUI.mount(document.getElementById('nx-ui'),{feed:f});}).catch(function(){});</script>
 </body></html>
