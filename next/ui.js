@@ -1,0 +1,76 @@
+/* New screen, dark panels. Needs ui-core.js first. Mount: NextUI.mount(document.getElementById('nx-ui'), { feed: feedObject, hooks: { focus(id), meeting(ids), setFloor(n) } }).
+   Hooks default to window.Office3D when it exists. Text is built with textContent only. Panels: org chart, team chat, work log, start a meeting, waiting for you. */
+(function (root) {
+  'use strict';
+  var C = root.NextUICore, MAX_MEET = 6;
+  function h(tag, cls, text, attrs) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } if (attrs) { Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); } return e; }
+  function kids(p, a) { a.forEach(function (c) { if (c) { p.appendChild(c); } }); return p; }
+  function mount(host, opts) {
+    var feed = opts.feed, hooks = opts.hooks || {}, now = opts.now || Date.now(), open = '', picked = [], meetingOn = false, meetingSent = false, selected = '', note = '';
+    function O3() { return root.Office3D || {}; }  /* looked up at call time: the scene may load after the panels */
+    function call(n, a) { return C.callHook(hooks, O3(), n, a) === true; }
+    function focus(id) { var r = C.callHook(hooks, O3(), 'focusPerson', [id]); note = C.focusNote(r); return r; }
+    function tap(el, id) { if (!id) { return el; } var b = h('button', 'nx-rowbtn', null, { type: 'button' }); while (el.firstChild) { b.appendChild(el.firstChild); } b.addEventListener('click', function () { focus(id); render(); }); el.className += ' nx-hasbtn'; el.appendChild(b); return el; }
+    function hasHook(n) { return typeof (hooks[n] || O3()[n]) === 'function'; }
+    var bar = h('div', 'nx-bar'), sheet = h('section', 'nx-sheet', null, { hidden: '', 'aria-live': 'polite' });
+    var PANELS = [['org', 'الهيكل'], ['chat', 'شات الفريق'], ['log', 'سجل الشغل'], ['meet', 'ابدأ اجتماع']], btns = {};
+    PANELS.forEach(function (p) { var b = h('button', 'nx-pill', p[1], { type: 'button', 'data-panel': p[0], 'aria-pressed': 'false' }); b.addEventListener('click', function () { toggle(p[0]); }); btns[p[0]] = b; bar.appendChild(b); });
+    var wait = h('button', 'nx-wait', '', { type: 'button', 'data-panel': 'wait' }); wait.addEventListener('click', function () { toggle('wait'); }); bar.appendChild(wait);
+    host.textContent = ''; kids(host, [bar, sheet]);
+    function toggle(k) { open = open === k ? '' : k; note = ''; render(); }
+    function head(title, sub) { var x = h('button', 'nx-x', '×', { type: 'button', 'aria-label': 'قفل' }); x.addEventListener('click', function () { open = ''; render(); }); return kids(h('div', 'nx-head'), [kids(h('div'), [h('h2', '', title), sub ? h('p', 'nx-sub', sub) : null]), x]); }
+    function person(p, extra) {
+      var b = h('button', 'nx-card' + (p.id === selected ? ' sel' : ''), null, { type: 'button', 'data-id': p.id });
+      kids(b, [h('strong', '', p.name), h('span', 'nx-role', p.role || ''), p.state ? kids(h('span', 'nx-st ' + p.state), [h('i', 'dot', '', { 'aria-hidden': 'true' }), h('span', '', p.stateText)]) : null]);
+      if (extra) { b.addEventListener('click', extra); }
+      return b;
+    }
+    function org() {
+      var t = C.orgTree(feed, now), box = h('div', 'nx-body');
+      kids(box, [head('الهيكل', 'اضغط على أي حد يوصّلك لمكانه')]);
+      kids(box, [kids(h('h3', 'nx-mgmt'), [h('span', '', C.deptLabels.exec), h('em', '', 'الدور 9')]), kids(h('div', 'nx-top'), [person({ id: 'owner', name: t.owner.name, role: t.owner.role }, function () { selected = 'owner'; focus('owner'); render(); }), person({ id: 'reem', name: t.reem.name, role: t.reem.role }, function () { selected = 'reem'; focus('reem'); render(); })])]);
+      t.departments.forEach(function (d) {
+        var g = h('div', 'nx-dept'); kids(g, [kids(h('h3'), [h('span', '', d.name), h('em', '', 'الدور ' + d.floor)])]);
+        var row = h('div', 'nx-row'); d.people.forEach(function (p) { row.appendChild(person(p, function () { selected = p.id; focus(p.id); render(); })); }); g.appendChild(row); box.appendChild(g);
+      });
+      return box;
+    }
+    function chat() {
+      var box = h('div', 'nx-body'), ls = C.chatLines(feed); kids(box, [head('شات الفريق', 'تسليمات الشغل بين الناس، بجمل ثابتة')]);
+      if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'لسه مفيش تسليمات')); }
+      var ul = h('ul', 'nx-list'); ls.slice(0, 30).forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-msg'), [kids(h('span', 'nx-who'), [h('strong', '', l.fromName), h('span', 'nx-arrow', ' ← ', { 'aria-hidden': 'true' }), h('span', '', l.toName)]), h('span', 'nx-line', l.text), l.title ? h('span', 'nx-tag', l.title) : null]), l.from)); }); box.appendChild(ul); return box;
+    }
+    function log() {
+      var box = h('div', 'nx-body'), ls = C.workLog(feed); kids(box, [head('سجل الشغل', 'كل شغلة وهي واصلة لفين')]);
+      if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'لسه مفيش شغل متسجّل')); }
+      var ul = h('ul', 'nx-list'); ls.forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-job'), [h('strong', '', l.title), h('span', 'nx-line', l.status), h('span', 'nx-line nx-steps', l.doneText), l.reviewer ? h('span', 'nx-flag', l.reviewer) : null]), l.holderId)); }); box.appendChild(ul); return box;
+    }
+    function meet() {
+      var box = h('div', 'nx-body'); kids(box, [head('ابدأ اجتماع', 'اختار لحد ' + MAX_MEET + ' ناس، والباقي على الشاشة')]);
+      var t = C.orgTree(feed, now), chips = h('div', 'nx-chips');
+      [{ id: 'reem', name: t.reem.name }].concat([].concat.apply([], t.departments.map(function (d) { return d.people.filter(function (p) { return p.lead; }); }))).forEach(function (p) {
+        var on = picked.indexOf(p.id) >= 0, b = h('button', 'nx-chip' + (on ? ' on' : ''), (on ? '✓ ' : '') + p.name, { type: 'button', 'aria-pressed': on ? 'true' : 'false', 'data-id': p.id });
+        b.addEventListener('click', function () { var i = picked.indexOf(p.id); if (i >= 0) { picked.splice(i, 1); } else if (picked.length < MAX_MEET) { picked.push(p.id); } meetingOn = false; meetingSent = false; render(); }); chips.appendChild(b);
+      });
+      var go = h('button', 'nx-go', C.meetingWord(!hasHook('meeting') ? 'none' : meetingOn ? true : meetingSent ? false : null, picked.length), { type: 'button' }); if (!picked.length || !hasHook('meeting')) { go.setAttribute('disabled', ''); }
+      go.addEventListener('click', function () { if (picked.length) { var ok = call('meeting', [picked.slice()]); meetingOn = ok; meetingSent = !ok; render(); } });
+      kids(box, [chips, go]); return box;
+    }
+    function waitP() {
+      var box = h('div', 'nx-body'), ls = C.waitingItems(feed); kids(box, [head('مستنيّنك', 'شغل خلّص مراجعته ومحتاج قرارك')]);
+      if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'مفيش حاجة مستنياك دلوقتي')); }
+      var ul = h('ul', 'nx-list'); ls.forEach(function (t) { ul.appendChild(kids(h('li', 'nx-job'), [h('strong', '', t.title || 'شغلة'), h('p', '', t.from ? 'جاي من ' + t.from : 'مستني قرارك'), (t.reviewer ? null : h('span', 'nx-flag', 'لسه مفيش مراجع'))])); }); box.appendChild(ul); return box;
+    }
+    function render() {
+      var n = C.waitingForOwner(feed).length; wait.textContent = n ? n + ' مستنيّنك' : 'مفيش مستنّيك'; wait.className = 'nx-wait' + (n ? ' has' : ''); wait.setAttribute('aria-pressed', open === 'wait' ? 'true' : 'false');
+      Object.keys(btns).forEach(function (k) { btns[k].setAttribute('aria-pressed', open === k ? 'true' : 'false'); btns[k].className = 'nx-pill' + (open === k ? ' on' : ''); });
+      sheet.textContent = '';
+      if (!open) { sheet.setAttribute('hidden', ''); return; }
+      sheet.removeAttribute('hidden'); var body = { org: org, chat: chat, log: log, meet: meet, wait: waitP }[open](); if (note && (open === 'org' || open === 'chat' || open === 'log')) { body.insertBefore(h('p', 'nx-note', note, { role: 'status' }), body.children[1] || null); } sheet.appendChild(body);
+    }
+    if (root.addEventListener) { root.addEventListener('o3:select', function (e) { selected = e && e.detail && e.detail.id ? String(e.detail.id) : ''; if (open === 'org') { render(); } }); }
+    render();
+    return { open: function (k) { open = k; render(); }, update: function (f) { feed = f; render(); }, state: function () { return { open: open, picked: picked.slice(), meetingOn: meetingOn }; } };
+  }
+  root.NextUI = { mount: mount };
+})(typeof self !== 'undefined' ? self : this);
