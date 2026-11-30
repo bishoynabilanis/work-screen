@@ -33,10 +33,6 @@
 @media (min-width: 900px) { .nx-sheet { position: fixed; top: 64px; inset-inline-start: 12px; width: min(460px, 38vw); max-height: calc(100vh - 90px); margin: 0; } }
 
 .nx-note { color: #fcd34d; font-size: 14px; margin: 6px 0; }
-.nx-hasbtn { padding: 0; }
-.nx-who, .nx-line { display: block; }
-.nx-line { margin-top: 4px; font-size: 14px; color: #dbe5f5; }
-.nx-rowbtn .nx-steps { color: #a9b8d0; }
+.nx-msg:has(.nx-rowbtn), .nx-job:has(.nx-rowbtn) { padding: 0; }
 .nx-rowbtn { display: block; width: 100%; min-height: 44px; padding: 12px 14px; background: none; border: 0; border-radius: 16px; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
 .nx-rowbtn:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
-.nx-mgmt { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 6px; font-size: 15px; } .nx-mgmt em { font-style: normal; font-size: 14px; color: #a9b8d0; }

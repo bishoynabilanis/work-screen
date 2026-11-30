@@ -1,0 +1,39 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مكتب الشغل (النسخة الجديدة)</title>
+<style>
+html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:system-ui,"Noto Kufi Arabic","Noto Sans Arabic",sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;touch-action:none}#c canvas{width:100%;height:100%;display:block}
+#lab{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;transform:translate(-50%,-100%);background:rgba(20,20,24,.84);color:#fff;font-size:14px;padding:2px 8px;border-radius:10px;white-space:nowrap;will-change:left,top}
+.pill b{font-weight:600}.pill i{font-style:normal;opacity:.7;margin-inline-start:4px}
+.pill:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#8a8f98;margin-inline-end:5px}
+.pill.run:before{background:#3bd38c}.pill.wait:before{background:#e8a33a}.pill.done:before{background:#4a90d9}
+.pill.compact i{display:none}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#111;font-size:13px;padding:6px 10px;border-radius:12px;box-shadow:0 2px 8px #0004;max-width:220px;white-space:normal;text-align:center;line-height:1.35}
+.bub:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+.tag{position:absolute;transform:translate(-50%,-100%);background:#f0b44a;color:#222;font-size:11px;padding:2px 7px;border-radius:9px;white-space:nowrap;font-weight:600}
+#bar{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:75vw;direction:ltr;z-index:5}
+#bar button,#fl button{border:0;border-radius:9px;padding:7px 12px;background:#fff;box-shadow:0 1px 4px #0003;font:inherit;font-size:13px;cursor:pointer}#bar button.o{background:#f0b44a}
+#fl{position:fixed;left:10px;top:60px;display:flex;flex-direction:column;gap:4px;direction:rtl;z-index:5;max-height:calc(100% - 140px);overflow:auto}
+#fl button{text-align:right;padding:5px 10px;font-size:12px;background:#fffd;display:flex;gap:6px;align-items:center}#fl button.on{background:#f0b44a}#fl b{min-width:16px;text-align:center}#fl small{opacity:.65}
+#wait{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;background:#f0b44a;border-radius:10px;padding:7px 12px;font-size:13px;z-index:5}
+#chain{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;background:#15151ae6;color:#fff;border-radius:14px;padding:8px 12px;font-size:12px;z-index:5;max-width:94vw;overflow:auto;direction:rtl}
+#chain .st{padding:3px 8px;border-radius:9px;background:#2a2a32;white-space:nowrap}#chain .st.done{background:#2b6b4a}#chain .st.act{background:#f0b44a;color:#111}
+#chain .ar{opacity:.5}#chain .ti{font-weight:700;margin-inline-end:8px}
+#test{position:fixed;bottom:60px;right:10px;background:#c0392b;color:#fff;font-size:11px;padding:3px 8px;border-radius:8px;z-index:5;display:none}
+#log{position:fixed;top:60px;right:10px;width:230px;max-height:35vh;overflow:hidden;background:#15151acc;color:#eee;border-radius:12px;padding:8px 10px;font-size:12px;z-index:4;direction:rtl;line-height:1.5}
+@media (max-width:700px){#log{display:none}}
+</style></head><body><div id="c"></div><div id="lab"></div>
+<div id="bar"><button class="o" id="bTop">Top view</button><button id="bWork">Work floor</button><button id="bLounge">Lounge</button><button id="bStairs">Stairs</button><button class="o" id="bFollow">Follow</button></div>
+<div id="wait" hidden></div><div id="fl"></div><div id="log"></div><div id="chain" hidden></div><div id="test">TEST DATA</div>
+<pre id=o style="position:fixed;bottom:0;z-index:99;background:#fff;color:#000">running</pre><script src="../7-three.min.js"></script><script src="office-next.js"></script><script>var T0=0;(function wait(){var O=window.Office3D;if(!(O&&O._frames&&O._labels&&(O._labels(),O._labels(),1)&&document.querySelectorAll('.pill').length>=3)&&T0++<60){return setTimeout(wait,500)}run()})();function run(){var R=[];function ck(n,ok){R.push((ok?'PASS ':'FAIL ')+n)}
+var ps=[].filter.call(document.querySelectorAll('.pill'),function(e){return e.style.display!=='none'}).map(function(e){return e.getBoundingClientRect()});
+ck('viewport is 390x844 ('+innerWidth+'x'+innerHeight+')',innerWidth===390&&innerHeight===844);
+ck('some pills visible ('+ps.length+')',ps.length>=3);
+var ov=0;for(var i=0;i<ps.length;i++)for(var j=i+1;j<ps.length;j++){var a=ps[i],b=ps[j];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)ov++;}
+ck('no two pills intersect (overlaps='+ov+')',ov===0);
+var out=ps.filter(function(r){return r.left<6-0.5||r.right>innerWidth-6+0.5||r.top<6-0.5||r.bottom>innerHeight-6+0.5}).length;
+ck('all pills inside viewport with 6px margin (outside='+out+')',out===0);
+var ui=[].slice.call(document.querySelectorAll('#fl button,#bar button,#chain')).filter(function(e){return !e.hidden&&getComputedStyle(e).display!=='none'}).map(function(e){return e.getBoundingClientRect()});var hitUi=0;ps.forEach(function(a){ui.forEach(function(b){if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)hitUi++})});ck('no pill covered by floor picker / top buttons / chain bar (hits='+hitUi+', ui='+ui.length+')',hitUi===0);var fs=[].every.call(document.querySelectorAll('.pill'),function(e){return parseFloat(getComputedStyle(e).fontSize)>=14});
+ck('pill font >= 14px',fs);
+document.getElementById('o').textContent=R.join('\n')}</script></body></html>
