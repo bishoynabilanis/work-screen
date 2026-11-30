@@ -304,10 +304,15 @@
     Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.visitor && a.el && a.el.style.display !== 'none' && occluded(a)) { a.el.style.display = 'none'; a.hidden = true; } else { a.hidden = false; } });
     var rs = []; Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el && a.el.style.display !== 'none') { rs.push(a.el); } });
     rs.sort(function (p, q) { return parseFloat(p.style.left) - parseFloat(q.style.left); });
+    function uiRects() { var o = []; ['#fl button', '#bar button', '#chain', '#wait', '#log', '#test'].forEach(function (q) { [].forEach.call(document.querySelectorAll(q), function (e) { if (e.hidden) { return; } var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') { return; } var r = e.getBoundingClientRect(); if (r.width > 0) { o.push(r); } }); }); return o; }
+    var OB = uiRects();
     var M6 = 6, placed = [];
     function fit(e, cx, t) {
       var w = e.offsetWidth, h = e.offsetHeight + 2, l = Math.max(w / 2 + M6, Math.min(innerWidth - w / 2 - M6, cx)); t = Math.max(h + M6, Math.min(innerHeight - M6, t));
-      for (var n = 0; n < 8; n++) { var hit = null; for (var k = 0; k < placed.length; k++) { var p = placed[k]; if (Math.abs(l - p.l) < (w + p.w) / 2 && Math.abs(t - p.t) < h) { hit = p; break; } } if (!hit) { return { l: l, t: t, w: w }; } t = hit.t - h; if (t < h + M6) { return null; } }
+      for (var n = 0; n < 8; n++) {
+        var ob = null; for (var q = 0; q < OB.length; q++) { var R = OB[q]; if (l + w / 2 > R.left - 2 && l - w / 2 < R.right + 2 && t > R.top - 2 && t - h < R.bottom + 2) { ob = R; break; } }
+        if (ob) { var nl = ob.right + 4 + w / 2; if (nl + w / 2 <= innerWidth - M6 && nl !== l) { l = nl; continue; } return null; }
+        var hit = null; for (var k = 0; k < placed.length; k++) { var p = placed[k]; if (Math.abs(l - p.l) < (w + p.w) / 2 && Math.abs(t - p.t) < h) { hit = p; break; } } if (!hit) { return { l: l, t: t, w: w }; } t = hit.t - h; if (t < h + M6) { return null; } }
       return null;
     }
     rs.forEach(function (e) {

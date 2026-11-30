@@ -34,6 +34,6 @@ var ov=0;for(var i=0;i<ps.length;i++)for(var j=i+1;j<ps.length;j++){var a=ps[i],
 ck('no two pills intersect (overlaps='+ov+')',ov===0);
 var out=ps.filter(function(r){return r.left<6-0.5||r.right>innerWidth-6+0.5||r.top<6-0.5||r.bottom>innerHeight-6+0.5}).length;
 ck('all pills inside viewport with 6px margin (outside='+out+')',out===0);
-var fs=[].every.call(document.querySelectorAll('.pill'),function(e){return parseFloat(getComputedStyle(e).fontSize)>=14});
+var ui=[].slice.call(document.querySelectorAll('#fl button,#bar button,#chain')).filter(function(e){return !e.hidden&&getComputedStyle(e).display!=='none'}).map(function(e){return e.getBoundingClientRect()});var hitUi=0;ps.forEach(function(a){ui.forEach(function(b){if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)hitUi++})});ck('no pill covered by floor picker / top buttons / chain bar (hits='+hitUi+', ui='+ui.length+')',hitUi===0);var fs=[].every.call(document.querySelectorAll('.pill'),function(e){return parseFloat(getComputedStyle(e).fontSize)>=14});
 ck('pill font >= 14px',fs);
 document.getElementById('o').textContent=R.join('\n')}</script></body></html>
