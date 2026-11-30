@@ -1,2 +1,3 @@
 studio_small_09 (1k HDR) by Poly Haven, https://polyhaven.com/a/studio_small_09
 License: CC0 1.0 Universal (public domain dedication), https://polyhaven.com/license
+env512.rgbe: studio_small_09 by Poly Haven (CC0 1.0), https://polyhaven.com/a/studio_small_09 , downscaled to 512x256 and stored as RGBE (4 bytes per pixel, header-free). Used on desktop only.
