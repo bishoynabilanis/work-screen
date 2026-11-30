@@ -1777,7 +1777,7 @@
     var walking = mode === 'walk' || mode === 'walkc';
     r.mixer.stopAllAction();
     if (walking && r.acts.walk) { resetBones(r); r.acts.walk.reset().fadeIn(instant ? 0 : 0.2).play(); r.char.position.set(0, -r.minY, 0); }
-    else if (mode === 'sit') { seatPose(r); r.sitQ = {}; ['RightArm', 'RightForeArm'].forEach(function (n) { if (r.bones[n]) { r.sitQ[n] = r.bones[n].quaternion.clone(); } }); r.char.position.set(0, 0, 0); r.person.group.updateMatrixWorld(true); if (r.bones.Hips) { var hw = new THREE.Vector3(), gw = new THREE.Vector3(); r.bones.Hips.getWorldPosition(hw); r.person.group.getWorldPosition(gw); r.char.position.set(-(hw.x - gw.x), 0.67 - (hw.y - gw.y), -(hw.z - gw.z) + CHAR_SIT.z); } r.sitBase = true; }
+    else if (mode === 'sit') { seatPose(r); r.sitQ = {}; ['RightArm', 'RightForeArm', 'LeftArm', 'LeftForeArm'].forEach(function (n) { if (r.bones[n]) { r.sitQ[n] = r.bones[n].quaternion.clone(); } }); r.char.position.set(0, 0, 0); r.person.group.updateMatrixWorld(true); if (r.bones.Hips) { var hw = new THREE.Vector3(), gw = new THREE.Vector3(); r.bones.Hips.getWorldPosition(hw); r.person.group.getWorldPosition(gw); r.char.position.set(-(hw.x - gw.x), 0.67 - (hw.y - gw.y), -(hw.z - gw.z) + CHAR_SIT.z); } r.sitBase = true; }
     else { resetBones(r); r.char.position.set(0, -r.minY, 0); }
     r.cMode = mode;
   }
@@ -1790,10 +1790,13 @@
     if (mode === 'walk' || mode === 'walkc') { r.mixer.update(dt); r.char.rotation.y = 0; return; }
     if (mode === 'sit') {
       var b = r.bones, run = r.state === 'running';
+      if (r.sitQ) { for (var qn in r.sitQ) { b[qn].quaternion.copy(r.sitQ[qn]); } }
       ['Left', 'Right'].forEach(function (sd, i) {
         var fa = b[sd + 'ForeArm']; if (!fa) { return; }
+        // R8: everyone looks busy; unknown/idle states type slower, running types fast, blocked/waiting still gesture
+        var spd = run ? 11 : (r.state === 'blocked' ? 3 : 7), amp = run ? 0.10 : 0.06;
+        wrot(r, fa, WX, Math.sin(tt * spd + i * 1.9 + (r.fidPh || 0)) * amp);
       });
-      if (r.sitQ) { for (var qn in r.sitQ) { b[qn].quaternion.copy(r.sitQ[qn]); } }
       if (b.Head) { b.Head.rotation.x = b.Head.userData.br.x; }
       if (b.Head) { b.Head.rotation.y = r.state === 'waiting' ? Math.sin(tt * 0.8) * 0.3 : (run ? Math.sin(tt * 1.1) * 0.06 : 0); }
       if (b.Spine) { b.Spine.rotation.x = 0.08 + Math.sin(tt * 1.6 + (r.fidPh || 0)) * 0.012; }
