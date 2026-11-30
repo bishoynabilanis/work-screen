@@ -2019,7 +2019,7 @@
 
   /* Idea 25: minimap. Plan view of the office (x right, z down). Dots = people by real state, polygon = what the camera sees, click = fly there. */
   (function () {
-    var stage = host.querySelector('.o3-stage') || host, MX0 = -5.5, MX1 = 32.5, MZ0 = -7.5, MZ1 = 28.5, W = 136, H = Math.round(W * (MZ1 - MZ0) / (MX1 - MX0));
+    var stage = host.querySelector('.o3-stage') || host, MX0 = FP.x0, MX1 = FP.x1 + 0.5, MZ0 = FP.z0, MZ1 = FP.z1 + 0.5, W = 136, H = Math.round(W * (MZ1 - MZ0) / (MX1 - MX0));
     var wrap = document.createElement('div'); wrap.className = 'o3-minimap'; wrap.setAttribute('dir', 'rtl');
     wrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;align-items:center;margin:6px auto;width:min(560px,calc(100vw - 20px));box-sizing:border-box;padding:0 6px';
 /* LEGEND-BEGIN. Idea 57: the "؟ شرح" button and its bottom sheet. Static Arabic text only: no data, no network, no storage. role=dialog, Arabic aria-label, ESC or the close button or a tap outside closes it. Every colour has a word next to it. */
