@@ -1,0 +1,29 @@
+name: feed
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/update-feed.js']
+concurrency:
+  group: feed
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/feed-test.js
+      - run: node scripts/update-feed.js
+      - run: |
+          git add feed.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update feed.json (state and time only)"
+          git pull --rebase
+          git push
