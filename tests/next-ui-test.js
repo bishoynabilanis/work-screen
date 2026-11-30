@@ -1,4 +1,4 @@
-/* New screen panel logic. Run: node tests/next-ui-test.js   (NEXTUI_BAD=1..18 must FAIL)
+/* New screen panel logic. Run: node tests/next-ui-test.js   (NEXTUI_BAD=1..19 must FAIL)
    7 review phrase says approved, 8 meeting says running when the hook failed, 9 old done and waiting states stay, 10 waiting panel uses fixed text instead of the last step's person, 11 work log shows a percent
    1 chat shows a free "say" field, 2 a finished owner step counts as waiting, 3 a stale running person shows as running, 4 no-reviewer label missing,
    5 org chart not in floor order, 6 an unknown person's step shows in the chat */
@@ -24,6 +24,7 @@ if (bad === '15') { src = src.replace("var mk = c.filter(function (e) { return e
 if (bad === '16') { src = src.replace("(hooks && hooks[name]) || (scene && scene[name])", "(scene && scene[name]) || (hooks && hooks[name])"); }
 if (bad === '17') { src = src.replace("holderId: l && l.state === 'active' ? l.who : (mk ? mk.who : '')", "holderId: mk ? mk.who : ''"); }
 if (bad === '18') { src = src.replace("holderId: l && l.state === 'active' ? l.who :", "holderId: l ? l.who :"); }
+if (bad === '19') { src = src.replace("name: DEPT_LABEL[d.id] || d.name,", "name: d.name,"); }
 var mod = { exports: {} }; new Function('module', 'self', src)(mod, undefined); var C = mod.exports;
 var NOW = Date.parse('2026-11-30T10:00:00Z');
 var feed = { assistant: { name: 'ريم', title: 'المديرة' }, departments: [{ id: 'qa', name: 'قسم المراجعة', floor: 8 }, { id: 'trend', name: 'قسم تريند', floor: 1 }],
@@ -75,4 +76,7 @@ chk(wl.every(function (x) { return x.makerId === x.makerId; }) && wl.some(functi
 var hl = C.workLog({ staff: [], tasks: [{ id: 'h1', chain: [{ who: 'a', role: 'maker', state: 'done' }, { who: 'b', role: 'review1', state: 'active' }] }, { id: 'h2', chain: [{ who: 'a', role: 'maker', state: 'done' }, { who: 'b', role: 'review1', state: 'done' }] }] });
 chk(hl[0].holderId === 'b', 'a log row focuses whoever holds the task now (active step)');
 chk(hl[1].holderId === 'a', 'no one active: the log row falls back to the maker');
+var lab = { trend: 'تريند', video: 'فيديو', seo: 'SEO', content: 'محتوى', jessica: 'جيسيكا', mail: 'إيميل', tools: 'أدوات', qa: 'مراجعة' };
+var ot = C.orgTree({ staff: [], departments: Object.keys(lab).map(function (k, i) { return { id: k, name: 'قسم طويل ' + k, floor: i + 1 }; }) }, NOW);
+chk(ot.departments.every(function (d) { return d.name === lab[d.id]; }) && C.deptLabels.exec === 'الإدارة', 'department names match the scene floor labels');
 console.log(fails ? 'next-ui-test FAIL ' + fails + ' of ' + n : 'next-ui-test PASS ' + n + ' checks'); process.exit(fails ? 1 : 0);

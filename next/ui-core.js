@@ -23,6 +23,8 @@
     return 'راجعت وسلّمت للي بعدي';
   }
   /* Team chat: one line per finished step that has a next person. Newest first. */
+  /* Same short names the 3D scene shows on its floor picker (floor 9 is the management floor). */
+  var DEPT_LABEL = { trend: 'تريند', video: 'فيديو', seo: 'SEO', content: 'محتوى', jessica: 'جيسيكا', mail: 'إيميل', tools: 'أدوات', qa: 'مراجعة', exec: 'الإدارة' };
   function chatLines(feed) {
     var out = [];
     (feed.tasks || []).forEach(function (t) {
@@ -83,10 +85,10 @@
       reem: { id: 'reem', name: (feed.assistant && feed.assistant.name) || 'ريم', role: (feed.assistant && feed.assistant.title) || 'المديرة' },
       departments: deps.map(function (d) {
         var people = (feed.staff || []).filter(function (s) { return s.dept === d.id; }).sort(function (a, b) { return (a.level === 'lead' ? 0 : 1) - (b.level === 'lead' ? 0 : 1); });
-        return { id: d.id, name: d.name, floor: d.floor, people: people.map(function (s) { var w = stateWord(s, nowMs); return { id: String(s.id), name: s.name, role: s.title, lead: s.level === 'lead', state: w.key, stateText: w.text }; }) };
+        return { id: d.id, name: DEPT_LABEL[d.id] || d.name, floor: d.floor, people: people.map(function (s) { var w = stateWord(s, nowMs); return { id: String(s.id), name: s.name, role: s.title, lead: s.level === 'lead', state: w.key, stateText: w.text }; }) };
       })
     };
   }
-  var api = { stateWord: stateWord, phrase: phrase, chatLines: chatLines, waitingForOwner: waitingForOwner, waitingItems: waitingItems, meetingWord: meetingWord, callHook: callHook, focusNote: focusNote, workLog: workLog, orgTree: orgTree, hasReviewer: hasReviewer, nameOf: nameOf };
+  var api = { stateWord: stateWord, phrase: phrase, chatLines: chatLines, waitingForOwner: waitingForOwner, waitingItems: waitingItems, meetingWord: meetingWord, deptLabels: DEPT_LABEL, callHook: callHook, focusNote: focusNote, workLog: workLog, orgTree: orgTree, hasReviewer: hasReviewer, nameOf: nameOf };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; } else { root.NextUICore = api; }
 })(typeof self !== 'undefined' ? self : this);
