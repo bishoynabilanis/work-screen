@@ -1,0 +1,78 @@
+/* Auto-update test. Run: node tests/feed-test.js   (FEED_BAD=1..10 must FAIL)
+   Checks scripts/update-feed.js (which messages count, what is copied, when it writes), the 1-hour "unknown" rule in app.js, and the workflow scope.
+   BAD: 1 text copied into feed.json, 2 older message overwrites newer, 3 unknown worker added, 4 stale rule off, 5 workflow commits everything,
+   6 future messages accepted, 7 name match removed, 8 id map broken, 9 always says changed, 10 worker with no time keeps its status. */
+'use strict';
+var fs = require('fs'), path = require('path'), vm = require('vm'), root = path.join(__dirname, '..'), bad = process.env.FEED_BAD, fails = 0, n = 0;
+function chk(c, m) { n++; if (!c) { fails++; console.log('FAIL: ' + m); } }
+function rd(f) { return fs.readFileSync(path.join(root, f), 'utf8'); }
+function rep(s, a, b) { if (s.indexOf(a) < 0) { throw new Error('bad-mode anchor missing: ' + a); } return s.replace(a, b); }
+var script = rd('scripts/update-feed.js'), app = rd('app.js'), wf = rd('.github/workflows/feed.yml');
+if (bad === '1') { script = rep(script, 's.state = e.state;', "s.state = e.state; s.step = 'text';"); }
+if (bad === '2') { script = rep(script, 'if (e.ms <= t) { return; }', ''); }
+if (bad === '3') { script = rep(script, 'if (!s || seen[s.id]) { return; }', "if (!s) { s = { id: e.id, state: 'running', time: '' }; staff.push(s); } if (seen[s.id]) { return; }"); }
+if (bad === '4') { app = rep(app, 'STALE_STAFF_MS = 3600000', 'STALE_STAFF_MS = 1e15'); }
+if (bad === '5') { wf = rep(wf, 'git add feed.json', 'git add -A'); }
+if (bad === '6') { script = rep(script, 'if (e.ms > nowMs + FUTURE_MS) { return; }', ''); }
+if (bad === '7') { script = rep(script, 'if (e.name) {', 'if (false) {'); }
+if (bad === '8') { script = rep(script, "'scout': 't5'", "'scout': 'zz'"); }
+if (bad === '9') { script = rep(script, 'changed: n > 0', 'changed: true'); }
+if (bad === '10') { app = rep(app, '!isFinite(t) || ', ''); }
+var mod = { exports: {} }; new Function('module', 'require', 'process', '__dirname', script)(mod, require, { exit: function () {}, argv: [] }, path.join(root, 'scripts'));
+var F = mod.exports;
+var NOW = Date.parse('2026-11-30T10:00:00Z'), sec = function (iso) { return Math.floor(Date.parse(iso) / 1000); };
+function line(iso, body) { return JSON.stringify({ id: 'x' + Math.random(), time: sec(iso), event: 'message', topic: 't', message: typeof body === 'string' ? body : JSON.stringify(body) }); }
+var feed = { updated: '2026-11-27T09:00:00Z', assistant: { name: 'ريم', state: 'شغّالة' }, departments: [], staff: [
+  { id: 't5', name: 'عمر', state: 'waiting', time: '2026-11-27T09:00:00Z' }, { id: 't4', name: 'سلوى', state: 'done', time: '2026-11-27T09:00:00Z' },
+  { id: 'm4', name: 'سمر', state: 'running', time: '2026-11-30T09:50:00Z' }, { id: 'c1', name: 'سلمى', state: 'waiting', time: '2026-11-27T09:00:00Z' }], handoffs: [] };
+function by(f, id) { return f.staff.filter(function (s) { return s.id === id; })[0]; }
+// topic
+chk(F.topicUrl("var STATUS_BASE = 'https://ntfy.sh/wsfeed-abc123def456';") === 'https://ntfy.sh/wsfeed-abc123def456/json?poll=1&since=24h', 'topic is read from the STATUS_BASE line');
+chk(F.topicUrl('nothing') === null, 'no topic line gives null, nothing is fetched');
+chk(F.topicUrl(rd('app.js')) !== null, 'the shipped app.js has a status topic line');
+// parse
+var stream = [line('2026-11-30T09:30:00Z', { id: 'scout', name: 'x', state: 'start', text: 'secret job text', job: 'private job' }), 'not json', line('2026-11-30T09:31:00Z', 'plain words'), JSON.stringify({ event: 'open', time: 5 }), line('2026-11-30T09:32:00Z', { id: 'salwa', name: 'سلوى', state: 'done' }), line('2026-11-30T09:33:00Z', { id: 'c1', name: 'x', state: 'blocked' })].join('\n');
+var ev = F.parseStream(stream);
+chk(ev.length === 3, 'broken lines, plain words and non-message events are dropped (3 good messages)');
+chk(ev.every(function (e) { return Object.keys(e).sort().join() === 'id,ms,name,state'; }), 'a parsed event keeps only id, name, state and time (no text or job)');
+// apply
+var r = F.apply(feed, ev, NOW);
+chk(r.changed && r.n === 3, 'three workers updated');
+chk(by(r.feed, 't5').state === 'running' && by(r.feed, 't5').time === '2026-11-30T09:30:00Z', 'scout id maps to worker t5, start means running, time is the message time');
+chk(by(r.feed, 't4').state === 'done' && by(r.feed, 't4').time === '2026-11-30T09:32:00Z', 'a worker is matched by name when the id is unknown');
+chk(by(r.feed, 'c1').state === 'blocked', 'blocked stays blocked');
+chk(by(r.feed, 'm4').state === 'running' && by(r.feed, 'm4').time === '2026-11-30T09:50:00Z', 'a worker with no message keeps what it had');
+chk(r.feed.updated === '2026-11-30T09:33:00Z', 'updated moves to the newest message');
+var banned = ['text', 'step', 'last', 'doing', 'next', 'msg', 'ask', 'options', 'job'];
+chk(r.feed.staff.every(function (s) { return banned.every(function (k) { return !(k in s); }); }) && JSON.stringify(r.feed).indexOf('secret job text') < 0 && JSON.stringify(r.feed).indexOf('private job') < 0, 'no free text or job name ends up in feed.json');
+// newest wins, older never overwrites
+var two = F.parseStream([line('2026-11-30T09:10:00Z', { id: 'scout', state: 'done' }), line('2026-11-30T09:20:00Z', { id: 'scout', state: 'start' })].join('\n'));
+chk(by(F.apply(feed, two, NOW).feed, 't5').state === 'running', 'the newest message of a worker wins');
+var old = F.parseStream(line('2026-11-30T09:00:00Z', { id: 'm4', state: 'blocked' }));
+chk(by(F.apply(feed, old, NOW).feed, 'm4').state === 'running', 'a message older than the recorded time never overwrites it');
+var unk = F.apply(feed, F.parseStream(line('2026-11-30T09:40:00Z', { id: 'nobody', name: 'ghost', state: 'start' })), NOW);
+chk(!unk.changed && unk.feed.staff.length === feed.staff.length, 'an unknown worker is ignored, nobody is added');
+var fut = F.apply(feed, F.parseStream(line('2026-11-30T12:00:00Z', { id: 'scout', state: 'start' })), NOW);
+chk(!fut.changed, 'a message from the future is ignored');
+var none = F.apply(feed, [], NOW);
+chk(!none.changed && JSON.stringify(none.feed) === JSON.stringify(feed), 'no messages: unchanged, nothing to write');
+// stale rule in app.js
+var blk = /\/\* FEEDSTALE-BEGIN[\s\S]*?FEEDSTALE-END \*\//.exec(app); chk(!!blk, 'FEEDSTALE block found in app.js');
+if (blk) {
+  var ctx = {}; vm.createContext(ctx); vm.runInContext(blk[0] + '\nthis.S = staleStaff;', ctx);
+  var T = Date.parse('2026-11-30T10:00:00Z'), st = [{ id: 'a', state: 'running', step: 's', time: '2026-11-30T08:59:59Z' }, { id: 'b', state: 'done', time: '2026-11-30T09:30:00Z' }, { id: 'c', state: 'done', time: '2026-11-30T09:00:00Z' }, { id: 'd', state: 'running' }, { id: 'e', state: 'blocked', time: 'garbage' }];
+  ctx.S(st, T);
+  chk(st[0].state === 'unknown' && st[0].step === '', 'no post for just over 1 hour: unknown, old step text cleared');
+  chk(st[1].state === 'done', 'a post 30 minutes ago keeps its status');
+  chk(st[2].state === 'done', 'exactly 1 hour is still fresh');
+  chk(st[3].state === 'unknown' && st[4].state === 'unknown', 'a worker with no time or a broken time is unknown, never a made-up status');
+  chk(ctx.S(null, T) === null, 'a missing staff list does not break it');
+}
+chk(/staleStaff\(staff, Date\.now\(\)\)/.test(app), 'mergedFeed calls the stale rule');
+// workflow
+chk(/cron: '\*\/15 \* \* \* \*'/.test(wf), 'workflow runs every 15 minutes');
+chk(/git add feed\.json\n/.test(wf) && !/git add (-A|\.|--all)/.test(wf), 'workflow adds only feed.json');
+chk(!/secrets\./.test(wf) && /permissions:\s*\n\s*contents: write/.test(wf), 'workflow uses no stored secret, only the built-in contents permission');
+chk(/node tests\/feed-test\.js/.test(wf) && wf.indexOf('node tests/feed-test.js') < wf.indexOf('node scripts/update-feed.js'), 'workflow runs the tests before it updates anything');
+chk(/git diff --cached --quiet && exit 0/.test(wf), 'workflow commits only when something changed');
+console.log(fails ? 'feed-test FAIL ' + fails + ' of ' + n : 'feed-test PASS ' + n + ' checks'); process.exit(fails ? 1 : 0);

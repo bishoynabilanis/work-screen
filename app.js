@@ -1550,6 +1550,17 @@
     return false;
   }
 
+  /* FEEDSTALE-BEGIN. A worker who has not posted for over 1 hour (or has no time at all) shows "unknown", never an old status. Called at the end of mergedFeed. */
+  function staleStaff(staff, now) {
+    var STALE_STAFF_MS = 3600000;
+    (Array.isArray(staff) ? staff : []).forEach(function (s) {
+      if (!s || typeof s !== 'object') { return; }
+      var t = Date.parse(s.time);
+      if (!isFinite(t) || now - t > STALE_STAFF_MS) { s.state = 'unknown'; if ('step' in s) { s.step = ''; } }
+    });
+    return staff;
+  }
+  /* FEEDSTALE-END */
   function mergedFeed() {
     if (!baseFeed) {
       return null;
@@ -1617,6 +1628,7 @@
       sj.step = publicText(e.text) || 'شغلانة';
       sj.time = new Date(e.ms).toISOString();
     });
+    try { staleStaff(staff, Date.now()); } catch (e) { /* optional */ }
     f.updated = new Date(newest).toISOString();
     return f;
   }
