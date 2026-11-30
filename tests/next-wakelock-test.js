@@ -16,6 +16,8 @@ if (bad === '9') { src = src.replace("hidden: 'العرض المستمر واق�
 var mod = { exports: {} }; new Function('module', 'self', src)(mod, undefined); var W = mod.exports;
 function fake() { var f = { requests: 0, released: 0, listeners: {}, wakeLock: { request: function (k) { f.requests++; f.k = k; var l = { release: function () { f.released++; }, addEventListener: function () {} }; return Promise.resolve(l); } } }; return f; }
 function doc() { var d = { visibilityState: 'visible', l: {}, addEventListener: function (e, fn) { d.l[e] = fn; } }; return d; }
+var finished = false;
+process.on('exit', function () { if (!finished) { console.log('next-wakelock-test FAIL: the test stopped before it finished'); process.exitCode = 1; } });
 (async function () {
   var nav = fake(), d = doc(), b = { charging: false, level: 0.8 }, w = W.create({ nav: nav, doc: d, battery: b });
   chk(w.state().state === 'off' && nav.requests === 0, 'nothing is locked before a tap');
@@ -39,5 +41,6 @@ function doc() { var d = { visibilityState: 'visible', l: {}, addEventListener: 
   var bl = {}, bat = { charging: false, level: 0.8, addEventListener: function (e, fn) { bl[e] = fn; } }, nB = fake(), wB = W.create({ nav: nB, doc: doc(), battery: bat }); await wB.toggle();
   bat.level = 0.1; bl.levelchange(); await new Promise(function (r) { setTimeout(r, 5); });
   chk(wB.state().state === 'battery' && nB.released === 1, 'a battery level event pauses the lock by itself');
+  finished = true;
   console.log(fails ? 'next-wakelock-test FAIL ' + fails + ' of ' + n : 'next-wakelock-test PASS ' + n + ' checks'); process.exit(fails ? 1 : 0);
 })();
