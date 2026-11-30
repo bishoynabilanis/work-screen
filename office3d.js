@@ -357,7 +357,7 @@
     lampGlows.push({ head: lampHead, pool: lampPool });
     var scrGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })); scrGlow.rotation.x = -Math.PI / 2; scrGlow.position.set(0, 0.835, 0.3); d.add(scrGlow);
     try { bakeStatic(d, [mon, scr, scr2, lampHead, lampPool, scrGlow, ao1]); } catch (e) { /* keep the separate parts */ }
-    return { group: d, screens: [scr, scr2], monitor: mon };
+    return { group: d, screens: [scr, scr2], monitor: mon, glow: scrGlow };
   }
 
   function buildChair() {
@@ -601,7 +601,7 @@
       r.label.__s.dataset.state = r.state;
       var col = STATE_COLOR[r.state] || STATE_COLOR.unknown;
       r.ring.material.color.setHex(col);
-      r.desk.screens.forEach(function (sc) { sc.material.color.setHex(col); });
+      r.desk.screens.forEach(function (sc) { sc.material.color.setHex(col); }); if (r.desk.glow) { r.desk.glow.material.color.setHex(col); r.desk.glow.visible = (r.state === 'running'); }
       r.label.dataset.state = r.state;
     });
     try { updateBoard(feed); } catch (e) { noteErr(e, 'board'); }
