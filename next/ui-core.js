@@ -54,6 +54,14 @@
     if (result === false) { return 'اتبعت للمشهد'; }
     return 'ابدأ الاجتماع (' + count + ')';
   }
+  /* Calls a scene hook safely. Hooks passed in by the page win over the scene object. Result: 'none' (no such hook), true (ran, did not return false),
+     false (threw, or returned false: for focusPerson that means an unknown id). A hook never breaks the panels. */
+  function callHook(hooks, scene, name, args) {
+    var f = (hooks && hooks[name]) || (scene && scene[name]);
+    if (typeof f !== 'function') { return 'none'; }
+    try { return f.apply(scene, args) !== false; } catch (e) { return false; }
+  }
+  function focusNote(result) { return result === 'none' ? 'المشهد لسه مش متوصّل' : result === false ? 'المشهد مالقاش المكان ده' : ''; }
   function hasReviewer(t) { return (t.chain || []).some(function (e) { return /^review/.test(e.role); }); }
   /* Work log: every task with how far it got, in plain words. */
   function workLog(feed) {
@@ -64,7 +72,7 @@
       else if (l.state === 'active') { status = 'عند ' + who; }
       else { status = 'خلّص عند ' + who; }
       var dn = c.filter(function (e) { return e.state === 'done'; }).length;
-      return { id: t.id, title: t.title || 'شغلة', status: status, steps: c.length, done: dn, doneText: dn ? 'خلّص ' + dn + (dn === 1 ? ' خطوة' : dn === 2 ? ' خطوتين' : dn <= 10 ? ' خطوات' : ' خطوة') : 'لسه ما خلّصش أي خطوة', reviewer: hasReviewer(t) ? '' : 'لسه مفيش مراجع', last: l ? (l.at || '') : '' };
+      var mk = c.filter(function (e) { return e.role === 'maker'; })[0]; return { id: t.id, makerId: mk ? mk.who : '', title: t.title || 'شغلة', status: status, steps: c.length, done: dn, doneText: dn ? 'خلّص ' + dn + (dn === 1 ? ' خطوة' : dn === 2 ? ' خطوتين' : dn <= 10 ? ' خطوات' : ' خطوة') : 'لسه ما خلّصش أي خطوة', reviewer: hasReviewer(t) ? '' : 'لسه مفيش مراجع', last: l ? (l.at || '') : '' };
     });
   }
   /* Org chart: owner, Reem, then each department (in floor order) with its people. Leads first. */
@@ -79,6 +87,6 @@
       })
     };
   }
-  var api = { stateWord: stateWord, phrase: phrase, chatLines: chatLines, waitingForOwner: waitingForOwner, waitingItems: waitingItems, meetingWord: meetingWord, workLog: workLog, orgTree: orgTree, hasReviewer: hasReviewer, nameOf: nameOf };
+  var api = { stateWord: stateWord, phrase: phrase, chatLines: chatLines, waitingForOwner: waitingForOwner, waitingItems: waitingItems, meetingWord: meetingWord, callHook: callHook, focusNote: focusNote, workLog: workLog, orgTree: orgTree, hasReviewer: hasReviewer, nameOf: nameOf };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; } else { root.NextUICore = api; }
 })(typeof self !== 'undefined' ? self : this);

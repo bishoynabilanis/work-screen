@@ -6,15 +6,17 @@
   function h(tag, cls, text, attrs) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } if (attrs) { Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); } return e; }
   function kids(p, a) { a.forEach(function (c) { if (c) { p.appendChild(c); } }); return p; }
   function mount(host, opts) {
-    var feed = opts.feed, hooks = opts.hooks || {}, O3 = root.Office3D || {}, now = opts.now || Date.now(), open = '', picked = [], meetingOn = false, meetingSent = false, selected = '';
-    function call(n, a) { var f = hooks[n] || O3[n === 'focus' ? 'focus' : n === 'setFloor' ? 'setFloor' : 'meeting']; if (typeof f !== 'function') { return false; } try { return f.apply(O3, a) !== false; } catch (e) { return false; /* a scene hook never breaks the panels */ } }
+    var feed = opts.feed, hooks = opts.hooks || {}, O3 = root.Office3D || {}, now = opts.now || Date.now(), open = '', picked = [], meetingOn = false, meetingSent = false, selected = '', note = '';
+    function call(n, a) { return C.callHook(hooks, O3, n, a) === true; }
+    function focus(id) { var r = C.callHook(hooks, O3, 'focusPerson', [id]); note = C.focusNote(r); return r; }
+    function tap(el, id) { if (!id) { return el; } el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); function go() { focus(id); render(); } el.addEventListener('click', go); el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); return el; }
     function hasHook(n) { return typeof (hooks[n] || O3[n]) === 'function'; }
     var bar = h('div', 'nx-bar'), sheet = h('section', 'nx-sheet', null, { hidden: '', 'aria-live': 'polite' });
     var PANELS = [['org', 'الهيكل'], ['chat', 'شات الفريق'], ['log', 'سجل الشغل'], ['meet', 'ابدأ اجتماع']], btns = {};
     PANELS.forEach(function (p) { var b = h('button', 'nx-pill', p[1], { type: 'button', 'data-panel': p[0], 'aria-pressed': 'false' }); b.addEventListener('click', function () { toggle(p[0]); }); btns[p[0]] = b; bar.appendChild(b); });
     var wait = h('button', 'nx-wait', '', { type: 'button', 'data-panel': 'wait' }); wait.addEventListener('click', function () { toggle('wait'); }); bar.appendChild(wait);
     host.textContent = ''; kids(host, [bar, sheet]);
-    function toggle(k) { open = open === k ? '' : k; render(); }
+    function toggle(k) { open = open === k ? '' : k; note = ''; render(); }
     function head(title, sub) { var x = h('button', 'nx-x', '×', { type: 'button', 'aria-label': 'قفل' }); x.addEventListener('click', function () { open = ''; render(); }); return kids(h('div', 'nx-head'), [kids(h('div'), [h('h2', '', title), sub ? h('p', 'nx-sub', sub) : null]), x]); }
     function person(p, extra) {
       var b = h('button', 'nx-card' + (p.id === selected ? ' sel' : ''), null, { type: 'button', 'data-id': p.id });
@@ -25,22 +27,22 @@
     function org() {
       var t = C.orgTree(feed, now), box = h('div', 'nx-body');
       kids(box, [head('الهيكل', 'اضغط على أي حد يوصّلك لمكانه')]);
-      kids(box, [kids(h('div', 'nx-top'), [person({ id: 'owner', name: t.owner.name, role: t.owner.role }), person({ id: 'reem', name: t.reem.name, role: t.reem.role }, function () { selected = 'reem'; call('focus', ['reem']); render(); })])]);
+      kids(box, [kids(h('div', 'nx-top'), [person({ id: 'owner', name: t.owner.name, role: t.owner.role }, function () { selected = 'owner'; focus('owner'); render(); }), person({ id: 'reem', name: t.reem.name, role: t.reem.role }, function () { selected = 'reem'; focus('reem'); render(); })])]);
       t.departments.forEach(function (d) {
         var g = h('div', 'nx-dept'); kids(g, [kids(h('h3'), [h('span', '', d.name), h('em', '', 'الدور ' + d.floor)])]);
-        var row = h('div', 'nx-row'); d.people.forEach(function (p) { row.appendChild(person(p, function () { selected = p.id; call('setFloor', [d.floor]); call('focus', [p.id]); render(); })); }); g.appendChild(row); box.appendChild(g);
+        var row = h('div', 'nx-row'); d.people.forEach(function (p) { row.appendChild(person(p, function () { selected = p.id; focus(p.id); render(); })); }); g.appendChild(row); box.appendChild(g);
       });
       return box;
     }
     function chat() {
       var box = h('div', 'nx-body'), ls = C.chatLines(feed); kids(box, [head('شات الفريق', 'تسليمات الشغل بين الناس، بجمل ثابتة')]);
       if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'لسه مفيش تسليمات')); }
-      var ul = h('ul', 'nx-list'); ls.slice(0, 30).forEach(function (l) { ul.appendChild(kids(h('li', 'nx-msg'), [kids(h('div', 'nx-who'), [h('strong', '', l.fromName), h('span', 'nx-arrow', ' ← ', { 'aria-hidden': 'true' }), h('span', '', l.toName)]), h('p', '', l.text), l.title ? h('span', 'nx-tag', l.title) : null])); }); box.appendChild(ul); return box;
+      var ul = h('ul', 'nx-list'); ls.slice(0, 30).forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-msg'), [kids(h('div', 'nx-who'), [h('strong', '', l.fromName), h('span', 'nx-arrow', ' ← ', { 'aria-hidden': 'true' }), h('span', '', l.toName)]), h('p', '', l.text), l.title ? h('span', 'nx-tag', l.title) : null]), l.from)); }); box.appendChild(ul); return box;
     }
     function log() {
       var box = h('div', 'nx-body'), ls = C.workLog(feed); kids(box, [head('سجل الشغل', 'كل شغلة وهي واصلة لفين')]);
       if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'لسه مفيش شغل متسجّل')); }
-      var ul = h('ul', 'nx-list'); ls.forEach(function (l) { ul.appendChild(kids(h('li', 'nx-job'), [h('strong', '', l.title), h('p', '', l.status), h('p', 'nx-steps', l.doneText), l.reviewer ? h('span', 'nx-flag', l.reviewer) : null])); }); box.appendChild(ul); return box;
+      var ul = h('ul', 'nx-list'); ls.forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-job'), [h('strong', '', l.title), h('p', '', l.status), h('p', 'nx-steps', l.doneText), l.reviewer ? h('span', 'nx-flag', l.reviewer) : null]), l.makerId)); }); box.appendChild(ul); return box;
     }
     function meet() {
       var box = h('div', 'nx-body'); kids(box, [head('ابدأ اجتماع', 'اختار لحد ' + MAX_MEET + ' ناس، والباقي على الشاشة')]);
@@ -63,7 +65,7 @@
       Object.keys(btns).forEach(function (k) { btns[k].setAttribute('aria-pressed', open === k ? 'true' : 'false'); btns[k].className = 'nx-pill' + (open === k ? ' on' : ''); });
       sheet.textContent = '';
       if (!open) { sheet.setAttribute('hidden', ''); return; }
-      sheet.removeAttribute('hidden'); sheet.appendChild({ org: org, chat: chat, log: log, meet: meet, wait: waitP }[open]());
+      sheet.removeAttribute('hidden'); var body = { org: org, chat: chat, log: log, meet: meet, wait: waitP }[open](); if (note && (open === 'org' || open === 'chat' || open === 'log')) { body.insertBefore(h('p', 'nx-note', note, { role: 'status' }), body.children[1] || null); } sheet.appendChild(body);
     }
     if (root.addEventListener) { root.addEventListener('o3:select', function (e) { selected = e && e.detail && e.detail.id ? String(e.detail.id) : ''; if (open === 'org') { render(); } }); }
     render();
