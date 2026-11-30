@@ -595,7 +595,7 @@
     Object.keys(people).forEach(function (id) {
       var r = people[id];
       r.label.__n.textContent = r.nameText; r.label.__r.textContent = r.roleText;
-      var stTxt = r.step || (r.state === 'unknown' ? 'مفيش تحديث' : '');
+      var stTxt = r.step || (r.state === 'unknown' ? (r.roleText ? 'دوره: ' + String(r.roleText).slice(0, 26) : 'مفيش تحديث') : '');
       if (stTxt.length > 34) { stTxt = stTxt.slice(0, 33) + '…'; }
       r.label.__st.textContent = stTxt;
       r.label.__s.dataset.state = r.state;
@@ -742,8 +742,21 @@
       deptObjs[id].forEach(function (ob) { if (ob.parent === scene) { scene.remove(ob); g.add(ob); } });
     });
   }
+  /* R5: a view change mid stair-walk cancels the walk and puts the person back at the desk (floor parent heights change with the view, so a started route would go stale). */
+  function abortCrossWalks() {
+    Object.keys(people).forEach(function (id) {
+      var r = people[id]; if (!r.xwalk) { return; }
+      r.walkTok = (r.walkTok || 0) + 1;
+      var g = r.person.group; if (r.xwalk.grp) { r.xwalk.grp.add(g); }
+      g.position.set(r.seat.x, 0, r.seat.z); g.rotation.y = 0;
+      r.xwalk = null; r.carry = false; r.received = 0; sitPose(r); r.away = false;
+      if (bubbleFor === r || bubbleFor) { bubbleEl.hidden = true; bubbleFor = null; }
+      if (walkRing) { walkRing.visible = false; }
+    });
+  }
   function setBuilding(on) {
     if (buildOn === on || !floorGroups[1]) { buildOn = on; return; }
+    abortCrossWalks();
     buildOn = on;
     [1, 2, 3, 4].forEach(function (f) { var g = floorGroups[f]; g.position.y = on ? FLOOR_DY[f] : 0; g.userData.glass.forEach(function (o) { o.visible = on; }); });
     if (typeof carpet !== 'undefined') { carpet.visible = !on; }
@@ -885,13 +898,13 @@
     pts.push(new V(X, y, corrB), new V(to.seat.x + 1.2, y, corrB), new V(to.seat.x + 0.6, y, corrB), new V(to.seat.x + 0.6, y, to.desk.group.position.z + 0.75));
     return { pts: pts, rel: y };
   }
-  function followPath(rec, pts, speed) {
+  function followPath(rec, pts, speed, alive) {
     return new Promise(function (resolve) {
       var seg = 0, t = 0, lastT = performance.now();
       var g = rec.person.group;
       function step() {
         var nowT = performance.now(); var dt = Math.min(0.1, (nowT - lastT) / 1000); lastT = nowT;
-        if (seg >= pts.length - 1) { resolve(); return; }
+        if (seg >= pts.length - 1 || (alive && !alive())) { resolve(); return; }
         var a = pts[seg], b = pts[seg + 1];
         var len = a.distanceTo(b) || 0.0001;
         t += (speed * dt) / len;
@@ -1095,6 +1108,7 @@
     var from = people[String(item.from)], to = people[String(item.to)];
     if (from && to && from !== to) { sendEnvelope(from, to); }
     if (!from || !to || from === to || from.away) { return Promise.resolve(); }
+    var myTok = from.walkTok = (from.walkTok || 0) + 1, alive = function () { return from.walkTok === myTok; };
     from.away = true; walkFor = from;
     if (!walkRing) { walkRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 40), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false })); walkRing.rotation.x = -Math.PI / 2; walkRing.renderOrder = 50; scene.add(walkRing); }
     var g = from.person.group;
@@ -1102,12 +1116,13 @@
     g.position.set(from.seat.x, 0, from.seat.z);
     var crossFloor = buildOn && FLOOR[from.dept] && FLOOR[to.dept] && FLOOR[from.dept] !== FLOOR[to.dept] && floorGroups[FLOOR[to.dept]];
     var sr = crossFloor ? stairRoute(from, to) : null, pts = sr ? sr.pts : routeTo(from, to);
-    var homeGrp = g.parent;
+    var homeGrp = g.parent; if (sr) { from.xwalk = { grp: homeGrp }; }
     bubbleFor = from; bubbleEl.textContent = 'خلّصت ' + String(item.label || 'الشغل') + '، رايح أسلّمها لـ' + (to.nameText || 'زميلي'); bubbleEl.hidden = false;
     from.carry = true;
     var cineOn = crossFloor ? false : cineGo(new THREE.Vector3((from.seat.x + to.seat.x) / 2, 0, (from.seat.z + to.seat.z) / 2), Math.max(1.1, Math.min(2.2, 34 / (from.seat.distanceTo(to.seat) + 10))), 3);
-    return followPath(from, pts, 3.4)
+    return followPath(from, pts, 3.4, alive)
       .then(function () {
+        if (!alive()) { return Promise.reject('walk-cancelled'); }
         if (sr) { var wp = g.position.clone(); floorGroups[FLOOR[to.dept]].add(g); g.position.set(wp.x, wp.y - sr.rel, wp.z); }
         g.rotation.y = Math.atan2(0, -1);
         var pa = from.person.parts; pa.legL.rotation.x = 0; pa.legR.rotation.x = 0; pa.armL.rotation.x = -1.2; pa.armR.rotation.x = -1.2;
@@ -1115,24 +1130,28 @@
         bubbleEl.textContent = 'اتفضل يا ' + (to.nameText || 'زميلي'); return wait(900).then(function () { bubbleFor = to; bubbleEl.textContent = 'استلمت منك يا ' + (from.nameText || 'زميلي') + '، تمام'; return wait(1100); });
       })
       .then(function () {
+        if (!alive()) { return Promise.reject('walk-cancelled'); }
         to.received = 0; bubbleFor = from; bubbleEl.textContent = 'تمام، راجع شغلي';
         from.carry = false;
         var back = pts.slice().reverse();
         if (sr) { back = back.map(function (q) { return new THREE.Vector3(q.x, q.y - sr.rel, q.z); }); }
-        return followPath(from, back, 3.4);
+        return followPath(from, back, 3.4, alive);
       })
       .then(function () {
+        if (!alive()) { return; }
+        from.xwalk = null;
         if (sr && homeGrp) { homeGrp.add(g); }
         g.position.set(from.seat.x, 0, from.seat.z);
         g.rotation.y = 0;
         sitPose(from);
         from.away = false; bubbleEl.hidden = true; bubbleFor = null;
         if (cineOn) { cineEnd(1500); }
-      });
+      }, function (e) { if (e !== 'walk-cancelled') { throw e; } });
   }
 
   // ---------- render loop ----------
-  var vec = new THREE.Vector3();
+  var vec = new THREE.Vector3(), wtmp = new THREE.Vector3();
+  function worldOf(o) { o.updateWorldMatrix(true, false); return o.getWorldPosition(wtmp.set(0, 0, 0)); }
   function project(obj3, yOff, out) {
     vec.set(obj3.x, yOff, obj3.z);
     vec.project(camera);
@@ -1502,9 +1521,8 @@
       updateChar(r, dt, tt);
       if (r.received) { r.desk.group.position.y = Math.abs(Math.sin(time * 8)) * 0.05; } else { r.desk.group.position.y = 0; }
       // label
-      var headPos = r.away ? r.person.group.position : r.seat;
-      var fo = floorOff(r.dept); if (fo) { headPos = new THREE.Vector3(headPos.x, headPos.y + fo, headPos.z); }
-      project(headPos, 3.0 + fo, pt);
+      if (r.away) { var awp = worldOf(r.person.group); project(awp, awp.y + 3.0, pt); }
+      else { var fo = floorOff(r.dept); project(r.seat, 3.0 + fo, pt); }
       var lb = r.label;
       lb.style.display = (pt.vis && !r.hidden && (showNames || r.away)) ? '' : 'none';
       if (lb.style.display !== 'none') { placeEl(lb, pt.x, pt.y, 'b'); }
@@ -1528,8 +1546,8 @@
       if (showAl) { var okAl = false, offs = [30, 54, 8, 78]; for (var oi = 0; oi < offs.length && !okAl; oi++) { ab.style.display = 'block'; okAl = placeEl(ab, pt.x, pt.y + offs[oi], 'b'); } if (!okAl) { ab.style.display = 'none'; } }
     });
     if (bubbleFor) {
-      project(bubbleFor.person.group.position, 2.45, pt);
-      if (walkRing) { walkRing.visible = !!(walkFor && walkFor.away); if (walkFor) { walkRing.position.set(walkFor.person.group.position.x, 0.06, walkFor.person.group.position.z); walkRing.rotation.z += dt * 2; } }
+      if (bubbleFor.away) { var bwp = worldOf(bubbleFor.person.group); project(bwp, bwp.y + 2.45, pt); } else { project(bubbleFor.seat, 2.45 + floorOff(bubbleFor.dept), pt); }
+      if (walkRing) { walkRing.visible = !!(walkFor && walkFor.away); if (walkFor) { var rwp = worldOf(walkFor.person.group); walkRing.position.set(rwp.x, rwp.y + 0.06, rwp.z); walkRing.rotation.z += dt * 2; } }
       bubbleEl.style.display = ''; if (!bubbleEl.hidden) { placeEl(bubbleEl, pt.x, pt.y, 'b'); }
     }
     updateAlertBar(time);
