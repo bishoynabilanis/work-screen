@@ -127,6 +127,22 @@
   darkTex.wrapS = darkTex.wrapT = THREE.RepeatWrapping;
   var skyTex = cv(512, 256, function (x) { var g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#9fc8ee'); g.addColorStop(1, '#e6f1fa'); x.fillStyle = g; x.fillRect(0, 0, 512, 256); for (var i = 0; i < 26; i++) { var w = 22 + (i * 17) % 30, h = 50 + (i * 53) % 130, bx = i * 21 - 10; x.fillStyle = 'hsl(212,' + (10 + i % 5 * 4) + '%,' + (58 + i % 4 * 6) + '%)'; x.fillRect(bx, 256 - h, w, h); x.fillStyle = 'rgba(255,255,255,.35)'; for (var k = 0; k < h / 14; k++) { x.fillRect(bx + 4, 256 - h + 5 + k * 14, w - 8, 3); } } });
 
+  /* Local observed completed handoffs only. Demo walks never persist. */
+  var trafficStore = null, trafficView = null, trafficLast = 0;
+  function trafficInit() {
+    if (trafficStore || !window.OfficeTraffic) { return; }
+    var storage; try { storage = window.localStorage; } catch (e) { storage = { getItem: function () { return null; }, setItem: function () {} }; }
+    trafficStore = OfficeTraffic.createStore(storage, Date.now, function (id) { return Object.prototype.hasOwnProperty.call(staffBy, id); });
+    trafficView = OfficeTraffic.createView(THREE, trafficStore, segPoints, document.body);
+    trafficView.onchange = trafficRefresh;
+    if (window.Office3D) { Office3D.addAvoid('#traffic-note'); }
+  }
+  function trafficRefresh() { if (trafficView && G && curFloor) { trafficView.rebuild(curFloor, G, DEMO); trafficLast = Date.now(); } }
+  function trafficComplete(w) {
+    if (DEMO || !w.trafficReal || !trafficStore || w.trafficRecorded) { return; }
+    w.trafficRecorded = true;
+    if (trafficStore.record(w.who, w.to, w.legs[0].segs)) { trafficRefresh(); }
+  }
   /* ---------- data ---------- */
   var feed = null, floorOf = {}, staffBy = {};
   function loadFeed(cb) { fetch('../feed.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (f) { setFeed(f); if (cb) { cb(); } }).catch(function () { if (cb) { cb(); } }); }
@@ -137,7 +153,7 @@
     f.staff.forEach(function (s) { staffBy[s.id] = s; s.floor = floorOf[s.dept] || DEFAULT_FLOOR[s.dept] || 1; });
     staffBy.reem = { id: 'reem', name: 'ريم', title: 'المديرة', dept: 'exec', floor: 9, g: 'f', state: '' };
     staffBy.owner = { id: 'owner', name: 'المالك', title: 'صاحب الشغل', dept: 'exec', floor: 9, g: 'm', state: '' };
-    buildPicker(); if (curFloor) { updateStates(); }
+    trafficInit(); buildPicker(); if (curFloor) { updateStates(); }
     if (!DEMO) { feedTasks(f); }
   }
   function eff(s) { if (!s.state) { return ''; } var t = Date.parse(s.time || ''); if (!t || Date.now() - t > 86400000) { return ''; } return s.state; }
@@ -156,7 +172,7 @@
       if (first || prev === undefined || n <= prev || n < 2) { return; }
       var a = t.chain[n - 2], b = t.chain[n - 1]; if (!a || !b || !staffBy[a.who] || !staffBy[b.who]) { return; }
       var say = hopPhrase(b.role);
-      hopCount++; if (curFloor) { startWalk({ from: a.who, to: b.who, say: say, tag: String(t.title || '') }); }
+      hopCount++; if (curFloor) { startWalk({ trafficReal: true, from: a.who, to: b.who, say: say, tag: String(t.title || '') }); }
     });
     if (shown) { var names = shown.chain.map(function (c) { return (staffBy[c.who] || {}).name || String(c.who); }), act = doneOf(shown); showChain(String(shown.title || ''), names, Math.min(act, names.length - 1)); }
   }
@@ -248,7 +264,7 @@
     if (F.v === 'exec') { buildExec(G, F); } else { buildDesks(G, F, list, acc, dept); buildLounge(G, F); buildExtras(G, F); }
     buildTV(G, F);
     if (prevN && prevN !== n && !SNAP) { camS.ty += (prevN - n) * WH; }
-    curFloor = n; elevCar(G); elUpdate(0); updatePickerOn();
+    curFloor = n; elevCar(G); elUpdate(0); updatePickerOn(); trafficRefresh();
     whenChars(function () { if (curFloor === n) { spawnFloorActors(n); resumeWalks(); } });
     logHead = 'الدور ' + n + ' · ' + (SHORT[dept] || ''); renderLog();
   }
@@ -563,7 +579,7 @@
   }
   function startWalk(h) {
     var useE = !EL.res, out = legs(h.from, h.to, useE); if (!out) { return null; }
-    var w = { id: 'w' + Math.random().toString(36).slice(2, 7), who: h.from, to: h.to, say: canned(h), tag: h.tag || '', legs: [{ who: h.from, to: h.to, segs: out, carry: true }], li: 0, i: -1, done: false, handed: false, hold: 0, d: 0, pts: null, len: 1, actor: null, bubble: null, tagEl: null, started: performance.now() };
+    var w = { id: 'w' + Math.random().toString(36).slice(2, 7), who: h.from, to: h.to, trafficReal: h.trafficReal === true, say: canned(h), tag: h.tag || '', legs: [{ who: h.from, to: h.to, segs: out, carry: true }], li: 0, i: -1, done: false, handed: false, hold: 0, d: 0, pts: null, len: 1, actor: null, bubble: null, tagEl: null, started: performance.now() };
     if (useE && out.some(function (q) { return q.kind === 'ride'; })) { EL.res = w; }
     if (h.ret !== false) { var back = legs(h.to, h.from, useE); if (useE && back && back.some(function (q) { return q.kind === 'ride'; })) { EL.res = w; } w.legs.push({ who: h.from, to: h.from, segs: back, carry: false, home: true, via: h.to }); }
     walks.push(w); return w;
@@ -583,7 +599,7 @@
   function walkerId(w) { var lg = curLeg(w); return lg.home ? lg.who : lg.who; }
   function endLeg(w) {
     var lg = curLeg(w);
-    if (!lg.home && !w.handed) { w.handed = true; w.hold = 2.6; w.i--; showBubble(w); w.holdThen = 'next'; return; }
+    if (!lg.home && !w.handed) { w.handed = true; trafficComplete(w); w.hold = 2.6; w.i--; showBubble(w); w.holdThen = 'next'; return; }
     nextLeg(w);
   }
   function nextLeg(w) { rm(w.bubble); w.bubble = null; if (w.li + 1 >= w.legs.length) { w.done = true; if (EL.res === w) { EL.res = null; EL.ride = false; } dropWalker(w, false); finishSit(w); return; } w.li++; w.i = -1; dropWalker(w, false); beginSeg(w); }
@@ -664,6 +680,7 @@
     if (!Q.get('adv')) { chainStep(dt); walks.forEach(function (x) { stepWalk(x, dt); }); walks = walks.filter(function (x) { return !x.done; }); }
     if (EL.res && walks.indexOf(EL.res) < 0) { EL.res = null; EL.ride = false; }
     elUpdate(dt);
+    if (Date.now() - trafficLast > 60000) { trafficRefresh(); }
     Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); });
     renderer.render(scene, cam);
     labelsPass();
