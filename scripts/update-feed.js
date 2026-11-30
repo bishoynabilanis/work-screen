@@ -50,14 +50,14 @@ function apply(feed, events, nowMs) {
   return { feed: out, changed: n > 0, n: n };
 }
 /* ---- Task chains (new screen). A hop line on the status topic says: this person finished their step on this task and passed it on.
-   {"task":"slug","job":"short job name","from":"salwa","to":"ibrahim|reem|owner","role":"maker|review1..review5|manager","state":"done"}
+   {"task":"slug","from":"salwa","to":"ibrahim|reem|owner","role":"maker|review1..review5|manager","state":"done"}
    feed.json gets tasks[]: { id, title, chain: [ { who, role, state: pending|active|done, at } ] }.
-   Free text is not copied: the task id must be a plain slug, the title is a short job name that passes TITLE_OK, there is no "say" field, and an unknown person drops the hop. ---- */
+   The topic name is public, so anyone could post a line. Nothing a line says is shown as text: the title is the maker's own roster title (never taken from the line),
+   there is no say or job field, an unknown person or role drops the line, a sender may hold at most PER_SENDER tasks, and at most NEW_PER_RUN new tasks appear per run. ---- */
 var ROLES = { maker: 0, review1: 1, review2: 2, review3: 3, review4: 4, review5: 5, manager: 6 };
 var NEXT_ROLE = ['review1', 'review2', 'review3', 'review4', 'review5', 'manager'];
 var TASK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-var TITLE_OK = /^[\u0600-\u06FFA-Za-z0-9 ]{2,40}$/;   /* letters, digits and spaces only: no links, @, slashes or punctuation that carries addresses or secrets */
-var MAX_TASKS = 30;
+var MAX_TASKS = 30, PER_SENDER = 5, NEW_PER_RUN = 10;
 function parseHops(text) {
   var out = [];
   String(text || '').split('\n').forEach(function (line) {
@@ -70,8 +70,7 @@ function parseHops(text) {
     if (b.state !== undefined && b.state !== 'done') { return; }
     var from = typeof b.from === 'string' ? b.from.slice(0, 40) : '', to = typeof b.to === 'string' ? b.to.slice(0, 40) : '';
     if (!from || !to) { return; }
-    var title = typeof b.job === 'string' && TITLE_OK.test(b.job.trim()) ? b.job.trim() : '';
-    out.push({ ms: m.time * 1000, task: b.task, role: b.role, from: from, to: to, title: title });
+    out.push({ ms: m.time * 1000, task: b.task, role: b.role, from: from, to: to });
   });
   return out;
 }
@@ -80,33 +79,36 @@ function whoId(staff, v) {
   if (v === 'owner') { return 'owner'; }
   var s = findStaff(staff, { id: v, name: '' }); return s ? String(s.id) : '';
 }
-/* Returns { feed, changed, n }. A task seen in the stream is rebuilt from its hops in time order; tasks not in the stream stay as they are. */
+function isoS(ms) { return new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z'); }
+/* Returns { feed, changed, n }. New hops are merged into the stored chain by who and role. A stored step is never removed because the stream window moved on. */
 function applyChain(feed, hops, nowMs) {
-  var out = JSON.parse(JSON.stringify(feed)), staff = Array.isArray(out.staff) ? out.staff : [], tasks = Array.isArray(out.tasks) ? out.tasks : [], by = {}, n = 0;
+  var out = JSON.parse(JSON.stringify(feed)), staff = Array.isArray(out.staff) ? out.staff : [], tasks = Array.isArray(out.tasks) ? out.tasks : [], before = JSON.stringify(tasks), fresh = 0;
+  function find(id) { for (var k = 0; k < tasks.length; k++) { if (tasks[k].id === id) { return tasks[k]; } } return null; }
+  function makerOf(t) { return t.chain.length && t.chain[0].role === 'maker' ? t.chain[0].who : ''; }
+  function titleOf(t) { var w = makerOf(t), s = w ? findStaff(staff, { id: w, name: '' }) : null; return s && typeof s.title === 'string' ? s.title : ''; }
   hops.filter(function (h) { return h.ms <= nowMs + FUTURE_MS; }).sort(function (a, b) { return a.ms - b.ms; }).forEach(function (h) {
     var from = whoId(staff, h.from), to = whoId(staff, h.to);
     if (!from || !to || from === to || from === 'owner') { return; }
-    var t = by[h.task] || (by[h.task] = { id: h.task, title: '', chain: [], first: h.ms, last: 0 });
-    if (h.title) { t.title = h.title; }
-    var role = h.role === 'owner' ? 'manager' : h.role, i, e = null;
+    var role = h.role === 'owner' ? 'manager' : h.role, t = find(h.task);
+    if (!t) {
+      if (role !== 'maker' || from === 'reem') { return; }          /* a task starts with a maker's finish */
+      if (fresh >= NEW_PER_RUN) { return; }
+      if (tasks.filter(function (x) { return makerOf(x) === from; }).length >= PER_SENDER) { return; }
+      t = { id: h.task, title: '', chain: [] }; tasks.push(t); fresh++;
+    }
+    var i, e = null, f = null;
     for (i = 0; i < t.chain.length; i++) { if (t.chain[i].who === from && t.chain[i].role === role) { e = t.chain[i]; } }
     if (!e) { e = { who: from, role: role, state: 'done', at: '' }; t.chain.push(e); }
-    e.state = 'done'; e.at = new Date(h.ms).toISOString().replace(/\.\d+Z$/, 'Z');
+    if (!(e.state === 'done' && Date.parse(e.at) > h.ms)) { e.state = 'done'; e.at = isoS(h.ms); }
     var nr = to === 'owner' ? 'owner' : to === 'reem' ? 'manager' : NEXT_ROLE[Math.min(ROLES[role], 4)];
-    var f = null; for (i = 0; i < t.chain.length; i++) { if (t.chain[i].who === to && t.chain[i].role === nr) { f = t.chain[i]; } }
+    for (i = 0; i < t.chain.length; i++) { if (t.chain[i].who === to && t.chain[i].role === nr) { f = t.chain[i]; } }
     if (!f) { t.chain.push({ who: to, role: nr, state: 'active', at: '' }); }
-    t.last = h.ms;
+    t.title = titleOf(t);
   });
-  Object.keys(by).forEach(function (id) {
-    var t = by[id]; if (!t.title) { var old = tasks.filter(function (x) { return x.id === id; })[0]; t.title = old ? old.title : ''; }
-    t.chain.forEach(function (e, i) { if (e.state === 'active') { e.at = ''; } });
-    var next = { id: id, title: t.title, chain: t.chain }, k = -1;
-    tasks.forEach(function (x, j) { if (x.id === id) { k = j; } });
-    if (k >= 0) { if (JSON.stringify(tasks[k]) !== JSON.stringify(next)) { tasks[k] = next; n++; } } else { tasks.push(next); n++; }
-  });
-  if (tasks.length > MAX_TASKS) { tasks = tasks.slice(tasks.length - MAX_TASKS); }
+  if (tasks.length > MAX_TASKS) { tasks = tasks.slice(tasks.length - MAX_TASKS); }   /* oldest go first */
   out.tasks = tasks;
-  return { feed: out, changed: n > 0, n: n };
+  var changed = JSON.stringify(tasks) !== before;
+  return { feed: out, changed: changed, n: changed ? 1 : 0 };
 }
 module.exports = { topicUrl: topicUrl, parseStream: parseStream, apply: apply, AL: AL, parseHops: parseHops, applyChain: applyChain };
 
