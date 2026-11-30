@@ -48,6 +48,8 @@
   var seenDone = null, hopCount = 0;
   function doneOf(t) { var n = 0; (t.chain || []).forEach(function (c) { if (c && c.state === 'done') { n++; } }); return n; }
   function hopPhrase(role) { var r = String(role || ''); return r === 'manager' ? 'الشغل خلص، سلّمته للمديرة' : (/^review/.test(r) ? 'خلصت، راجعه لو سمحت' : 'خلصت، خد الشغل'); }
+  /* no free text from the public feed on screen: bubbles use canned phrases, shown only when a handoff really happened */
+  function canned(h) { return DEMO ? (h.say || '') : (h.to === 'owner' ? 'جاهز للاعتماد' : (h.to === 'reem' ? 'للمراجعة النهائية' : 'خلصت، راجع من فضلك')); }
   function feedTasks(f) {
     var tasks = Array.isArray(f.tasks) ? f.tasks : [], first = seenDone === null; if (first) { seenDone = {}; }
     var shown = null;
@@ -301,6 +303,10 @@
       return null;
     }
     walks.forEach(function (x) { [x.bubble, x.tagEl].forEach(function (e) { if (e && e.style.display !== 'none' && e.offsetWidth) { placed.push({ l: parseFloat(e.style.left), t: parseFloat(e.style.top), w: e.offsetWidth }); } }); });
+    var cover = []; Object.keys(actors).forEach(function (k) { var q = actors[k]; if (q.el && q.el.style.display !== 'none') { var v = new THREE.Vector3(q.grp.position.x, q.grp.position.y + 1.1, q.grp.position.z).project(cam), d = q.grp.position.distanceTo(cam.position), H = 1.7 / (2 * d * Math.tan(cam.fov * Math.PI / 360)) * innerHeight; cover.push({ q: q, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, d: d, H: H }); } });
+    var hid = [];
+    cover.forEach(function (i) { cover.forEach(function (j) { if (j !== i && j.d < i.d - 0.3 && Math.abs(j.x - i.x) < j.H * 0.22 && i.y > j.y - j.H * 0.45 && i.y < j.y + j.H * 0.45) { hid.push(i.q.el); } }); });
+    rs = rs.filter(function (e) { if (hid.indexOf(e) >= 0) { e.style.display = 'none'; return false; } return true; });
     rs.forEach(function (e) {
       var cx = parseFloat(e.style.left), t0 = parseFloat(e.style.top), off = cx < -20 || cx > innerWidth + 20 || t0 < -20 || t0 > innerHeight + 20;
       if (off) { e.style.display = 'none'; return; }
@@ -364,7 +370,7 @@
 
   /* ---------- walks (handoffs) ---------- */
   var walks = [], logEl = document.getElementById('log'), logs = [];
-  var logHead = ''; function renderLog() { logEl.textContent = ''; var h = document.createElement('div'); h.className = 'lh'; h.textContent = logHead; logEl.appendChild(h); logs.forEach(function (x) { var d = document.createElement('div'); var b = document.createElement('b'); b.textContent = x[0]; d.appendChild(b); d.appendChild(document.createTextNode(' ← ' + x[1] + (x[2] ? ': ' + x[2] : ''))); logEl.appendChild(d); }); }
+  var logHead = ''; function renderLog() { logEl.textContent = ''; var h = document.createElement('div'); h.className = 'lh'; h.textContent = logHead; logEl.appendChild(h); logs.forEach(function (x) { var d = document.createElement('div'); var b = document.createElement('b'); b.textContent = x[0]; d.appendChild(b); d.appendChild(document.createTextNode(' سلّم إلى ' + x[1])); logEl.appendChild(d); }); }
   function logLine(t) { logs.unshift(t); logs = logs.slice(0, 8); renderLog(); }
   function legs(from, to) { /* floor segments for a trip from one person's desk to another's */
     var A = staffBy[from], Bz = staffBy[to]; if (!A || !Bz) { return null; }
@@ -446,7 +452,7 @@
     });
     chains = chains.filter(function (C) { return C.st !== 'done'; });
   }
-  window.Office3D = { _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
+  window.Office3D = { _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
   document.getElementById('bTop').onclick = function () { applyPreset('top'); }; document.getElementById('bWork').onclick = function () { applyPreset('work'); };
   document.getElementById('bLounge').onclick = function () { applyPreset('lounge'); }; document.getElementById('bStairs').onclick = function () { applyPreset('stairs'); };
   if (DEMO) { document.getElementById('test').style.display = 'block'; }
@@ -454,7 +460,7 @@
   var clock = new THREE.Clock(), vv = new THREE.Vector3(), tAll = 0;
   function pin(el, x, y, z) { vv.set(x, y, z).project(cam); var vis = vv.z < 1 && Math.abs(vv.x) < 1.1 && Math.abs(vv.y) < 1.1; el.style.display = vis ? '' : 'none'; var px = (vv.x + 1) / 2 * innerWidth, hw = (el.offsetWidth || 0) / 2 + 6; px = Math.max(hw, Math.min(innerWidth - hw, px)); el.style.left = px + 'px'; el.style.top = ((1 - vv.y) / 2 * innerHeight) + 'px'; }
   function labelsPass() {
-    Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el) { if (!a.grp.visible) { a.el.style.display = 'none'; } else { pin(a.el, a.grp.position.x, a.grp.position.y + (a.mode === 'sit' ? 1.5 : 1.95), a.grp.position.z); } } });
+    Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el) { if (!a.grp.visible) { a.el.style.display = 'none'; } else { pin(a.el, a.grp.position.x, a.grp.position.y + (a.mode === 'sit' ? 1.36 : 1.86), a.grp.position.z); } } });
     declutter(); frameN++;
   }
   function frame() {
