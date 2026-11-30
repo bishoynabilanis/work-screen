@@ -6,11 +6,12 @@
   function h(tag, cls, text, attrs) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } if (attrs) { Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); } return e; }
   function kids(p, a) { a.forEach(function (c) { if (c) { p.appendChild(c); } }); return p; }
   function mount(host, opts) {
-    var feed = opts.feed, hooks = opts.hooks || {}, O3 = root.Office3D || {}, now = opts.now || Date.now(), open = '', picked = [], meetingOn = false, meetingSent = false, selected = '', note = '';
-    function call(n, a) { return C.callHook(hooks, O3, n, a) === true; }
-    function focus(id) { var r = C.callHook(hooks, O3, 'focusPerson', [id]); note = C.focusNote(r); return r; }
-    function tap(el, id) { if (!id) { return el; } var b = h('button', 'nx-rowbtn', null, { type: 'button' }); while (el.firstChild) { b.appendChild(el.firstChild); } b.addEventListener('click', function () { focus(id); render(); }); el.appendChild(b); return el; }
-    function hasHook(n) { return typeof (hooks[n] || O3[n]) === 'function'; }
+    var feed = opts.feed, hooks = opts.hooks || {}, now = opts.now || Date.now(), open = '', picked = [], meetingOn = false, meetingSent = false, selected = '', note = '';
+    function O3() { return root.Office3D || {}; }  /* looked up at call time: the scene may load after the panels */
+    function call(n, a) { return C.callHook(hooks, O3(), n, a) === true; }
+    function focus(id) { var r = C.callHook(hooks, O3(), 'focusPerson', [id]); note = C.focusNote(r); return r; }
+    function tap(el, id) { if (!id) { return el; } var b = h('button', 'nx-rowbtn', null, { type: 'button' }); while (el.firstChild) { b.appendChild(el.firstChild); } b.addEventListener('click', function () { focus(id); render(); }); el.className += ' nx-hasbtn'; el.appendChild(b); return el; }
+    function hasHook(n) { return typeof (hooks[n] || O3()[n]) === 'function'; }
     var bar = h('div', 'nx-bar'), sheet = h('section', 'nx-sheet', null, { hidden: '', 'aria-live': 'polite' });
     var PANELS = [['org', 'الهيكل'], ['chat', 'شات الفريق'], ['log', 'سجل الشغل'], ['meet', 'ابدأ اجتماع']], btns = {};
     PANELS.forEach(function (p) { var b = h('button', 'nx-pill', p[1], { type: 'button', 'data-panel': p[0], 'aria-pressed': 'false' }); b.addEventListener('click', function () { toggle(p[0]); }); btns[p[0]] = b; bar.appendChild(b); });
@@ -37,12 +38,12 @@
     function chat() {
       var box = h('div', 'nx-body'), ls = C.chatLines(feed); kids(box, [head('شات الفريق', 'تسليمات الشغل بين الناس، بجمل ثابتة')]);
       if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'لسه مفيش تسليمات')); }
-      var ul = h('ul', 'nx-list'); ls.slice(0, 30).forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-msg'), [kids(h('div', 'nx-who'), [h('strong', '', l.fromName), h('span', 'nx-arrow', ' ← ', { 'aria-hidden': 'true' }), h('span', '', l.toName)]), h('p', '', l.text), l.title ? h('span', 'nx-tag', l.title) : null]), l.from)); }); box.appendChild(ul); return box;
+      var ul = h('ul', 'nx-list'); ls.slice(0, 30).forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-msg'), [kids(h('span', 'nx-who'), [h('strong', '', l.fromName), h('span', 'nx-arrow', ' ← ', { 'aria-hidden': 'true' }), h('span', '', l.toName)]), h('span', 'nx-line', l.text), l.title ? h('span', 'nx-tag', l.title) : null]), l.from)); }); box.appendChild(ul); return box;
     }
     function log() {
       var box = h('div', 'nx-body'), ls = C.workLog(feed); kids(box, [head('سجل الشغل', 'كل شغلة وهي واصلة لفين')]);
       if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'لسه مفيش شغل متسجّل')); }
-      var ul = h('ul', 'nx-list'); ls.forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-job'), [h('strong', '', l.title), h('p', '', l.status), h('p', 'nx-steps', l.doneText), l.reviewer ? h('span', 'nx-flag', l.reviewer) : null]), l.holderId)); }); box.appendChild(ul); return box;
+      var ul = h('ul', 'nx-list'); ls.forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-job'), [h('strong', '', l.title), h('span', 'nx-line', l.status), h('span', 'nx-line nx-steps', l.doneText), l.reviewer ? h('span', 'nx-flag', l.reviewer) : null]), l.holderId)); }); box.appendChild(ul); return box;
     }
     function meet() {
       var box = h('div', 'nx-body'); kids(box, [head('ابدأ اجتماع', 'اختار لحد ' + MAX_MEET + ' ناس، والباقي على الشاشة')]);
