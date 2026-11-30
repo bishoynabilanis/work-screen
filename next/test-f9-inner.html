@@ -26,7 +26,7 @@ html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:sy
 </style></head><body><div id="c"></div><div id="lab"></div>
 <div id="bar"><button class="o" id="bTop">Top view</button><button id="bWork">Work floor</button><button id="bLounge">Lounge</button><button id="bStairs">Stairs</button><button class="o" id="bFollow">Follow</button></div>
 <div id="wait" hidden></div><div id="fl"></div><div id="log"></div><div id="chain" hidden></div><div id="test">TEST DATA</div>
-<pre id=o style="position:fixed;bottom:0;z-index:99;background:#fff;color:#000">running</pre><script src="../7-three.min.js"></script><script src="office-next.js"></script><script>var T0=0;(function wait(){var O=window.Office3D;if(!(O&&O._labels&&(O._labels(),O._labels(),1)&&(O._inFrame('reem')||O._inFrame('owner')||T0>40))&&T0++<60){return setTimeout(wait,500)}run()})();function run(){var R=[],O=window.Office3D;function ck(n,ok){R.push((ok?'PASS ':'FAIL ')+n)}
+<pre id=o style="position:fixed;bottom:0;z-index:99;background:#fff;color:#000">running</pre><script src="../7-three.min.js"></script><script src="chars.js"></script><script src="office-next.js"></script><script>var T0=0;(function wait(){var O=window.Office3D;if(!(O&&O._labels&&(O._labels(),O._labels(),1)&&(O._inFrame('reem')||O._inFrame('owner')||T0>40))&&T0++<60){return setTimeout(wait,500)}run()})();function run(){var R=[],O=window.Office3D;function ck(n,ok){R.push((ok?'PASS ':'FAIL ')+n)}
 for(var i=0;i<6;i++){O._labels()}
 ck('viewport 390x844 ('+innerWidth+'x'+innerHeight+')',innerWidth===390&&innerHeight===844);
 var n=(O._inFrame('reem')?1:0)+(O._inFrame('owner')?1:0);
