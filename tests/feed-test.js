@@ -21,7 +21,7 @@ if (bad === '7') { script = rep(script, 'if (e.name) {', 'if (false) {'); }
 if (bad === '8') { script = rep(script, "'scout': 't5'", "'scout': 'zz'"); }
 if (bad === '9') { script = rep(script, 'changed: n > 0', 'changed: true'); }
 if (bad === '10') { app = rep(app, '!isFinite(t) || ', ''); }
-if (bad === '11') { script = rep(script, 'if (!st) { return; }', "if (!st) { st = 'running'; }"); }
+if (bad === '11') { script = rep(script, "if (typeof st !== 'string') { return; }", "if (typeof st !== 'string') { st = 'running'; }"); }
 if (bad === '12') { app = rep(app, 'updateOffline(); recheckStale(); outcome = \'quiet\'', 'updateOffline(); outcome = \'quiet\''); }
 if (bad === '13') { app = rep(app, 'updateOffline();\n        recheckStale();', 'updateOffline();'); }
 if (bad === '14') { app = rep(app, 'window.setInterval(function () { recheckStale(); }, 30000);', ''); }
@@ -97,7 +97,7 @@ if (i0 > 0 && i1 > i0) {
     baseFeed: { updated: '2026-11-30T09:55:00Z', assistant: {}, departments: [], handoffs: [], staff: [{ id: 'a', name: 'أ', state: 'running', step: 'x', time: '2026-11-30T09:55:00Z' }, { id: 'b', name: 'ب', state: 'waiting', time: '2026-11-30T09:50:00Z' }] },
     liveEvents: [], statusLines: [], publicText: function (t) { return t; }, isObj: function (o) { return !!o && typeof o === 'object'; },
     applyFeed: function (m) { shown.push(m.staff.map(function (x) { return x.id + ':' + x.state; }).join(',')); }, renderLog: function () {} };
-  vm.createContext(c2); vm.runInContext(app.slice(i0, i1 + 25).replace(/\n  var lastStaffSig/, '\n  var lastStaffSig') + '\nthis.AM = applyMerged; this.RS = recheckStale; this.SL = function () { return statusLines; };', c2);
+  vm.createContext(c2); vm.runInContext(/\/\* AGENTAL-BEGIN[\s\S]*?AGENTAL-END \*\/\n/.exec(app)[0] + app.slice(i0, i1 + 25).replace(/\n  var lastStaffSig/, '\n  var lastStaffSig') + '\nthis.AM = applyMerged; this.RS = recheckStale; this.SL = function () { return statusLines; };', c2);
   c2.AM(); chk(shown[shown.length - 1] === 'a:running,b:waiting', 'fresh running worker shows running');
   var before = shown.length; c2.RS(); chk(shown.length === before, 'recheck with nothing changed does not redraw');
   clock += 3 * 3600000 / 2 + 1; /* 1h30 later, feed unchanged, status quiet or failed: only the recheck runs */
