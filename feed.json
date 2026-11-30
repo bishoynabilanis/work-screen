@@ -539,24 +539,5 @@
     }
   ],
   "handoffs": [],
-  "tasks": [
-    {
-      "id": "zz-chain-test",
-      "title": "شاشة الشغل",
-      "chain": [
-        {
-          "who": "t4",
-          "role": "maker",
-          "state": "done",
-          "at": "2026-11-30T07:52:29Z"
-        },
-        {
-          "who": "reem",
-          "role": "manager",
-          "state": "active",
-          "at": ""
-        }
-      ]
-    }
-  ]
+  "tasks": []
 }
