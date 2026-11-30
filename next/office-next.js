@@ -151,7 +151,7 @@
     if (F.v === 'exec') { buildExec(G, F); } else { buildDesks(G, F, list, acc, dept); buildLounge(G, F); buildExtras(G, F); }
     curFloor = n; updatePickerOn();
     whenChars(function () { if (curFloor === n) { spawnFloorActors(n); resumeWalks(); } });
-    logLine('الدور ' + n + ' · ' + (SHORT[dept] || ''));
+    logHead = 'الدور ' + n + ' · ' + (SHORT[dept] || ''); renderLog();
   }
 
   /* inner stairwell, same place on every floor. One straight flight per floor gap: base at z0 (floor f), top at z1 (floor f+1). */
@@ -320,7 +320,8 @@
 
   /* ---------- walks (handoffs) ---------- */
   var walks = [], logEl = document.getElementById('log'), logs = [];
-  function logLine(t) { logs.unshift(t); logs = logs.slice(0, 8); logEl.innerHTML = logs.map(function (x) { return '<div>' + x + '</div>'; }).join(''); }
+  var logHead = ''; function renderLog() { logEl.innerHTML = '<div class="lh">' + logHead + '</div>' + logs.map(function (x) { return '<div>' + x + '</div>'; }).join(''); }
+  function logLine(t) { logs.unshift(t); logs = logs.slice(0, 8); renderLog(); }
   function legs(from, to) { /* floor segments for a trip from one person's desk to another's */
     var A = staffBy[from], Bz = staffBy[to]; if (!A || !Bz) { return null; }
     var fa = A.floor, fb = Bz.floor, segs = [];
@@ -339,6 +340,7 @@
   function beginSeg(w) {
     var lg = curLeg(w); w.i++; if (w.i >= lg.segs.length) { return endLeg(w); }
     var sg = lg.segs[w.i]; w.d = 0; w.pts = null; w.len = 14; dropWalker(w, true);
+    if (w.follow !== false && sg.floor !== curFloor && !w.ownerMoved) { buildFloor(sg.floor); applyPreset('work'); w.ownerMoved = false; }
     if (sg.floor !== curFloor) { w.len = sg.kind === 'pass' ? 16 : 10; return; }
     var pts = segPoints(lg.home && sg.kind === 'direct' ? { kind: 'direct', from: lg.via, to: lg.who } : (lg.home && sg.kind === 'leave' ? { kind: 'leave', from: lg.via, dir: sg.dir } : (lg.home && sg.kind === 'arrive' ? { kind: 'arrive', to: lg.who, dir: sg.dir } : sg)));
     if (!pts) { w.len = 8; return; }
@@ -399,7 +401,7 @@
     var dt = Math.min(clock.getDelta(), 0.1); tAll += dt;
     var w = innerWidth, h = innerHeight; if (renderer.domElement.width !== Math.floor(w * renderer.getPixelRatio())) { renderer.setSize(w, h, false); cam.aspect = w / h; }
     stepCam(dt);
-    walks.forEach(function (x) { stepWalk(x, dt); }); walks = walks.filter(function (x) { return !x.done; });
+    if (!Q.get('adv')) { walks.forEach(function (x) { stepWalk(x, dt); }); walks = walks.filter(function (x) { return !x.done; }); }
     Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); });
     renderer.render(scene, cam);
     Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el) { if (!a.grp.visible) { a.el.style.display = 'none'; } else { pin(a.el, a.grp.position.x, a.grp.position.y + 2.05, a.grp.position.z); } } });
