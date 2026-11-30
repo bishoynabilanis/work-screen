@@ -26,7 +26,6 @@
                : [[0, -0.08], [0.165, -0.08], [0.168, 0.0], [0.15, 0.14], [0.152, 0.24], [0.178, 0.37], [0.188, 0.46], [0.165, 0.535], [0.075, 0.575], [0, 0.585]];
     var tg = new T.LatheGeometry(tp.map(function (p) { return new T.Vector2(p[0], p[1]); }), 28), tm = mesh(tg, suit, 0, 0, 0, 1.12 * sw, 1, 0.70); torso.add(tm);
     torso.add(mesh(new T.CylinderGeometry(0.172, 0.172, 0.02, 24), dark, 0, 0.012, 0, 1.12 * sw, 1, 0.70));   // belt line
-    if (f) { torso.add(mesh(new T.CylinderGeometry(0.19, 0.2, 0.2, 24, 1, true), pant, 0, -0.1, 0, 1.12, 1, 0.74)); }
     // cloth folds: waist wrinkles, button crease, side pulls
     [-1, 1].forEach(function (d) { for (var q = 0; q < 3; q++) { var fw = mesh(new T.BoxGeometry(0.07, 0.006, 0.01), dark, d * (0.07 + q * 0.025), 0.085 + q * 0.02, 0.097, 0, 0, 0); fw.scale.set(1, 1, 1); fw.rotation.z = d * (0.35 - q * 0.1); fw.material = fw.material.clone ? fw.material : fw.material; torso.add(fw); } });
     torso.add(mesh(new T.BoxGeometry(0.004, 0.16, 0.01), dark, 0.0, 0.16, 0.103));
@@ -40,11 +39,11 @@
     var lan = mesh(new T.BoxGeometry(0.012, 0.26, 0.006), acc, 0.045, 0.45, 0.138); lan.rotation.z = 0.1; torso.add(lan); torso.add(mesh(new T.BoxGeometry(0.045, 0.06, 0.006), white, 0.06, 0.31, 0.142));
     // neck + head
     var neck = new T.Group(); neck.position.set(0, 0.58, 0.005); torso.add(neck); P.neck = neck;
-    neck.add(mesh(new T.CylinderGeometry(rg(1, 0.042, 0.05), 0.07, 0.13, 16), skin, 0, 0.03, 0));
+    neck.add(mesh(new T.CylinderGeometry(rg(1, 0.05, 0.057), 0.075, 0.1, 16), skin, 0, 0.02, 0));
     var col1 = mesh(new T.CylinderGeometry(0.062, 0.07, 0.035, 18, 1, true), shirt, 0, 0.0, 0.0); col1.material = shirt.clone(); col1.material.side = T.DoubleSide; neck.add(col1);
     var col2 = mesh(new T.TorusGeometry(0.068, 0.011, 8, 20, Math.PI * 1.35), suit, 0, -0.015, -0.003); col2.rotation.x = Math.PI / 2; col2.rotation.z = Math.PI * 0.825; neck.add(col2);
     torso.add(mesh(new T.SphereGeometry(1, 16, 10), suit, 0, 0.545, -0.005, 0.14 * sw, 0.035, 0.085));          // trapezius slope
-    var head = new T.Group(); head.position.set(0, 0.17, 0.01); neck.add(head); P.head = head;
+    var head = new T.Group(); head.position.set(0, 0.14, 0.01); head.scale.set(1.14, 1.14, 1.14); neck.add(head); P.head = head;
     var prof = [[0, -0.085], [0.03, -0.083], [0.052, -0.068], [0.072, -0.03], [0.085, 0.02], [0.09, 0.07], [0.086, 0.115], [0.068, 0.15], [0.038, 0.17], [0, 0.176]].map(function (p) { return new T.Vector2(p[0] * 0.92, p[1] * 0.95); });
     var hm = mesh(new T.LatheGeometry(prof, 32), skin, 0, -0.005, 0, (f ? 0.94 : 1.04) * rg(18, 0.95, 1.08), 1, 1.1);  head.add(hm);
     var hxs = (f ? 0.94 : 1.04) * 1, hzs = 1.1;
@@ -77,14 +76,17 @@
     // arms
     function arm(d) {
       var sh = new T.Group(); sh.position.set(d * 0.185 * sw, 0.52, 0); torso.add(sh);
-      sh.add(mesh(new T.SphereGeometry(0.052, 14, 10), suit, 0, 0, 0));
+      sh.add(mesh(new T.SphereGeometry(0.054, 16, 12), suit, 0, -0.004, 0, 1, 0.78, 1));
+      var dk = mat(0x000000, 1); dk.color.copy(suit.color).offsetHSL(0, 0, 0.1); dk.roughness = 0.9;
       sh.add(mesh(new T.CylinderGeometry(0.05, 0.041, 0.27, 16), suit, 0, -0.135, 0));
       var el = new T.Group(); el.position.set(0, -0.27, 0); sh.add(el);
       el.add(mesh(new T.SphereGeometry(0.042, 12, 10), suit, 0, 0, 0));
-      var crease = mesh(new T.TorusGeometry(0.041, 0.006, 6, 14), mat(0x000000, 1), 0, 0.0, 0); crease.material.transparent = true; crease.material.opacity = 0.22; crease.rotation.x = Math.PI / 2; el.add(crease);
+      var crease = mesh(new T.TorusGeometry(0.042, 0.009, 6, 14), mat(0x000000, 1), 0, 0.0, 0); crease.material.color.copy(suit.color).offsetHSL(0, 0, 0.1); crease.rotation.x = Math.PI / 2; el.add(crease);
       el.add(mesh(new T.CylinderGeometry(0.041, 0.033, 0.25, 16), suit, 0, -0.125, 0));
       el.add(mesh(new T.CylinderGeometry(0.0345, 0.0345, 0.022, 14), shirt, 0, -0.255, 0));
-      var hd = new T.Group(); hd.position.set(0, -0.275, 0); el.add(hd);
+      for (var wq = 0; wq < 2; wq++) { var wr = mesh(new T.TorusGeometry(0.0395 - wq * 0.002, 0.0055, 5, 14), dk, 0, -0.2 + wq * 0.035, 0); wr.rotation.x = Math.PI / 2; el.add(wr); }
+      for (var ef = 0; ef < 3; ef++) { var efm = mesh(new T.BoxGeometry(0.04, 0.007, 0.008), dk, 0, 0.0 - ef * 0.02, -0.04); efm.rotation.z = (ef - 1) * 0.35; el.add(efm); }
+      var hd = new T.Group(); hd.position.set(0, -0.275, 0); hd.scale.set(1.3, 1.3, 1.3); el.add(hd);
       hd.add(mesh(new T.BoxGeometry(0.068, 0.07, 0.028), skin, 0, -0.037, 0.003));
       hd.add(mesh(new T.SphereGeometry(0.018, 8, 6), skin, 0, -0.005, 0.002));
       for (var fi = 0; fi < 4; fi++) { var fl = 0.05 - Math.abs(fi - 1.4) * 0.004, fg = new T.Group(); fg.position.set(-0.0255 + fi * 0.017, -0.07, 0.004); fg.add(mesh(new T.CapsuleGeometry(0.0085, fl, 3, 6), skin, 0, -fl * 0.5, 0)); var f2 = new T.Group(); f2.position.set(0, -fl, 0); f2.rotation.x = 0.35; f2.add(mesh(new T.CapsuleGeometry(0.0078, 0.03, 3, 6), skin, 0, -0.016, 0)); fg.add(f2); fg.rotation.x = 0.28; hd.add(fg); }
@@ -93,13 +95,17 @@
     }
     P.aL = arm(-1); P.aR = arm(1);
     // legs
+    var dk2 = mat(0x000000, 1); dk2.color.copy(suit.color).offsetHSL(0, 0, 0.1); dk2.roughness = 0.9;
     function leg(d) {
       var th = new T.Group(); th.position.set(d * 0.085, -0.02, 0); hip.add(th);
-      th.add(mesh(new T.CylinderGeometry(0.083, 0.062, 0.43, 18), pant, 0, -0.215, 0, 1, 1, 1.05));
+      th.add(mesh(new T.CylinderGeometry(0.093, 0.07, 0.43, 18), pant, 0, -0.215, 0, 1, 1, 1.05));
       var kn = new T.Group(); kn.position.set(0, -0.43, 0); th.add(kn);
-      kn.add(mesh(new T.SphereGeometry(0.062, 12, 10), pant, 0, 0, 0));
-      var kc = mesh(new T.TorusGeometry(0.06, 0.007, 6, 14), mat(0x000000, 1), 0, 0, 0.0); kc.material.transparent = true; kc.material.opacity = 0.2; kc.rotation.x = Math.PI / 2; kn.add(kc);
-      kn.add(mesh(new T.CylinderGeometry(0.06, 0.042, 0.42, 16), pant, 0, -0.21, 0));
+      kn.add(mesh(new T.SphereGeometry(0.07, 12, 10), pant, 0, 0, 0));
+      var kc = mesh(new T.TorusGeometry(0.068, 0.01, 6, 14), mat(0x000000, 1), 0, 0, 0.0); kc.material.color.copy(suit.color).offsetHSL(0, 0, 0.1); kc.rotation.x = Math.PI / 2; kn.add(kc);
+      kn.add(mesh(new T.CylinderGeometry(0.068, 0.049, 0.42, 16), pant, 0, -0.21, 0));
+      kn.add(mesh(new T.CylinderGeometry(0.044, 0.049, 0.05, 16), pant, 0, -0.395, 0));          // trouser hem flare (hides the tube ankle)
+      var hr = mesh(new T.TorusGeometry(0.05, 0.006, 5, 14), dk2, 0, -0.36, 0); hr.rotation.x = Math.PI / 2; kn.add(hr);
+      kn.add(mesh(new T.BoxGeometry(0.01, 0.4, 0.008), dk2, 0, -0.21, 0.05)); th.add(mesh(new T.BoxGeometry(0.01, 0.4, 0.008), dk2, 0, -0.215, 0.092 * 1.05));
       var ft = new T.Group(); ft.position.set(0, -0.44, 0); kn.add(ft);
       ft.add(mesh(new T.BoxGeometry(0.095, 0.055, 0.26), dark, 0, -0.025, 0.065)); ft.add(mesh(new T.SphereGeometry(0.047, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark, 0, -0.005, 0.19, 1, 0.55, 0.8));
       return { th: th, kn: kn, ft: ft };
