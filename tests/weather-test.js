@@ -3,7 +3,7 @@
 'use strict';
 var fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 function rd(f) { return fs.readFileSync(path.join(root, f), 'utf8'); }
-var html = rd('index.html'), readme = rd('README.md');
+var html = rd('old.html'), readme = rd('README.md');
 var a11y = rd('a11y.css'), script = rd('scripts/update-weather.js'), wf = rd('.github/workflows/weather.yml'), o3 = rd('office3d.js'), sw = rd('sw.js'), app = rd('app.js');
 if (process.env.WX_BAD) {
   script = script.replace('latitude=25.2&longitude=55.3', 'latitude=25.204849&longitude=55.270783') + "\nrequire('fs').readFileSync('feed.json');";
