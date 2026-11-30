@@ -1737,6 +1737,9 @@
       var b = r.bones, run = r.state === 'running';
       ['Left', 'Right'].forEach(function (sd, i) {
         var fa = b[sd + 'ForeArm']; if (!fa) { return; }
+        // R8: everyone looks busy; unknown/idle states type slower, running types fast, blocked/waiting still gesture
+        var spd = run ? 11 : (r.state === 'blocked' ? 3 : 7), amp = run ? 0.10 : 0.06;
+        wrot(r, fa, WX, Math.sin(tt * spd + i * 1.9 + (r.fidPh || 0)) * amp);
       });
       if (r.sitQ) { for (var qn in r.sitQ) { b[qn].quaternion.copy(r.sitQ[qn]); } }
       if (b.Head) { b.Head.rotation.x = b.Head.userData.br.x; }
