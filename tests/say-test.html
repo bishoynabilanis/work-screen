@@ -7,6 +7,27 @@
 var brk = /brk=1/.test(location.search), sizes = [[390, 844], [360, 640], [844, 390]], res = [], bad = 0, ran = 0, i = 0;
 var WORDS = 'مرحبا ريم، خلصي الموافقات النهاردة', EVIL = '<img src=x onerror="window.__x=1"><b>x</b>';
 function no(m) { bad++; res.push(m); }
+var dres = [], dI = 0;
+function defView() {
+  /* default floor-9 view (no focus call): in portrait the owner pill and his caption must be in frame */
+  if (dI >= sizes.length) { next(); return; }
+  var s = sizes[dI], f = document.createElement('iframe'); f.style.cssText = 'width:' + s[0] + 'px;height:' + s[1] + 'px;border:0'; f.src = '../next/combined.html?f=9'; document.body.appendChild(f);
+  setTimeout(function () {
+    try {
+      var d = f.contentDocument, w = f.contentWindow, O = w.Office3D, tag = 'default ' + s.join('x'); ran++;
+      O.follow(false); O.focusFloor(9); if (brk) { O.focusPerson('reem'); } O.setSay(WORDS); for (var k = 0; k < 700; k++) { O._labels(); }
+      if (brk) { setTimeout(function () { for (var k = 0; k < 700; k++) { O._labels(); } }, 0); }
+      var e = d.querySelector('.say'), p = d.querySelector('.pill[data-id="owner"]');
+      if (s[0] < s[1]) {
+        if (!p || getComputedStyle(p).display === 'none') { no(tag + ': owner pill not in frame'); }
+        else if (!e || getComputedStyle(e).display === 'none') { no(tag + ': caption not in frame'); }
+        else { var r = e.getBoundingClientRect(); if (r.left < 0 || r.right > s[0] || r.top < 0 || r.bottom > s[1]) { no(tag + ': caption partly outside'); } }
+      }
+      w.localStorage.removeItem('ws.owner.say');
+    } catch (er) { no('default error ' + er.message); }
+    f.remove(); dI++; defView();
+  }, 3500);
+}
 function next() {
   if (i >= sizes.length) { done(); return; }
   var s = sizes[i], f = document.createElement('iframe'); f.style.cssText = 'width:' + s[0] + 'px;height:' + s[1] + 'px;border:0'; f.src = '../next/combined.html?f=9'; document.body.appendChild(f);
@@ -49,6 +70,6 @@ function next() {
     } catch (er) { no('error ' + er.message); f.remove(); i++; next(); }
   }, 3500);
 }
-function done() { document.getElementById('o').textContent = (bad === 0 && ran >= 18 ? 'SAY PASS ' : 'SAY FAIL ') + ran + ' checks, ' + bad + ' wrong\n' + res.slice(0, 30).join('\n'); }
-next();
+function done() { document.getElementById('o').textContent = (bad === 0 && ran >= 21 ? 'SAY PASS ' : 'SAY FAIL ') + ran + ' checks, ' + bad + ' wrong\n' + res.slice(0, 30).join('\n'); }
+defView();
 </script>
