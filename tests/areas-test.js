@@ -36,8 +36,8 @@ var Z = zoneInfo.lounge; chk(!!Z, 'zone entry for the lounge');
 if (Z) {
   chk(Z.name === 'الاستراحة' && Z.el && Z.el.textContent === 'الاستراحة', 'lounge label text is الاستراحة');
   chk(Z.el && Z.el.cls === 'o3-zone', 'lounge label uses the zone label class');
-  // on the floor: floor is 34 x 32 centred at (11.5, 8.5)
-  chk(Z.cx - Z.w / 2 >= -5.5 && Z.cx + Z.w / 2 <= 28.5 && Z.cz - Z.d / 2 >= -7.5 && Z.cz + Z.d / 2 <= 24.5, 'lounge is inside the floor');
+  // on the floor: floor (R6) is 36.5 x 35 centred at (13.25, 10.5)
+  chk(Z.cx - Z.w / 2 >= -5.5 && Z.cx + Z.w / 2 <= 31.5 && Z.cz - Z.d / 2 >= -7.5 && Z.cz + Z.d / 2 <= 28.0, 'lounge is inside the floor');
   // clear of every desk block (block box = desks plus half a cell of margin) and of the offices (z < -1.5)
   var hit = [];
   Object.keys(BLOCKS).forEach(function (k) { var b = BLOCKS[k], rows = k === 'qa' ? 2 : 3, x0 = b.x - CELL / 2, x1 = b.x + (b.cols - 1) * CELL + CELL / 2, z0 = b.z - ROW / 2, z1 = b.z + (rows - 1) * ROW + ROW / 2; if (Z.cx + Z.w / 2 > x0 && Z.cx - Z.w / 2 < x1 && Z.cz + Z.d / 2 > z0 && Z.cz - Z.d / 2 < z1) { hit.push(k); } });
@@ -63,12 +63,12 @@ var W = {}; var floorBar = fakeDoc.createElement(); var tb = runT(T, fakeDoc, ho
 chk(tb.tabs.map(function (t) { return t[0]; }).join() === 'all,work,lounge,meet,mgr', 'five tabs in order');
 chk(tb.bar.attrs.role === 'tablist' && floorBar.kids.indexOf(tb.bar) >= 0, 'tab bar is a tablist inside the floors menu');
 function tap(k) { flights.length = 0; calls.length = 0; tb.btns[k].on.click(); return flights[0]; }
-var f = tap('lounge'); chk(f && Math.abs(f.x - 24.3) < 0.01 && Math.abs(f.z - 20) < 0.01 && f.zoom <= 2, 'lounge tab flies to the lounge (zoom ' + (f && f.zoom) + ')');
+var f = tap('lounge'); chk(f && Math.abs(f.x - 27) < 0.01 && Math.abs(f.z - 22.6) < 0.01 && f.zoom <= 2, 'lounge tab flies to the lounge (zoom ' + (f && f.zoom) + ')');
 chk(tb.btns.lounge.attrs['aria-selected'] === 'true' && /^\u2713 /.test(tb.btns.lounge.textContent), 'chosen tab has aria-selected and a tick');
 chk(tb.btns.work.attrs['aria-selected'] === 'false' && tb.btns.work.textContent === 'الشغل', 'other tabs have no tick');
 f = tap('mgr'); chk(f && f.x === 11.5 && f.z === -3.6, 'manager tab flies to the manager office');
 f = tap('meet'); chk(f && Math.abs(f.x - 17.1) < 0.01 && f.z === -3.6, 'meeting tab flies to the meeting room');
-f = tap('work'); chk(f && f.x === 12.5 && f.z === 9, 'work tab flies to the desks');
+f = tap('work'); chk(f && f.x === 14 && f.z === 10.5, 'work tab flies to the desks');
 tap('all'); chk(calls.indexOf('reset') >= 0 && flights.length === 0, 'overview tab resets the view');
 chk(calls.indexOf('touch') >= 0 && calls.indexOf('mode:free') >= 0, 'a tap hands control to free camera');
 tap('lounge'); el.on.pointerdown(); chk(tb.btns.lounge.attrs['aria-selected'] === 'false' && tb.btns.lounge.textContent === 'الاستراحة', 'touching the scene clears the chosen tab');
