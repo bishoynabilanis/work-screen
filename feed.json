@@ -195,7 +195,7 @@
     },
     {
       "id": "j6",
-      "name": "باسل",
+      "name": "باسل (جيسيكا)",
       "title": "متابعة النسخة الحية",
       "dept": "jessica",
       "level": "specialist",
@@ -458,6 +458,14 @@
       "id": "t6",
       "name": "تامر",
       "title": "مطوّر الشاشة",
+      "dept": "tools",
+      "level": "member",
+      "state": "unknown"
+    },
+    {
+      "id": "t7",
+      "name": "باسل (أفكار)",
+      "title": "أفكار الشاشة",
       "dept": "tools",
       "level": "member",
       "state": "unknown"

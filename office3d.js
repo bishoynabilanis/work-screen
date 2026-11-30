@@ -1753,7 +1753,7 @@
     var rows = ids.map(function (i) { var r = people[i], st = STAT[r.state] ? r.state : 'unknown'; cnt[st]++; return { st: st, n: r.nameText, role: r.roleText || '' }; });
     var ord = { running: 0, waiting: 1, blocked: 2, done: 3, unknown: 4 };
     rows.sort(function (a, b) { return ord[a.st] - ord[b.st]; });
-    var h = '<div style="font-weight:700;margin-bottom:6px">الموظفين: شغال ' + cnt.running + '، مستني ' + cnt.waiting + '، خلّص ' + cnt.done + '، مفيش تحديث ' + cnt.unknown + '</div>';
+    var h = '<div style="font-weight:700;margin-bottom:6px">الموظفين: شغال ' + cnt.running + '، مستني ' + cnt.waiting + '، خلّص ' + cnt.done + '، واقف ' + cnt.blocked + '، مفيش تحديث ' + cnt.unknown + '</div>';
     rows.forEach(function (x) { h += '<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid rgba(255,255,255,.08)"><span style="width:8px;height:8px;border-radius:50%;background:' + STAT[x.st][1] + ';flex:none"></span><b>' + x.n.replace(/</g, '') + '</b><span style="opacity:.65;flex:1">' + x.role.replace(/</g, '') + '</span><span style="color:' + STAT[x.st][1] + '">' + STAT[x.st][0] + '</span></div>'; });
     rosterPanel.innerHTML = h;
   }
