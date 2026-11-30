@@ -439,7 +439,7 @@
   }
   function workView(F) {
     var W = F.W, D = F.D, tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
-    if (F.v === 'exec') { if (innerWidth / innerHeight < 1.1) { tx = 10.5; tz = 4.8; px = 10.5; pz = D - 3.8; py = 2.3; } else { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; } }
+    if (F.v === 'exec') { if (innerWidth / innerHeight < 1.1) { tx = 30; tz = 4.8; px = 30; pz = D - 3.8; py = 2.3; } else { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; } }
     if (F.v !== 'exec' && innerWidth / innerHeight < 1.1) { var sx = 0, sn = 0; Object.keys(slotsBy).forEach(function (k) { sx += slotsBy[k].x; sn++; }); if (sn) { tx = sx / sn; } px = tx; pz = D + 1.2; py = 3.4; tz = D * 0.4; }
     var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
     return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (innerWidth / innerHeight < 1.1 ? 72 : 58) : (innerWidth / innerHeight < 1.1 ? 44 : 48), base: true };
