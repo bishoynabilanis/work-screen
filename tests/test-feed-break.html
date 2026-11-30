@@ -34,5 +34,7 @@ O._setFeed(feed(1));ck('same feed no hop',O._hops()===0);
 O._setFeed(feed(2));ck('one new done step starts one hop',O._hops()===1);
 O._setFeed(feed(2));ck('repeat poll no duplicate hop',O._hops()===1);
 O._setFeed(feed(3));ck('next step second hop',O._hops()===2);
+function f2(d,hs){return {departments:[{id:'content',floor:4}],staff:st,handoffs:hs,tasks:[{id:'t2',title:'T2',chain:[{who:'a',role:'maker',state:'done'},{who:'b',role:'review1',state:d>=2?'done':'active'}]}]};}
+O._setFeed(f2(1,[]));O._setFeed(f2(2,[{from:'a',to:'b',say:'ZZSAY'}]));var ws=O.walks(),w=ws[ws.length-1];ck('hop bubble ignores feed say text',!!w&&w.say.length>0&&w.say.indexOf('ZZ')<0);
 var el=document.getElementById('chain');ck('chain bar shown with text',!el.hidden&&el.textContent.indexOf('T')>=0);
 document.getElementById('o').textContent=R.join('\n')},4000);</script></body></html>
