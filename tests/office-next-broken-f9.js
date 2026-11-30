@@ -69,7 +69,9 @@
   var tpl = {}, L = null, charsReady = false, charWaiters = [];
   function loadScr(src, ok) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ok; document.head.appendChild(s); }
   function loadParts(k, n, ok) { if (n >= 3) { ok(); return; } loadScr('../o3p_' + k + '_' + n + '.js', function () { loadParts(k, n + 1, ok); }); }
+  var OWN = Q.get('chars') !== 'glb' && !!window.makeChar;
   function initChars() {
+    if (OWN) { charsReady = true; charWaiters.forEach(function (f) { f(); }); charWaiters = []; return; }
     loadScr('../o3loaders.js?v=1', function () {
       L = window.O3Loaders; if (!L) { charsReady = true; return; }
       var loader = new L.GLTFLoader(); loader.setMeshoptDecoder(L.MeshoptDecoder); var keys = ['Suit_Male', 'Suit_Female'], i = 0;
@@ -93,7 +95,17 @@
     L0.height = (f ? 1.60 : 1.74) + ((h >> 6) % 9) * 0.012; L0.wide = 0.86 + ((h >> 7) % 8) * 0.02;
     return L0;
   }
+  function makeOwn(s, idx) {
+    var f = isFem(s), lk = lookOf(s, idx || 0), h = hs(s.id), P = window.CharPalette;
+    var suit = s.id === 'reem' ? 0x3a2342 : (s.id === 'owner' ? 0x14161b : P.SU[((idx || 0) * 3 + (h >> 3)) % P.SU.length]);
+    var root = window.makeChar({ g: f ? 'f' : 'm', seed: (idx || 0) + (h % 3), skin: lk.skin, hair: lk.hair, suit: suit, hairStyle: (f ? ['long', 'bob', 'bun', 'pony'] : ['short', 'side', 'crop', 'wave'])[((idx || 0) + (h >> 2)) % 4] });
+    var sc = (lk.height / 1.76) * 1.0; root.scale.set(sc * (0.94 + ((h >> 7) % 6) * 0.025), sc, sc * (0.94 + ((h >> 7) % 6) * 0.025));
+    var grp = new THREE.Group(); grp.add(root); var a = { s: s, grp: grp, inst: root, own: true, acts: {}, mode: '', look: lk, el: null, t: 0, pm: 'stand' };
+    a.mixer = { update: function (dt) { a.t += dt; root.pose(a.pm, a.t); }, stopAllAction: function () {} }; root.pose('stand', 0);
+    return a;
+  }
   function makeActor(s, idx) {
+    if (OWN) { return makeOwn(s, idx); }
     var key = isFem(s) ? 'Suit_Female' : 'Suit_Male', t = tpl[key]; if (!t) { return null; }
     var lk = lookOf(s, idx || 0), inst = L.SkeletonUtils.clone(t.scene);
     inst.updateMatrixWorld(true); var hb = null, tb = null; inst.traverse(function (o) { if (o.isBone) { if (/head$/i.test(o.name) && !hb) { hb = o; } if (/toe/i.test(o.name) && !tb) { tb = o; } } });
@@ -113,6 +125,7 @@
   }
   function setMode(a, mode) {
     if (a.mode === mode) { return; }
+    if (a.own) { a.mode = mode; a.pm = mode === 'sit' ? 'sit' : (mode === 'walkc' ? 'carry' : (mode === 'walk' ? 'walk' : 'stand')); a.mixer.update(0); return; }
     a.mixer.stopAllAction(); var A = a.acts;
     if (mode === 'sit') { var c = A.SitDown; c.reset(); c.setLoop(THREE.LoopOnce, 1); c.clampWhenFinished = true; c.play(); c.time = c.getClip().duration; a.mixer.update(0); }
     else if (mode === 'walk') { A.Walk.reset().play(); }
@@ -223,7 +236,7 @@
     var lm = M(0xf0762a, 0.5); B(d, 0.1, 0.02, 0.1, lm, -1.0, 0.81, 0.15); var arm = B(d, 0.02, 0.45, 0.02, lm, -1.0, 1.02, 0.15); arm.rotation.z = 0.35; var hd = B(d, 0.22, 0.06, 0.12, lm, -0.88, 1.24, 0.15); hd.rotation.z = 0.35;
     var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.1, 8), M(0xe8e4dc)); pot.position.set(1.0, 0.85, 0.15); d.add(pot); var lf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), M(0x3f8f4a)); lf.position.set(1.0, 0.98, 0.15); d.add(lf);
     var cg = new THREE.Group(); cg.position.set(0, 0, -0.95); d.add(cg);
-    B(cg, 0.55, 0.08, 0.55, M(0x23262c), 0, 0.5, 0); B(cg, 0.52, 0.65, 0.08, M(0x23262c), 0, 0.88, -0.28); B(cg, 0.06, 0.45, 0.06, M(0x555a66), 0, 0.25, 0); B(cg, 0.5, 0.05, 0.5, M(0x3a3e48), 0, 0.03, 0);
+    B(cg, 0.55, 0.08, 0.55, M(0x23262c), 0, 0.5, 0); B(cg, 0.46, 0.42, 0.07, M(0x23262c), 0, 0.77, s.yaw === 0 ? 0.28 : -0.28); B(cg, 0.06, 0.45, 0.06, M(0x555a66), 0, 0.25, 0); B(cg, 0.5, 0.05, 0.5, M(0x3a3e48), 0, 0.03, 0);
   }
   function plant(g, x, z, s) { var p = new THREE.Group(); p.position.set(x, 0, z); g.add(p); var po = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.22 * s, 0.5 * s, 12), M(0xe8e4dc)); po.position.y = 0.25 * s; po.castShadow = !COARSE; p.add(po); for (var i = 0; i < 6; i++) { var l = new THREE.Mesh(new THREE.SphereGeometry(0.28 * s, 10, 8), M(0x3f8f4a + i * 0x020200)); l.position.set(Math.cos(i * 1.1) * 0.2 * s, (0.7 + i * 0.12) * s, Math.sin(i * 1.1) * 0.2 * s); p.add(l); } }
   function buildLounge(g, F) {
@@ -249,7 +262,7 @@
     var rugA = new THREE.Mesh(new THREE.PlaneGeometry(7, 5), M(0x2b3550, 1)); rugA.rotation.x = -Math.PI / 2; rugA.position.set(10.5, 0.02, 6); g.add(rugA);
     var rugO = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), M(0x4a1f2a, 1)); rugO.rotation.x = -Math.PI / 2; rugO.position.set(30, 0.02, 6); g.add(rugO);
     [16.2, 25.8].forEach(function (px) { B(g, 0.1, 3.4, 4.6, glass, px, 1.7, 3.6); B(g, 0.1, 3.4, 4.4, glass, px, 1.7, D - 2.6); B(g, 0.12, 0.14, D - 2.4, rail, px, 3.45, D / 2 + 0.2); });
-    function desk(cx, cz, w) { B(g, w, 0.1, 1.6, dk, cx, 0.9, cz); B(g, 0.14, 0.88, 1.5, dk, cx - w / 2 + 0.1, 0.45, cz); B(g, 0.14, 0.88, 1.5, dk, cx + w / 2 - 0.1, 0.45, cz); B(g, 0.9, 0.55, 0.05, M(0x1b1e24), cx, 1.35, cz + 0.4); B(g, 0.5, 0.03, 0.18, M(0x15171b), cx, 0.97, cz - 0.3); B(g, 0.07, 0.03, 0.11, M(0x15171b), cx + 0.42, 0.97, cz - 0.3); var c = new THREE.Group(); c.position.set(cx, 0, cz - 1.1); g.add(c); B(c, 0.75, 0.14, 0.75, M(0x1f2430), 0, 0.55, 0); B(c, 0.75, 1.0, 0.14, M(0x1f2430), 0, 1.05, -0.38); }
+    function desk(cx, cz, w) { B(g, w, 0.1, 1.6, dk, cx, 0.9, cz); B(g, 0.14, 0.88, 1.5, dk, cx - w / 2 + 0.1, 0.45, cz); B(g, 0.14, 0.88, 1.5, dk, cx + w / 2 - 0.1, 0.45, cz); B(g, 0.5, 0.02, 0.34, M(0x2a2d33, 0.4), cx, 0.96, cz + 0.05); B(g, 0.5, 0.03, 0.18, M(0x15171b), cx, 0.97, cz - 0.3); B(g, 0.07, 0.03, 0.11, M(0x15171b), cx + 0.42, 0.97, cz - 0.3); var c = new THREE.Group(); c.position.set(cx, 0, cz - 1.1); g.add(c); B(c, 0.75, 0.14, 0.75, M(0x1f2430), 0, 0.55, 0); B(c, 0.75, 1.0, 0.14, M(0x1f2430), 0, 1.05, -0.38); }
     desk(10.5, 5.6, 3.2); desk(30, 5.6, 4.2);
     B(g, 4.6, 0.14, 1.8, marble, 21, 0.9, 7); for (var i = 0; i < 6; i++) { var cx = 19.2 + i * 0.72, cz = i % 2 ? 5.4 : 8.6; var c = new THREE.Group(); c.position.set(cx, 0, cz); g.add(c); B(c, 0.6, 0.12, 0.6, M(0x1f2430), 0, 0.5, 0); B(c, 0.6, 0.8, 0.12, M(0x1f2430), 0, 0.9, i % 2 ? -0.3 : 0.3); }
     var sh = new THREE.Group(); sh.position.set(W - 0.5, 0, 9); g.add(sh); B(sh, 0.5, 2.6, 3.6, dk, 0, 1.3, 0); for (var r = 0; r < 4; r++) { for (var k = 0; k < 11; k++) { B(sh, 0.3, 0.46, 0.2, M([0xd04a3a, 0x3a7bd0, 0xe0b040, 0x3fa070, 0x8a5ac0, 0xf2f2ec][(r + k) % 6]), -0.16, 0.45 + r * 0.6, -1.6 + k * 0.3); } }
@@ -261,7 +274,7 @@
   }
 
   /* ---------- actors ---------- */
-  function placeSeated(a, slot) { a.grp.position.set(slot.x, 0, slot.z + OFS.z * (slot.yaw === 0 ? 1 : -1)); a.grp.rotation.y = slot.yaw; a.inst.position.y = OFS.y; setMode(a, 'sit'); a.seated = true; a.slot = slot; a.grp.visible = true; if (a.paper) { a.paper.visible = false; } }
+  function placeSeated(a, slot) { a.grp.position.set(slot.x, 0, slot.z + OFS.z * (slot.yaw === 0 ? 1 : -1)); a.grp.rotation.y = slot.yaw; a.inst.position.y = OFS.y + (slot.deskZ === 5.6 && FL && FL.v === 'exec' ? 0.14 : 0); setMode(a, 'sit'); a.seated = true; a.slot = slot; a.grp.visible = true; if (a.paper) { a.paper.visible = false; } }
   function spawnFloorActors(n) {
     var ids = n === 9 ? ['reem', 'owner'] : floorStaff(n).map(function (s) { return s.id; });
     ids.forEach(function (id, i) { var s = staffBy[id], slot = slotsBy[id]; if (!s || !slot) { return; } var a = makeActor(s, i); if (!a) { return; } G.add(a.grp); actors[id] = a; placeSeated(a, slot); a.el = mkPill(s, ids.length > 8); });
@@ -274,6 +287,7 @@
   var WX = new THREE.Vector3(1, 0, 0);
   function typing(a, t) {
     if (!a.seated || a.mode !== 'sit') { return; }
+    if (a.own) { a.inst.pose('sit', t + a.t * 0); return; }
     if (!a.bonesInit) { a.bones = {}; a.inst.traverse(function (o) { if (o.isBone) { var n = o.name; if (/(lower|fore)arm/i.test(n) && /(l|left)$/i.test(n.replace(/[_.]?\d+$/, ''))) { a.bones.fL = o; } else if (/(lower|fore)arm/i.test(n) && /(r|right)$/i.test(n.replace(/[_.]?\d+$/, ''))) { a.bones.fR = o; } } }); a.base = {}; ['fL', 'fR'].forEach(function (k) { if (a.bones[k]) { a.base[k] = a.bones[k].quaternion.clone(); } }); a.bonesInit = true; }
     var run = (eff(a.s) === 'running' || eff(a.s) === 'working'), spd = run ? 11 : (eff(a.s) === 'waiting' ? 2.5 : 5), amp = run ? 0.1 : 0.05;
     ['fL', 'fR'].forEach(function (k, i) { var b = a.bones[k]; if (!b) { return; } b.quaternion.copy(a.base[k]); b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(WX, Math.sin(t * spd + i * 1.9 + (hs(a.s.id) % 7)) * amp)); });
@@ -290,9 +304,10 @@
   }
   function workView(F) {
     var W = F.W, D = F.D, tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
-    if (F.v === 'exec') { if (false) { tx = 10.5; tz = 4.6; px = 10.5; pz = D + 1.5; py = 3.0; } else { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; } }
+    if (F.v === 'exec') { if (false) { tx = 10.5; tz = 4.8; px = 10.5; pz = D - 3.8; py = 2.3; } else { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; } }
+    if (F.v !== 'exec' && innerWidth / innerHeight < 1.1) { px = tx; pz = D + 0.2; py = 1.9; }
     var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (false ? 72 : 58) : 48, base: true };
+    return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (false ? 72 : 58) : (innerWidth / innerHeight < 1.1 ? 58 : 48), base: true };
   }
   var avoidSel = ['#fl button', '#bar button', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet.open', '.nx-sheet.open'];
   var frameN = 0, ray = new THREE.Raycaster(), vtmp = new THREE.Vector3();
