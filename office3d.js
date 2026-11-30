@@ -65,13 +65,16 @@
       hemi.intensity = 0.58;
     }
   } catch (e) { /* lighting stays as before */ }
+  /* R2a: desktop-only look upgrades. deskGrade() is true on a desktop that is not in low-power or low quality; it is re-read at every use so a switch to low-power takes effect at once. */
+  function deskGrade() { var coarse = false; try { coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches); } catch (e) { coarse = false; } return !(lowGpu || coarse || lowPow || (typeof Q !== 'undefined' && Q && Q.level === 'low') || /[?&]q=low/.test(location.search)); }
   /* R2a: sharper image-based light on desktop only. env512.rgbe is studio_small_09 (Poly Haven, CC0) at 512x256 as RGBE, fetched after load; phones and low-power keep the 128x64 map above. */
   (function () {
     try {
-      var coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
-      if (!window.__ENV || lowGpu || coarse || !window.fetch || !THREE.DataUtils || /[?&]q=low/.test(location.search)) { return; }
+      if (!window.__ENV || !window.fetch || !THREE.DataUtils || !deskGrade()) { return; }
       setTimeout(function () {
+        if (!deskGrade()) { return; }
         fetch('env512.rgbe').then(function (r) { return r.ok ? r.arrayBuffer() : Promise.reject('env'); }).then(function (buf) {
+          if (!deskGrade()) { return; }
           var W = 512, H = 256, src = new Uint8Array(buf); if (src.length !== W * H * 4) { return; }
           var half = new Uint16Array(W * H * 4), DU = THREE.DataUtils, i, sc;
           for (i = 0; i < W * H; i++) {
@@ -1149,7 +1152,7 @@
       POST.mats = {
         bright: mk('uniform sampler2D t; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.75, 1.5, l), 1.0); }', { t: { value: null } }),
         blur: mk('uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227; c += (texture2D(t, vUv + d * 1.38).rgb + texture2D(t, vUv - d * 1.38).rgb) * 0.316; c += (texture2D(t, vUv + d * 3.23).rgb + texture2D(t, vUv - d * 3.23).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }', { t: { value: null }, d: { value: new THREE.Vector2() } }),
-        comp: mk('uniform sampler2D t; uniform sampler2D bl; uniform float bs; varying vec2 vUv;\nvoid main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(bl, vUv).rgb * bs; vec2 q = vUv - 0.5; float v = smoothstep(0.95, 0.30, length(q * vec2(1.0, 1.0))); c *= mix(0.88, 1.0, v); c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.93); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { t: { value: null }, bl: { value: null }, bs: { value: 0.55 } }, true)
+        comp: mk('uniform sampler2D t; uniform sampler2D bl; uniform float bs; uniform float sat; varying vec2 vUv;\nvoid main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(bl, vUv).rgb * bs; vec2 q = vUv - 0.5; float v = smoothstep(0.95, 0.30, length(q * vec2(1.0, 1.0))); c *= mix(0.88, 1.0, v); c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, sat); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { t: { value: null }, bl: { value: null }, bs: { value: 0.55 }, sat: { value: 1.0 } }, true)
       };
       POST.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), POST.mats.bright); POST.quad.frustumCulled = false;
       POST.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -1169,7 +1172,7 @@
       M.blur.uniforms.t.value = POST.a.texture; M.blur.uniforms.d.value.set(1 / POST.a.width, 0); postPass(M.blur, POST.b);
       M.blur.uniforms.t.value = POST.b.texture; M.blur.uniforms.d.value.set(0, 1 / POST.a.height); postPass(M.blur, POST.a);
     }
-    M.comp.uniforms.t.value = POST.rt.texture; M.comp.uniforms.bl.value = POST.a.texture; M.comp.uniforms.bs.value = bloomOn ? 0.55 : 0.0;
+    M.comp.uniforms.t.value = POST.rt.texture; M.comp.uniforms.bl.value = POST.a.texture; M.comp.uniforms.bs.value = bloomOn ? 0.55 : 0.0; M.comp.uniforms.sat.value = deskGrade() ? 0.93 : 1.0;
     postPass(M.comp, null);
   }
   /* Render resolution targets by long side of the drawing buffer, capped by pixel count (ultra 8.3 MP = 4K UHD, high 3.7 MP = 1440p, med 2.1 MP = 1080p): ultra ~3840 (4K), high ~2560 (2K+), med ~1920 (never below the device's own pixels up to 2x). Low keeps 1.5x max. */
