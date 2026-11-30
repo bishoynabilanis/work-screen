@@ -14,7 +14,7 @@
     var skin = mat(o.skin != null ? o.skin : SK[s % SK.length], 0.7), hairM = mat(o.hair != null ? o.hair : HC[(s * 3 + 1) % HC.length], 0.6);
     var suit = mat(o.suit != null ? o.suit : SU[(s * 5 + 2) % SU.length], 0.85), pant = mat(o.pant != null ? o.pant : (o.suit != null ? o.suit : SU[(s * 5 + 2) % SU.length]), 0.85);
     var shirt = mat(o.shirt != null ? o.shirt : SH[(s * 3 + 1) % SH.length], 0.7), acc = mat(o.accent != null ? o.accent : 0xf0762a, 0.5);
-    var dark = mat(0x15171c, 0.5), white = mat(0xffffff, 0.4), lip = mat(f ? 0xa8645c : 0x8f5c4c, 0.6);
+    var dark = mat(0x15171c, 0.5), white = mat(0xffffff, 0.4), lip = mat(f ? 0xa8645c : 0x8f5c4c, 0.95);
     function rv(i) { var x = Math.sin((s + 1) * 12.9898 + i * 78.233 + (o.fv || 0) * 0.37) * 43758.5453; return x - Math.floor(x); }
     function rg(i, a, b) { return a + (b - a) * rv(i); }
     var root = new T.Group(), P = {};
@@ -27,6 +27,9 @@
     var tg = new T.LatheGeometry(tp.map(function (p) { return new T.Vector2(p[0], p[1]); }), 28), tm = mesh(tg, suit, 0, 0, 0, 1.12 * sw, 1, 0.70); torso.add(tm);
     torso.add(mesh(new T.CylinderGeometry(0.172, 0.172, 0.02, 24), dark, 0, 0.012, 0, 1.12 * sw, 1, 0.70));   // belt line
     if (f) { torso.add(mesh(new T.CylinderGeometry(0.19, 0.2, 0.2, 24, 1, true), pant, 0, -0.1, 0, 1.12, 1, 0.74)); }
+    // cloth folds: waist wrinkles, button crease, side pulls
+    [-1, 1].forEach(function (d) { for (var q = 0; q < 3; q++) { var fw = mesh(new T.BoxGeometry(0.07, 0.006, 0.01), dark, d * (0.07 + q * 0.025), 0.085 + q * 0.02, 0.097, 0, 0, 0); fw.scale.set(1, 1, 1); fw.rotation.z = d * (0.35 - q * 0.1); fw.material = fw.material.clone ? fw.material : fw.material; torso.add(fw); } });
+    torso.add(mesh(new T.BoxGeometry(0.004, 0.16, 0.01), dark, 0.0, 0.16, 0.103));
     // shirt V + tie/blouse
     var sv = mesh(new T.BoxGeometry(0.075, 0.17, 0.02), shirt, 0, 0.50, 0.125); torso.add(sv);
     var lapL = mesh(new T.BoxGeometry(0.045, 0.20, 0.02), suit, -0.062, 0.46, 0.13); lapL.rotation.z = -0.25; torso.add(lapL);
@@ -37,29 +40,31 @@
     var lan = mesh(new T.BoxGeometry(0.012, 0.26, 0.006), acc, 0.045, 0.45, 0.138); lan.rotation.z = 0.1; torso.add(lan); torso.add(mesh(new T.BoxGeometry(0.045, 0.06, 0.006), white, 0.06, 0.31, 0.142));
     // neck + head
     var neck = new T.Group(); neck.position.set(0, 0.58, 0.005); torso.add(neck); P.neck = neck;
-    neck.add(mesh(new T.CylinderGeometry(rg(1, 0.042, 0.05), 0.058, 0.11, 16), skin, 0, 0.03, 0));
+    neck.add(mesh(new T.CylinderGeometry(rg(1, 0.042, 0.05), 0.07, 0.13, 16), skin, 0, 0.03, 0));
     var col1 = mesh(new T.CylinderGeometry(0.062, 0.07, 0.035, 18, 1, true), shirt, 0, 0.0, 0.0); col1.material = shirt.clone(); col1.material.side = T.DoubleSide; neck.add(col1);
     var col2 = mesh(new T.TorusGeometry(0.068, 0.011, 8, 20, Math.PI * 1.35), suit, 0, -0.015, -0.003); col2.rotation.x = Math.PI / 2; col2.rotation.z = Math.PI * 0.825; neck.add(col2);
     torso.add(mesh(new T.SphereGeometry(1, 16, 10), suit, 0, 0.545, -0.005, 0.14 * sw, 0.035, 0.085));          // trapezius slope
     var head = new T.Group(); head.position.set(0, 0.17, 0.01); neck.add(head); P.head = head;
     var prof = [[0, -0.085], [0.03, -0.083], [0.052, -0.068], [0.072, -0.03], [0.085, 0.02], [0.09, 0.07], [0.086, 0.115], [0.068, 0.15], [0.038, 0.17], [0, 0.176]].map(function (p) { return new T.Vector2(p[0] * 0.92, p[1] * 0.95); });
-    var hm = mesh(new T.LatheGeometry(prof, 32), skin, 0, -0.005, 0, (f ? 0.94 : 1.04) * rg(18, 0.95, 1.08), 1, 1.1); head.add(hm);
+    var hm = mesh(new T.LatheGeometry(prof, 32), skin, 0, -0.005, 0, (f ? 0.94 : 1.04) * rg(18, 0.95, 1.08), 1, 1.1);  head.add(hm);
+    var hxs = (f ? 0.94 : 1.04) * 1, hzs = 1.1;
+    function surf(x, y) { var pts = prof.map(function (p) { return [p.y - 0.005, p.x]; }), r = 0.0; for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1]; if (y >= a[0] && y <= b[0]) { r = a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); break; } } var rx = r * hxs, k = Math.max(0, 1 - Math.pow(x / Math.max(rx, 1e-4), 2)); return r * hzs * Math.sqrt(k); }
     var eS = rg(2, 0.0135, 0.0185), eX = rg(3, 0.033, 0.041), eY = 0.052 + rg(4, -0.004, 0.005), bT = f ? rg(5, 0.006, 0.01) : rg(5, 0.009, 0.016), bA = rg(6, -0.22, 0.14), bY = eY + rg(7, 0.018, 0.03), arch = rg(8, 0.0, 0.012);
-    var nW = rg(9, 0.011, 0.019), nL = rg(10, 0.017, 0.028), nF = rg(11, 0.012, 0.022), mW = rg(12, 0.024, 0.04), mT = rg(13, 0.0035, 0.0072), mS = rg(14, -0.18, 0.2), mY = -0.03 + rg(15, -0.006, 0.006);
+    var nW = rg(9, 0.011, 0.019), nL = rg(10, 0.017, 0.028), nF = rg(11, 0.012, 0.022), mW = rg(12, 0.024, 0.04), mT = rg(13, 0.0028, 0.0055), mS = rg(14, -0.18, 0.2), mY = -0.03 + rg(15, -0.006, 0.006);
     [-1, 1].forEach(function (d) {
-      head.add(mesh(new T.SphereGeometry(1, 12, 10), white, d * eX, eY, 0.088, eS, eS * 0.7, 0.01));
-      head.add(mesh(new T.SphereGeometry(1, 12, 10), mat(f ? 0x3b2a22 : [0x2a1a10, 0x2f3a2a, 0x3a2a1a, 0x1a1a1a][s % 4], 0.3), d * eX, eY, 0.097, eS * 0.52, eS * 0.52, 0.006));
-      head.add(mesh(new T.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), skin, d * eX, eY + eS * 0.35, 0.089, eS * 1.1, eS * 0.62, 0.012));   // upper lid
-      head.add(mesh(new T.BoxGeometry(eS * 2.1, 0.0032, 0.004), dark, d * eX, eY + eS * 0.62, 0.097));                          // lash line
-      var b1 = mesh(new T.BoxGeometry(0.022, bT, 0.01), hairM, d * (eX - 0.009), bY + arch * 0.4, 0.093), b2 = mesh(new T.BoxGeometry(0.022, bT * 0.85, 0.01), hairM, d * (eX + 0.011), bY + arch * 0.2 - bA * 0.012, 0.092);
+      head.add(mesh(new T.SphereGeometry(1, 12, 10), white, d * eX, eY, surf(d * eX, eY) - 0.001, eS, eS * 0.7, 0.01));
+      head.add(mesh(new T.SphereGeometry(1, 12, 10), mat(f ? 0x3b2a22 : [0x2a1a10, 0x2f3a2a, 0x3a2a1a, 0x1a1a1a][s % 4], 0.3), d * eX, eY, surf(d * eX, eY) + 0.006, eS * 0.52, eS * 0.52, 0.006));
+      head.add(mesh(new T.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), skin, d * eX, eY + eS * 0.35, surf(d * eX, eY + eS * 0.35) - 0.001, eS * 1.1, eS * 0.62, 0.012));   // upper lid
+      head.add(mesh(new T.BoxGeometry(eS * 2.1, 0.0032, 0.004), dark, d * eX, eY + eS * 0.62, surf(d * eX, eY + eS * 0.62) + 0.004));                          // lash line
+      var b1 = mesh(new T.BoxGeometry(0.022, bT, 0.01), hairM, d * (eX - 0.009), bY + arch * 0.4, surf(d * (eX - 0.009), bY) + 0.002), b2 = mesh(new T.BoxGeometry(0.022, bT * 0.85, 0.01), hairM, d * (eX + 0.011), bY + arch * 0.2 - bA * 0.012, surf(d * (eX + 0.011), bY) + 0.001);
       b1.rotation.z = d * -bA * 0.7; b2.rotation.z = d * (-bA * 0.7 - 0.25); head.add(b1); head.add(b2);
       head.add(mesh(new T.SphereGeometry(1, 8, 8), skin, d * 0.092, 0.02, 0.0, 0.011 * rg(16, 0.9, 1.3), 0.026 * rg(17, 0.9, 1.25), 0.018));   // ears
     });
-    head.add(mesh(new T.SphereGeometry(1, 12, 10), skin, 0, 0.018 + (nL - 0.02) * 0.2, 0.101, nW * 0.62, nL, 0.017));                // nose bridge/body
-    head.add(mesh(new T.SphereGeometry(1, 10, 8), skin, 0, 0.0 + (nL - 0.02) * 0.1, 0.108, nW, nW * 0.62, nF * 0.9));                 // nose tip
-    [-1, 1].forEach(function (d) { head.add(mesh(new T.SphereGeometry(1, 8, 6), skin, d * nW * 0.85, -0.001, 0.103, nW * 0.45, nW * 0.4, 0.01)); });   // nostril wings
-    var mo = mesh(new T.CapsuleGeometry(mT, mW, 3, 8), lip, 0, mY, 0.095); mo.rotation.z = Math.PI / 2 + mS * 0.12; head.add(mo);
-    var up = mesh(new T.CapsuleGeometry(mT * 0.55, mW * 0.7, 3, 8), lip, 0, mY + mT * 1.1, 0.096); up.rotation.z = Math.PI / 2; head.add(up);
+    head.add(mesh(new T.SphereGeometry(1, 12, 10), skin, 0, 0.018 + (nL - 0.02) * 0.2, surf(0, 0.018) + 0.003, nW * 0.62, nL, 0.017));                // nose bridge/body
+    head.add(mesh(new T.SphereGeometry(1, 10, 8), skin, 0, 0.0 + (nL - 0.02) * 0.1, surf(0, 0.0) + 0.009, nW * 0.9, nW * 0.55, nF * 0.6));                 // nose tip
+    [-1, 1].forEach(function (d) { head.add(mesh(new T.SphereGeometry(1, 8, 6), skin, d * nW * 0.85, -0.001, surf(0, -0.001) + 0.007, nW * 0.45, nW * 0.4, 0.01)); });   // nostril wings
+    var mo = mesh(new T.CapsuleGeometry(mT, mW, 3, 8), lip, 0, mY, surf(0, mY) - 0.001); mo.rotation.z = Math.PI / 2 + mS * 0.12; head.add(mo);
+    var up = mesh(new T.CapsuleGeometry(mT * 0.55, mW * 0.7, 3, 8), lip, 0, mY + mT * 1.1, surf(0, mY + mT * 1.1) - 0.001); up.rotation.z = Math.PI / 2; head.add(up);
     // hair
     var st = o.hairStyle || (f ? ['long', 'bob', 'bun', 'pony'][s % 4] : ['short', 'side', 'crop', 'wave'][s % 4]), hg = new T.Group(); head.add(hg);
     var cap = mesh(new T.SphereGeometry(1, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.43), hairM, 0, 0.055, -0.006, (f ? 0.086 : 0.094), 0.118, 0.112); hg.add(cap);
