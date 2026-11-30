@@ -1283,8 +1283,8 @@
   /* POLL58-END */
   var statusLines = [], statusSeen = {}, statusSince = '12h';
   var TL_KEY = 'ws-timeline-v1';
-  function saveTL() { try { localStorage.setItem(TL_KEY, JSON.stringify(statusLines.slice(0, 500).map(function (e) { return { mid: e.mid, id: e.id, name: e.name, text: e.text, state: e.state, job: e.job, ms: e.ms, ask: e.ask || '', options: e.options || [], done: e.done, pending: e.pending, ver: (e.ver === true || e.ver === false) ? e.ver : undefined }; }))); } catch (e) { /* storage full or blocked */ } }
-  function restoreTL() { try { var a = JSON.parse(localStorage.getItem(TL_KEY) || '[]'); if (Array.isArray(a)) { a.slice(0, 500).forEach(function (e) { if (e && e.mid && e.ms && e.text) { statusSeen[e.mid] = true; statusSince = e.mid; statusLines.push({ mid: String(e.mid), id: cleanText(e.id, 40), name: cleanText(e.name, 40), text: FREE_TEXT_OK ? (publicText(cleanText(e.text, 160)) || NOJOB) : (jobSafe(e.job, 40) || NOJOB), state: e.state === 'done' ? 'done' : (e.state === 'blocked' ? 'blocked' : 'start'), next: '', ver: (e.ver === true ? true : (e.ver === false ? false : null)), done: (isFinite(+e.done) && +e.done >= 0 ? Math.min(9999, Math.floor(+e.done)) : -1), pending: (isFinite(+e.pending) && +e.pending >= 0 ? Math.min(9999, Math.floor(+e.pending)) : -1), job: jobSafe(e.job, 40), result: '', ms: +e.ms, ask: (cleanText(e.ask, 140) === PRIV_PH ? '' : (FREE_TEXT_OK ? cleanText(e.ask, 140) : (cleanText(e.ask, 140) ? 'في قرار مستني' : ''))), options: FREE_TEXT_OK ? cleanOpts(e.options) : [] }); } }); statusLines.sort(function (x, y) { return y.ms - x.ms; }); } } catch (e) { console.warn('restoreTL', String(e)); statusLines = []; } }
+  function saveTL() { try { localStorage.setItem(TL_KEY, JSON.stringify(statusLines.slice(0, 500).map(function (e) { return { mid: e.mid, ok: e.ok !== false, id: e.id, name: e.name, text: e.text, state: e.state, job: e.job, ms: e.ms, ask: e.ask || '', options: e.options || [], done: e.done, pending: e.pending, ver: (e.ver === true || e.ver === false) ? e.ver : undefined }; }))); } catch (e) { /* storage full or blocked */ } }
+  function restoreTL() { try { var a = JSON.parse(localStorage.getItem(TL_KEY) || '[]'); if (Array.isArray(a)) { a.slice(0, 500).forEach(function (e) { if (e && e.mid && e.ms && e.text) { statusSeen[e.mid] = true; statusSince = e.mid; statusLines.push({ mid: String(e.mid), ok: e.ok !== false, id: cleanText(e.id, 40), name: cleanText(e.name, 40), text: FREE_TEXT_OK ? (publicText(cleanText(e.text, 160)) || NOJOB) : (jobSafe(e.job, 40) || NOJOB), state: e.state === 'done' ? 'done' : (e.state === 'blocked' ? 'blocked' : 'start'), next: '', ver: (e.ver === true ? true : (e.ver === false ? false : null)), done: (isFinite(+e.done) && +e.done >= 0 ? Math.min(9999, Math.floor(+e.done)) : -1), pending: (isFinite(+e.pending) && +e.pending >= 0 ? Math.min(9999, Math.floor(+e.pending)) : -1), job: jobSafe(e.job, 40), result: '', ms: +e.ms, ask: (cleanText(e.ask, 140) === PRIV_PH ? '' : (FREE_TEXT_OK ? cleanText(e.ask, 140) : (cleanText(e.ask, 140) ? 'في قرار مستني' : ''))), options: FREE_TEXT_OK ? cleanOpts(e.options) : [] }); } }); statusLines.sort(function (x, y) { return y.ms - x.ms; }); } } catch (e) { console.warn('restoreTL', String(e)); statusLines = []; } }
   var PRIV_PH = 'نشاط على حساب، التفاصيل مخفية';
   function cleanOpts(a) { var o = []; if (Array.isArray(a)) { a.slice(0, 3).forEach(function (x) { var t = cleanText(typeof x === 'string' ? x : '', 50); if (t && t !== PRIV_PH) { o.push(t); } }); } return o; }
   function pollStatus(done) {
@@ -1299,17 +1299,18 @@
           if (!m || m.event !== 'message' || !m.id || statusSeen[m.id]) { return; }
           statusSeen[m.id] = true; statusSince = m.id;
           var b = null; try { b = JSON.parse(m.message); } catch (e) { b = null; }
-          var nm = '', tx = '', stt = '', aid = '', nx = '', dn = -1, pd = -1, jb = '', rs = '', ak = '', op = [], vf = null;
-          if (b && typeof b === 'object') { nm = cleanText(b.name, 40); tx = (FREE_TEXT_OK && publicText(b.text)) || jobSafe(b.job, 40) || NOJOB; stt = b.state === 'done' ? 'done' : (b.state === 'blocked' || b.state === 'error' ? 'blocked' : 'start'); aid = cleanText(b.id, 40); jb = jobSafe(b.job, 40); rs = (b.result === 'got' || b.result === 'none' || b.result === 'pending') ? b.result : ''; vf = (b.verified === true || b.verified === 'yes') ? true : ((b.verified === false || b.verified === 'no') ? false : null); nx = FREE_TEXT_OK ? publicText(b.next) : ''; ak = cleanText(b.ask, 140); if (ak === PRIV_PH) { ak = ''; } if (ak && !FREE_TEXT_OK) { ak = 'في قرار مستني'; } op = ak && FREE_TEXT_OK ? cleanOpts(b.options) : []; dn = isFinite(+b.done) && b.done !== null && b.done !== '' ? Math.max(0, Math.min(9999, Math.floor(+b.done))) : -1; pd = isFinite(+b.pending) && b.pending !== null && b.pending !== '' ? Math.max(0, Math.min(9999, Math.floor(+b.pending))) : -1; }
+          var okSt = false, nm = '', tx = '', stt = '', aid = '', nx = '', dn = -1, pd = -1, jb = '', rs = '', ak = '', op = [], vf = null;
+          if (b && typeof b === 'object') { nm = cleanText(b.name, 40); tx = (FREE_TEXT_OK && publicText(b.text)) || jobSafe(b.job, 40) || NOJOB; stt = b.state === 'done' ? 'done' : (b.state === 'blocked' || b.state === 'error' ? 'blocked' : 'start'); okSt = (b.state === 'done' || b.state === 'blocked' || b.state === 'error' || b.state === 'work' || b.state === 'start' || b.state === 'running'); aid = cleanText(b.id, 40); jb = jobSafe(b.job, 40); rs = (b.result === 'got' || b.result === 'none' || b.result === 'pending') ? b.result : ''; vf = (b.verified === true || b.verified === 'yes') ? true : ((b.verified === false || b.verified === 'no') ? false : null); nx = FREE_TEXT_OK ? publicText(b.next) : ''; ak = cleanText(b.ask, 140); if (ak === PRIV_PH) { ak = ''; } if (ak && !FREE_TEXT_OK) { ak = 'في قرار مستني'; } op = ak && FREE_TEXT_OK ? cleanOpts(b.options) : []; dn = isFinite(+b.done) && b.done !== null && b.done !== '' ? Math.max(0, Math.min(9999, Math.floor(+b.done))) : -1; pd = isFinite(+b.pending) && b.pending !== null && b.pending !== '' ? Math.max(0, Math.min(9999, Math.floor(+b.pending))) : -1; }
           else { tx = (FREE_TEXT_OK && publicText(cleanText(m.message, 160))) || NOJOB; nm = cleanText(m.title, 40); stt = 'start'; }
           if (!tx) { return; }
-          statusLines.push({ mid: m.id, id: aid, name: nm, text: tx, state: stt, ver: vf, next: nx, done: dn, pending: pd, job: jb, result: rs, ms: (m.time || 0) * 1000, ask: ak, options: op });
+          statusLines.push({ mid: m.id, ok: okSt, id: aid, name: nm, text: tx, state: stt, ver: vf, next: nx, done: dn, pending: pd, job: jb, result: rs, ms: (m.time || 0) * 1000, ask: ak, options: op });
           changed = true;
         });
         if (changed) { statusLines.sort(function (a, b) { return b.ms - a.ms; }); statusLines = statusLines.slice(0, 500); saveTL(); try { learnAvg(); } catch (e) {} try { renderLog(); renderCard(); } catch (e) {} try { if (baseFeed) { applyMerged(); } } catch (e) {} try { renderSummary(); } catch (e) {} try { renderDecisions(); } catch (e) {} try { renderWaiting(); } catch (e) {} try { updateBadge(); } catch (e) {} try { publishLoad(); } catch (e) {} try { if (window.OrgView && window.OrgView.update) { window.OrgView.update(statusLines); } } catch (e) {} }
+        if (!changed) { recheckStale(); }
         return changed ? 'news' : 'quiet';
       })
-      .catch(function () { return 'fail'; })
+      .catch(function () { recheckStale(); return 'fail'; })
       .then(function (o) { if (done) { done(o); } });
   }
   statusPoller.start();
@@ -1613,6 +1614,7 @@
     var byStaff = {};
     statusLines.forEach(function (e) {
       if (!e || !e.ms || e.ms > sNow + 300000) { return; }
+      if (e.ok === false) { return; } /* not a recognised status line: never drives a worker's state */
       if (e.ms > newest) { newest = e.ms; }
       var cid = AL2[e.id] || e.id;
       for (var j = 0; j < staff.length; j++) {
@@ -1636,10 +1638,19 @@
   function applyMerged() {
     var m = mergedFeed();
     if (m) {
+      lastStaffSig = staffSig(m);
       applyFeed(m);
     }
     try { renderLog(); } catch (e) { /* ok */ }
   }
+  /* RECHECKSTALE-BEGIN. The 1-hour unknown rule must also run when nothing new arrives (unchanged feed, quiet or failed status fetch, offline). Worker times are never refreshed here. */
+  var lastStaffSig = '';
+  function staffSig(m) { try { return (m.staff || []).map(function (s) { return s.id + ':' + s.state; }).join('|'); } catch (e) { return ''; } }
+  function recheckStale() {
+    try { if (!baseFeed) { return; } var m = mergedFeed(); if (m && staffSig(m) !== lastStaffSig) { applyMerged(); } } catch (e) { /* optional */ }
+  }
+  window.setInterval(function () { recheckStale(); }, 30000);
+  /* RECHECKSTALE-END */
 
   // ---- Job pipeline + first-person conversation log (built from live handoff events) ----
   var logPanel = null;
@@ -2453,7 +2464,7 @@
     get(cond)
       .catch(function (e) { if (cond) { feedEtag = ''; return get(false); } throw e; })
       .then(function (result) {
-        if (result.notModified) { lastSuccessAt = Date.now(); networkFailed = false; updateOffline(); outcome = 'quiet'; return; }
+        if (result.notModified) { lastSuccessAt = Date.now(); networkFailed = false; updateOffline(); recheckStale(); outcome = 'quiet'; return; }
         var changedTag = !result.etag || result.etag !== feedEtag;
         feedEtag = result.servedFromCache ? '' : result.etag;
         scrubFeed(result.data); baseFeed = result.data; try { learnAvg(); renderSummary(); renderCard(); } catch (e) { /* optional */ }
@@ -2466,6 +2477,7 @@
       .catch(function () {
         networkFailed = true;
         updateOffline();
+        recheckStale();
         outcome = 'fail';
       })
       .then(function () {
