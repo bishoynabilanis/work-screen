@@ -66,26 +66,8 @@
   function floorDept(n) { var d = null; Object.keys(floorOf).forEach(function (k) { if (floorOf[k] === n) { d = k; } }); return n === 9 ? 'exec' : d; }
 
   /* ---------- characters: one family (Suit_Male / Suit_Female, same rig, same clips) ---------- */
-  var tpl = {}, L = null, charsReady = false, charWaiters = [];
-  function loadScr(src, ok) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ok; document.head.appendChild(s); }
-  function loadParts(k, n, ok) { if (n >= 3) { ok(); return; } loadScr('../o3p_' + k + '_' + n + '.js', function () { loadParts(k, n + 1, ok); }); }
-  var OWN = Q.get('chars') !== 'glb' && !!window.makeChar;
-  function initChars() {
-    if (OWN) { charsReady = true; charWaiters.forEach(function (f) { f(); }); charWaiters = []; return; }
-    loadScr('../o3loaders.js?v=1', function () {
-      L = window.O3Loaders; if (!L) { charsReady = true; return; }
-      var loader = new L.GLTFLoader(); loader.setMeshoptDecoder(L.MeshoptDecoder); var keys = ['Suit_Male', 'Suit_Female'], i = 0;
-      (function nx() {
-        if (i >= keys.length) { charsReady = true; charWaiters.forEach(function (f) { f(); }); charWaiters = []; return; }
-        var k = keys[i++];
-        loadParts(k, 0, function () {
-          var s = (window.O3Models || {})[k]; if (!s) { nx(); return; }
-          var b = atob(s), u = new Uint8Array(b.length); for (var q = 0; q < b.length; q++) { u[q] = b.charCodeAt(q); }
-          loader.parse(u.buffer, '', function (g) { var bb = new THREE.Box3().setFromObject(g.scene); tpl[k] = { scene: g.scene, clips: g.animations, h: bb.max.y - bb.min.y, minY: bb.min.y }; nx(); }, function () { nx(); });
-        });
-      })();
-    });
-  }
+  var charsReady = true, charWaiters = [];
+  function initChars() { charWaiters.forEach(function (f) { f(); }); charWaiters = []; }
   function whenChars(f) { if (charsReady) { f(); } else { charWaiters.push(f); } }
   var looks = {};
   function lookOf(s, idx) { /* unique per person: distinct (skin, hair, suit, shirt, build) tuples within the shared palette */
@@ -98,40 +80,18 @@
   function makeOwn(s, idx) {
     var f = isFem(s), lk = lookOf(s, idx || 0), h = hs(s.id), P = window.CharPalette;
     var suit = s.id === 'reem' ? 0x3a2342 : (s.id === 'owner' ? 0x14161b : P.SU[((idx || 0) * 3 + (h >> 3)) % P.SU.length]);
-    var root = window.makeChar({ g: f ? 'f' : 'm', seed: (idx || 0) + (h % 3), skin: lk.skin, hair: lk.hair, suit: suit, hairStyle: (f ? ['long', 'bob', 'bun', 'pony'] : ['short', 'side', 'crop', 'wave'])[((idx || 0) + (h >> 2)) % 4] });
+    var root = window.makeChar({ g: f ? 'f' : 'm', seed: (idx || 0) + (h % 3), fv: h % 7, skin: lk.skin, hair: lk.hair, suit: suit, hairStyle: (f ? ['long', 'bob', 'bun', 'pony'] : ['short', 'side', 'crop', 'wave'])[((idx || 0) + (h >> 2)) % 4] });
     var sc = (lk.height / 1.76) * 1.0; root.scale.set(sc * (0.94 + ((h >> 7) % 6) * 0.025), sc, sc * (0.94 + ((h >> 7) % 6) * 0.025));
     var grp = new THREE.Group(); grp.add(root); var a = { s: s, grp: grp, inst: root, own: true, acts: {}, mode: '', look: lk, el: null, t: 0, pm: 'stand' };
     a.mixer = { update: function (dt) { a.t += dt; root.pose(a.pm, a.t); }, stopAllAction: function () {} }; root.pose('stand', 0);
     return a;
   }
   function makeActor(s, idx) {
-    if (OWN) { return makeOwn(s, idx); }
-    var key = isFem(s) ? 'Suit_Female' : 'Suit_Male', t = tpl[key]; if (!t) { return null; }
-    var lk = lookOf(s, idx || 0), inst = L.SkeletonUtils.clone(t.scene);
-    inst.updateMatrixWorld(true); var hb = null, tb = null; inst.traverse(function (o) { if (o.isBone) { if (/head$/i.test(o.name) && !hb) { hb = o; } if (/toe/i.test(o.name) && !tb) { tb = o; } } });
-    var hv = new THREE.Vector3(), tv = new THREE.Vector3(); if (hb) { hb.getWorldPosition(hv); } if (tb) { tb.getWorldPosition(tv); } var hh = Math.max(0.2, (hv.y - tv.y) * 1.12);
-    var sc = lk.height / hh; if (hb) { hb.scale.setScalar(0.8); } inst.scale.set(sc * lk.wide, sc, sc * lk.wide);
-    var mats = {};
-    inst.traverse(function (o) { if (o.isMesh) { o.castShadow = !COARSE; o.frustumCulled = false; var src = [].concat(o.material), arr = src.map(function (m) { var c = m.clone(); mats[c.name] = c; return c; }); o.material = Array.isArray(o.material) ? arr : arr[0]; } });
-    function col(n, c, keepMap) { var m = mats[n]; if (m && m.color) { m.color.setHex(c); if (!keepMap) { m.map = null; } m.needsUpdate = true; } }
-    Object.keys(mats).forEach(function (k) { mats[k].vertexColors = false; mats[k].metalness = 0; mats[k].roughness = 0.85; if (mats[k].metalnessMap) { mats[k].metalnessMap = null; } });
-    var suit = s.id === 'reem' ? 0x3a2342 : (s.id === 'owner' ? 0x14161b : lk.suit);
-    col('Black', suit); col('Shirt', lk.shirt); col('Details', lk.acc); col('Belt', 0x15171c); col('Skin', lk.skin); col('Face', 0xffffff, true); col('Hair', lk.hair);
-    inst.rotation.y = Math.PI;     var grp = new THREE.Group(); grp.add(inst);
-    var mixer = new THREE.AnimationMixer(inst), acts = {};
-    t.clips.forEach(function (c) { acts[c.name] = mixer.clipAction(c); });
-    var look = lk;
-    return { s: s, grp: grp, inst: inst, mixer: mixer, acts: acts, mode: '', look: look, el: null };
+    return makeOwn(s, idx);
   }
   function setMode(a, mode) {
     if (a.mode === mode) { return; }
-    if (a.own) { a.mode = mode; a.pm = mode === 'sit' ? 'sit' : (mode === 'walkc' ? 'carry' : (mode === 'walk' ? 'walk' : 'stand')); a.mixer.update(0); return; }
-    a.mixer.stopAllAction(); var A = a.acts;
-    if (mode === 'sit') { var c = A.SitDown; c.reset(); c.setLoop(THREE.LoopOnce, 1); c.clampWhenFinished = true; c.play(); c.time = c.getClip().duration; a.mixer.update(0); }
-    else if (mode === 'walk') { A.Walk.reset().play(); }
-    else if (mode === 'walkc') { (A.Walk_Carry || A.Walk).reset().play(); }
-    else { A.Idle.reset().play(); }
-    a.mode = mode; a.bonesInit = false;
+    if (true) { a.mode = mode; a.pm = mode === 'sit' ? 'sit' : (mode === 'walkc' ? 'carry' : (mode === 'walk' ? 'walk' : 'stand')); a.mixer.update(0); return; }
   }
 
   /* ---------- floor scene ---------- */
@@ -236,7 +196,10 @@
     var lm = M(0xf0762a, 0.5); B(d, 0.1, 0.02, 0.1, lm, -1.0, 0.81, 0.15); var arm = B(d, 0.02, 0.45, 0.02, lm, -1.0, 1.02, 0.15); arm.rotation.z = 0.35; var hd = B(d, 0.22, 0.06, 0.12, lm, -0.88, 1.24, 0.15); hd.rotation.z = 0.35;
     var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.1, 8), M(0xe8e4dc)); pot.position.set(1.0, 0.85, 0.15); d.add(pot); var lf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), M(0x3f8f4a)); lf.position.set(1.0, 0.98, 0.15); d.add(lf);
     var cg = new THREE.Group(); cg.position.set(0, 0, -0.95); d.add(cg);
-    B(cg, 0.55, 0.08, 0.55, M(0x23262c), 0, 0.5, 0); B(cg, 0.46, 0.42, 0.07, M(0x23262c), 0, 0.77, s.yaw === 0 ? 0.28 : -0.28); B(cg, 0.06, 0.45, 0.06, M(0x555a66), 0, 0.25, 0); B(cg, 0.5, 0.05, 0.5, M(0x3a3e48), 0, 0.03, 0);
+    var cs = M(0x6a7a94, 0.8), cb = M(0x4b5870, 0.8), cm = M(0xaab2bf, 0.4), bk = s.yaw === 0 ? 0.27 : -0.27;
+    B(cg, 0.5, 0.07, 0.5, cs, 0, 0.43, 0); B(cg, 0.44, 0.36, 0.06, cb, 0, 0.7, bk); B(cg, 0.05, 0.1, 0.05, cm, 0, 0.5, bk * 0.9);
+    [-1, 1].forEach(function (q) { B(cg, 0.04, 0.03, 0.3, cb, q * 0.27, 0.6, 0.0); B(cg, 0.03, 0.17, 0.03, cm, q * 0.27, 0.51, 0.0); });
+    B(cg, 0.05, 0.3, 0.05, cm, 0, 0.25, 0); for (var sp = 0; sp < 5; sp++) { var spk = B(cg, 0.05, 0.03, 0.3, cm, 0, 0.07, 0); spk.position.x = Math.sin(sp * 1.2566) * 0.15; spk.position.z = Math.cos(sp * 1.2566) * 0.15; spk.rotation.y = sp * 1.2566; B(cg, 0.05, 0.04, 0.05, M(0x222), Math.sin(sp * 1.2566) * 0.29, 0.03, Math.cos(sp * 1.2566) * 0.29); }
   }
   function plant(g, x, z, s) { var p = new THREE.Group(); p.position.set(x, 0, z); g.add(p); var po = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.22 * s, 0.5 * s, 12), M(0xe8e4dc)); po.position.y = 0.25 * s; po.castShadow = !COARSE; p.add(po); for (var i = 0; i < 6; i++) { var l = new THREE.Mesh(new THREE.SphereGeometry(0.28 * s, 10, 8), M(0x3f8f4a + i * 0x020200)); l.position.set(Math.cos(i * 1.1) * 0.2 * s, (0.7 + i * 0.12) * s, Math.sin(i * 1.1) * 0.2 * s); p.add(l); } }
   function buildLounge(g, F) {
@@ -307,7 +270,7 @@
     if (F.v === 'exec') { if (false) { tx = 10.5; tz = 4.8; px = 10.5; pz = D - 3.8; py = 2.3; } else { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; } }
     if (F.v !== 'exec' && innerWidth / innerHeight < 1.1) { px = tx; pz = D + 0.2; py = 1.9; }
     var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (false ? 72 : 58) : (innerWidth / innerHeight < 1.1 ? 58 : 48), base: true };
+    return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (false ? 72 : 58) : (innerWidth / innerHeight < 1.1 ? 44 : 48), base: true };
   }
   var avoidSel = ['#fl button', '#bar button', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet.open', '.nx-sheet.open'];
   var frameN = 0, ray = new THREE.Raycaster(), vtmp = new THREE.Vector3();
