@@ -6,7 +6,7 @@
   var STALE_MS = 24 * 3600 * 1000;
   function stateWord(s, nowMs) {
     var t = Date.parse(s && s.time);
-    if (!s || !STATE[s.state] || !(t > 0) || nowMs - t > STALE_MS && s.state === 'running') { return { key: 'unknown', text: 'مفيش تحديث' }; }
+    if (!s || !STATE[s.state] || !(t > 0) || nowMs - t > STALE_MS) { return { key: 'unknown', text: 'مفيش تحديث' }; }
     return { key: s.state, text: STATE[s.state] };
   }
   function nameOf(feed, id) {
@@ -20,7 +20,7 @@
     if (toId === 'owner') { return 'جاهز لبيشوي، مستني قرارك'; }
     if (toId === 'reem') { return role === 'maker' ? 'خلّصت وسلّمت لريم' : 'راجعت وسلّمت لريم'; }
     if (role === 'maker') { return 'خلّصت وسلّمت للمراجعة'; }
-    return 'راجعت واعتمدت وسلّمت للي بعدي';
+    return 'راجعت وسلّمت للي بعدي';
   }
   /* Team chat: one line per finished step that has a next person. Newest first. */
   function chatLines(feed) {
@@ -40,6 +40,19 @@
   function waitingForOwner(feed) {
     return (feed.tasks || []).filter(function (t) { var c = t.chain || [], l = c[c.length - 1]; return l && l.who === 'owner' && l.state === 'active'; });
   }
+  /* Waiting panel rows: who the task came from is the last finished step's person. */
+  function waitingItems(feed) {
+    return waitingForOwner(feed).map(function (t) {
+      var c = t.chain || [], prev = null, i; for (i = c.length - 2; i >= 0; i--) { if (c[i].state === 'done') { prev = c[i]; break; } }
+      return { id: t.id, title: t.title || 'شغلة', from: prev ? nameOf(feed, prev.who) : '', reviewer: hasReviewer(t) };
+    });
+  }
+  /* The meeting button says "running" only when the scene hook ran and did not fail. Otherwise it says the request was sent. */
+  function meetingWord(result, count) {
+    if (result === true) { return 'الاجتماع شغّال'; }
+    if (result === false) { return 'اتبعت للمشهد'; }
+    return 'ابدأ الاجتماع (' + count + ')';
+  }
   function hasReviewer(t) { return (t.chain || []).some(function (e) { return /^review/.test(e.role); }); }
   /* Work log: every task with how far it got, in plain words. */
   function workLog(feed) {
@@ -49,7 +62,8 @@
       else if (l.who === 'owner' && l.state === 'active') { status = 'مستني قرار بيشوي'; }
       else if (l.state === 'active') { status = 'عند ' + who; }
       else { status = 'خلّص عند ' + who; }
-      return { id: t.id, title: t.title || 'شغلة', status: status, steps: c.length, done: c.filter(function (e) { return e.state === 'done'; }).length, reviewer: hasReviewer(t) ? '' : 'لسه مفيش مراجع', last: l ? (l.at || '') : '' };
+      var dn = c.filter(function (e) { return e.state === 'done'; }).length;
+      return { id: t.id, title: t.title || 'شغلة', status: status, steps: c.length, done: dn, doneText: dn ? 'خلّص ' + dn + (dn === 1 ? ' خطوة' : dn === 2 ? ' خطوتين' : dn <= 10 ? ' خطوات' : ' خطوة') : 'لسه ما خلّصش أي خطوة', reviewer: hasReviewer(t) ? '' : 'لسه مفيش مراجع', last: l ? (l.at || '') : '' };
     });
   }
   /* Org chart: owner, Reem, then each department (in floor order) with its people. Leads first. */
@@ -64,6 +78,6 @@
       })
     };
   }
-  var api = { stateWord: stateWord, phrase: phrase, chatLines: chatLines, waitingForOwner: waitingForOwner, workLog: workLog, orgTree: orgTree, hasReviewer: hasReviewer, nameOf: nameOf };
+  var api = { stateWord: stateWord, phrase: phrase, chatLines: chatLines, waitingForOwner: waitingForOwner, waitingItems: waitingItems, meetingWord: meetingWord, workLog: workLog, orgTree: orgTree, hasReviewer: hasReviewer, nameOf: nameOf };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; } else { root.NextUICore = api; }
 })(typeof self !== 'undefined' ? self : this);
