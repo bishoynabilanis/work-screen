@@ -1,0 +1,18 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>work-screen next: floor prototype</title>
+<style>html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:system-ui,"Noto Sans Arabic",sans-serif}
+#c{position:fixed;inset:0}#lab{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;transform:translate(-50%,-100%);background:rgba(20,20,24,.82);color:#fff;font-size:12px;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.pill b{font-weight:600}.pill i{font-style:normal;opacity:.7;margin-inline-start:4px}
+.pill.run:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#3bd38c;margin-inline-end:5px}
+.pill.wait:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#e8a33a;margin-inline-end:5px}
+.pill.done:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#4a90d9;margin-inline-end:5px}
+#bar{position:fixed;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:70vw;direction:ltr}
+#bar button{border:0;border-radius:8px;padding:6px 12px;background:#fff;box-shadow:0 1px 4px #0003;font-size:13px}#bar button.o{background:#f0b44a}
+#wait{position:fixed;top:10px;right:10px;background:#f0b44a;border-radius:10px;padding:6px 12px;font-size:13px}
+#fl{position:fixed;left:10px;top:60px;display:flex;flex-direction:column;gap:4px;direction:rtl}
+#fl button{border:0;border-radius:8px;padding:6px 10px;background:#fffd;font-size:12px;text-align:right}#fl button.on{background:#f0b44a}
+</style></head><body><div id="c"></div><div id="lab"></div>
+<div id="bar"><button class="o" id="bTop">Top view</button><button id="bWork">Work floor</button><button>Meeting room</button><button>Lounge</button><button class="o">Team chat</button><button class="o">Start a meeting</button><button class="o">Org chart</button></div>
+<div id="wait">2 تنتظرك</div><div id="fl"></div>
+<script src="../7-three.min.js"></script><script src="floor.js"></script></body></html>
