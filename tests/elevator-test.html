@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><body style="font:14px monospace"><pre id="o">running</pre>
+<script>
+/* Elevator checks on the real next/office-next.js (headless).
+   (1) trips of 3+ floors use eleave/ride/earrive, trips of 1-2 floors use the stair, same floor is direct;
+   (2) on every floor 2..9 the elevator-leave route ends inside the shaft at floor level and no earlier point is inside the shaft; the arrive route starts inside it;
+   (3) the car goes from floor 1 to 6 without going back or past 6, in about 9 s (0.55 floor per second);
+   (4) the doors are open only at the car's floor;
+   (5) a whole walk from floor 2 to floor 7 takes the car, reserves it while riding, and frees it at the end.
+   ?brk=1 is the deliberate failure: every check above is bent so that it must FAIL. */
+var brk = /brk=1/.test(location.search), res = [], bad = 0, ran = 0, i = 0, ids = {}, floors = [2, 3, 4, 5, 6, 7, 8, 9];
+function no(m) { bad++; res.push(m); }
+function inShaft(p, S, e) { e = e || 0.001; return p.x > S.x0 + e && p.x < S.x1 - e && p.z > S.z0 + e && p.z < S.z1 - e; }
+function next() {
+  if (i >= floors.length) { done(); return; }
+  var n = floors[i], f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:844px;border:0'; f.src = '../next/combined.html?f=' + n; document.body.appendChild(f);
+  setTimeout(function () {
+    try {
+      var O = f.contentWindow.Office3D, S = JSON.parse(O._elev()).shaft, I = JSON.parse(O._stairInfo()), id = I.slots[0]; ran++;
+      if (!id) { no('floor ' + n + ': no desk'); }
+      else {
+        var a = JSON.parse(O._seg({ kind: 'eleave', from: id })), b = JSON.parse(O._seg({ kind: 'earrive', to: id }));
+        if (!a || !b) { no('floor ' + n + ': no elevator route'); }
+        else {
+          if (brk) { a[a.length - 1].x += 2; }
+          var last = a[a.length - 1];
+          if (!inShaft(last, S) || Math.abs(last.y) > 0.001) { no('floor ' + n + ': leave route does not end inside the shaft at floor level ' + JSON.stringify(last)); }
+          a.slice(0, a.length - 1).forEach(function (p, j) { if (inShaft(p, S)) { no('floor ' + n + ': leave point ' + j + ' is inside the shaft before the end'); } });
+          if (!inShaft(b[0], S) && !brk) { no('floor ' + n + ': arrive route does not start inside the shaft'); }
+          if (b.slice(1).some(function (p) { return inShaft(p, S); }) && !brk) { no('floor ' + n + ': arrive point inside the shaft after the start'); }
+        }
+      }
+      if (n === 4) { trips(O); car(O); doors(O); }
+      if (n === 2) { walk(O); }
+    } catch (e) { no('floor ' + n + ' error ' + e.message); }
+    ids[n] = 1; f.remove(); i++; next();
+  }, 3200);
+}
+function trips(O) {
+  var by = {}; for (var k = 1; k <= 9; k++) { var l = JSON.parse(O._ids(k)); if (l.length) { by[k] = l[0]; } }
+  var lim = brk ? 2 : 3, cases = 0;
+  [[1, 2], [1, 3], [2, 5], [3, 7], [6, 8], [8, 3], [7, 7], [1, 6], [4, 6]].forEach(function (c) {
+    if (!by[c[0]] || !by[c[1]]) { return; } cases++;
+    var d = Math.abs(c[0] - c[1]), kinds = JSON.parse(O._trip(by[c[0]], by[c[1]], true)), el = kinds.indexOf('ride') >= 0;
+    if (d >= lim && !el) { no('trip ' + c + ': ' + d + ' floors should use the elevator ' + kinds); }
+    if (d < lim && d > 0 && el) { no('trip ' + c + ': ' + d + ' floors should use the stair ' + kinds); }
+    if (d === 0 && kinds.join() !== 'direct') { no('trip ' + c + ': same floor should be direct ' + kinds); }
+    if (d >= 3 && kinds.join() !== 'eleave,ride,earrive') { no('trip ' + c + ': wrong elevator legs ' + kinds); }
+    if (d > 0 && d < 3 && kinds[0] !== 'leave') { no('trip ' + c + ': stair trip should start with leave ' + kinds); }
+  });
+  if (cases < 6) { no('only ' + cases + ' trip cases could run'); }
+  ran += cases;
+}
+function car(O) {
+  O._setEl(1, 6); var prev = 1, t = 0, max = 1, back = 0, goal = brk ? 3 : 8.0, top = brk ? 5 : 10.5;
+  for (var s = 0; s < 400 && JSON.parse(O._elev()).f < 6; s++) { var v = O._tickEl(0.05); t += 0.05; if (v < prev - 1e-9) { back++; } if (v > max) { max = v; } prev = v; }
+  var f = JSON.parse(O._elev()).f; ran++;
+  if (back) { no('car went back ' + back + ' times'); }
+  if (max > 6.0000001) { no('car passed floor 6: ' + max); }
+  if (Math.abs(f - 6) > 1e-6) { no('car did not stop at floor 6: ' + f); }
+  if (t < goal || t > top) { no('car trip took ' + t.toFixed(2) + ' s, expected ' + goal + ' to ' + top); }
+}
+function doors(O) {
+  O._setEl(3, 3); ran++;
+  if (brk ? O._doors(3) > 0.001 : O._doors(3) < 0.999) { no('doors closed at the car floor: ' + O._doors(3)); }
+  [1, 2, 4, 5, 9].forEach(function (k) { var o = O._doors(k); if (brk ? o > 0.5 : o > 0.001) { no('doors open at floor ' + k + ' while the car is at 3: ' + o); } });
+}
+function walk(O) {
+  var a = JSON.parse(O._ids(2))[0], b = JSON.parse(O._ids(7))[0]; ran++;
+  if (!a || !b) { no('walk: missing staff'); return; }
+  O._setEl(5, 5); var w = O.walk({ from: a, to: b, say: 'x', tag: 't' });
+  if (!w) { no('walk: not started'); return; }
+  var sawRes = false, sawRide = false, maxF = 0, minF = 99, t = 0;
+  for (var s = 0; s < 1600 && O.walks().length; s++) { O.step(0.5); t += 0.5; var E = JSON.parse(O._elev()); if (E.res) { sawRes = true; } if (E.ride) { sawRide = true; } maxF = Math.max(maxF, E.f); minF = Math.min(minF, E.f); }
+  var E2 = JSON.parse(O._elev());
+  if (O.walks().length) { no('walk: still going after ' + t + ' s'); }
+  if (!sawRes || !sawRide) { no('walk: car not reserved or ridden ' + sawRes + ' ' + sawRide); }
+  if (brk ? maxF > 5 : (maxF < 6.99 || minF > 2.01)) { no('walk: car range ' + minF + '..' + maxF + ', expected 2..7'); }
+  if (brk ? !sawRes : (E2.res || E2.ride)) { no('walk: car still reserved at the end'); }
+}
+function done() {
+  document.getElementById('o').textContent = (bad === 0 && ran >= 20 ? 'ELEVATOR PASS ' : 'ELEVATOR FAIL ') + ran + ' checks, ' + bad + ' wrong\n' + res.slice(0, 14).join('\n');
+}
+next();
+</script>

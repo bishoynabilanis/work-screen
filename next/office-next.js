@@ -9,7 +9,89 @@
   host.appendChild(renderer.domElement);
   var scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe7ee);
   var cam = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
-  var WH = 4.2, PXc = 2.9, PZ = 4.2;
+  var WH = 4.2, PXc = 4.0, PZ = 4.8;
+  /* ---------- building: all floors stacked, shell, garden, street, big TV, camera views ---------- */
+  var pend = [], ext = [], curGlass = null, shellLevels = [], shellUp = null, tvS = null, followOn = true, wasFollow = false;
+  function statusOf(s) { var v = eff(s); return v === 'running' || v === 'working' ? ['شغّال دلوقتي', '#f4a340'] : (v === 'done' ? ['خلّص', '#4cc38a'] : (v === 'waiting' ? ['مستني', '#8aa4d6'] : ['مفيش مستجدّ', '#7b8aa3'])); }
+  function drawTV() {
+    if (!tvS) { return; } var t = tvS, x = t.x, w = t.c.width, h = t.c.height, n = t.n;
+    var list = n === 9 ? [staffBy.reem, staffBy.owner].filter(Boolean) : floorStaff(n);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0b1426'; x.fillRect(0, 0, w, h); x.fillStyle = '#22d3ee'; x.fillRect(0, 0, w, 10);
+    x.direction = 'rtl'; x.textBaseline = 'middle'; x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = '700 64px system-ui,"Noto Kufi Arabic"';
+    x.fillText('الدور ' + n + ' · ' + (SHORT[floorDept(n)] || ''), w - 40, 66);
+    var run = list.filter(function (s) { var v = eff(s); return v === 'running' || v === 'working'; }).length;
+    x.textAlign = 'left'; x.fillStyle = '#22d3ee'; x.fillText(run ? 'شغّال ' + run + ' من ' + list.length : list.length + ' على الدور', 40, 66);
+    var cols = list.length > 8 ? 2 : 1, per = Math.max(1, Math.ceil(list.length / cols)), top = 132, rh = Math.min(78, (h - top - 16) / per), cw = w / cols, fs = Math.floor(Math.min(56, rh * 0.74));
+    x.fillStyle = '#1c2a45'; x.fillRect(40, top - 8, w - 80, 3);
+    t.rows = [];
+    list.forEach(function (s, i) {
+      t.rows.push({ name: s.name, status: statusOf(s)[0] });
+      var c = Math.floor(i / per), r = i % per, rx = w - c * cw - 40, lx = w - (c + 1) * cw + 40, y = top + r * rh + rh / 2, st = statusOf(s);
+      x.fillStyle = st[1]; x.beginPath(); x.arc(rx - fs * 0.3, y, fs * 0.28, 0, 7); x.fill();
+      x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(s.name || '', rx - fs * 0.85, y);
+      if (cols === 1 && s.title) { var nw = x.measureText(s.name || '').width; x.fillStyle = '#9fb0c8'; x.font = '400 ' + Math.floor(fs * 0.72) + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(s.title, rx - fs * 0.85 - nw - 28, y); }
+      x.textAlign = 'left'; x.fillStyle = st[1]; x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(st[0], lx, y);
+    });
+    t.tex.needsUpdate = true;
+  }
+  function buildTV(g, F) {
+    var n = F.n, tw = 7.5, th = 3.4, c = document.createElement('canvas'); c.width = 1500; c.height = 680;
+    var tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    var tz = F.D * 0.5, grp = new THREE.Group(); grp.position.set(F.W - 0.1, 2.15, tz); g.add(grp);
+    B(grp, 0.12, th + 0.3, tw + 0.3, M(0x15181e, 0.5), 0.02, 0, 0);
+    var scr = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(-0.05, 0, 0); scr.rotation.y = -Math.PI / 2; grp.add(scr);
+    ext.push(B(g, 0.3, WH, F.D + 1.2, M(0xeceae4, 0.8), F.W + 0.2, WH / 2, F.D / 2));
+    tvS = { c: c, x: c.getContext('2d'), tex: tex, n: n, tz: tz, W: F.W, tw: tw };
+    drawTV(); if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { if (tvS && tvS.c === c) { drawTV(); } }); }
+  }
+  var UW = 36;
+  function uniD(F) { var d = F.D; for (var k = 1; k <= 8; k++) { d = Math.max(d, layoutFor(k, floorStaff(k).length).D); } return Math.max(d, 14); }
+  function slabOf(par, F, UD, z0u, y, slabM, k) {
+    var sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(UW, 0); sh.lineTo(UW, UD); sh.lineTo(0, UD); sh.lineTo(0, 0);
+    holesOf(k).forEach(function (H) { var hole = new THREE.Path(); hole.moveTo(H.x0, H.z0 - z0u); hole.lineTo(H.x0, H.z1 - z0u); hole.lineTo(H.x1, H.z1 - z0u); hole.lineTo(H.x1, H.z0 - z0u); hole.lineTo(H.x0, H.z0 - z0u); sh.holes.push(hole); });
+    var slab = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false }), slabM); slab.rotation.x = Math.PI / 2; slab.position.set(0, y, z0u); par.add(slab); var ce = new THREE.Mesh(new THREE.ShapeGeometry(sh), ceilM); ce.rotation.x = Math.PI / 2; ce.position.set(0, y - 0.306, z0u); par.add(ce); return slab;
+  }
+  function glassBox(par, UD, z0u, y0, ht, glassM, colM) {
+    var sub = new THREE.Group(); sub.position.set(0, y0, z0u); par.add(sub);
+    B(sub, UW, ht, 0.1, glassM, UW / 2, ht / 2, UD); B(sub, UW, ht, 0.1, glassM, UW / 2, ht / 2, 0); B(sub, 0.1, ht, UD, glassM, 0, ht / 2, UD / 2); B(sub, 0.1, ht, UD, glassM, UW, ht / 2, UD / 2);
+    [[0, 0], [UW, 0], [0, UD], [UW, UD]].forEach(function (p) { B(sub, 0.3, ht, 0.3, colM, p[0], ht / 2, p[1]); }); return sub;
+  }
+  function buildShell(g, n, F) {
+    var up = new THREE.Group(), dn = new THREE.Group(); g.add(up, dn); shellUp = up; shellLevels = [];
+    var slabM = M(0xd7dbe2, 0.9), glassM = new THREE.MeshStandardMaterial({ color: 0x9cc7ee, transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false, side: THREE.DoubleSide }), colM = M(0xb9c0cb, 0.7), deskM = M(0x8a95a8, 0.8);
+    var UD = uniD(F), z0u = F.D / 2 - UD / 2;
+    var floorM = floorMat(1 / 3);
+    slabOf(g, F, UD, z0u, -0.02, floorM, n);
+    curGlass = glassBox(g, UD, z0u, 0, WH - 0.3, glassM, colM); curGlass.visible = false;
+    for (var k = 1; k <= 9; k++) {
+      if (k === n) { continue; }
+      var cnt = k === 9 ? 2 : floorStaff(k).length, Fk = layoutFor(k, cnt), Dk = Fk.D, y0 = (k - n) * WH, par = k > n ? up : dn, dz = (UD - Dk) / 2;
+      slabOf(par, F, UD, z0u, y0, floorM, k);
+      var sub = glassBox(par, UD, z0u, y0, WH - 0.3, glassM, colM); shellLevels.push({ k: k, y: y0 });
+      var acc = ACC[floorDept(k)] || 0x3a7bd5, ac = M(acc, 0.6);
+      for (var i = 0; i < cnt && i < 12; i++) { var cx = Fk.zx0 + 1.2 + (i % Fk.cols) * PXc + 0.7, cz = dz + Fk.zz0 + 0.8 + Math.floor(i / Fk.cols) * PZ; if (k === 9) { cx = 10.5 + i * 19.5; cz = UD / 2 - 2; } B(sub, 1.6, 0.08, 0.8, deskM, cx, 0.74, cz); B(sub, 0.55, 0.36, 0.05, ac, cx, 1.05, cz - 0.3); B(sub, 0.5, 0.06, 0.5, colM, cx, 0.5, cz + 0.75); }
+      var num = cv(256, 128, function (x) { x.fillStyle = '#0b1426'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#f4511e'; x.fillRect(0, 0, 10, 128); x.fillStyle = '#fff'; x.font = '700 84px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(k), 128, 68); });
+      var np = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8), new THREE.MeshBasicMaterial({ map: num })); np.position.set(UW - 1.4, 1.2, UD + 0.08); sub.add(np);
+      if (k < 9) { var ss = new THREE.Group(); ss.position.set(0, y0, 0); par.add(ss); stairBuild(ss, k); elevBuild(ss, k); }
+    }
+    if (n < 9) { B(up, UW, 0.3, UD, slabM, UW / 2, (10 - n) * WH + 0.15 - 0.3 + 0.3, z0u + UD / 2); }
+  }
+  function buildSurround(g, n, F) {
+    var gy = -(n - 1) * WH - 0.04, fz = F.D / 2 + 11 / 2 + 0.5, bz = F.D / 2 - 18 / 2, grp = new THREE.Group(); g.add(grp);
+    var cx0 = -16, cw = 76, cm = (cx0 + cx0 + cw) / 2;
+    var street = M(0x3a3f47, 0.95), walk = M(0xcfd2d6, 0.95), grass2 = M(0x5f9e4f, 1), leaf1 = M(0x3f8a3f, 0.9), leaf2 = M(0x58a34a, 0.9), trunk = M(0x6b4a30, 0.9);
+    B(grp, cw, 0.08, 3.2, walk, cm, gy + 0.05, fz + 2.2); B(grp, cw, 0.06, 9, street, cm, gy + 0.04, fz + 8.3); B(grp, cw, 0.08, 3.2, walk, cm, gy + 0.05, fz + 14.4);
+    for (var d = cx0 + 2; d < cx0 + cw; d += 6) { B(grp, 2.6, 0.02, 0.22, M(0xf2efe8, 0.9), d, gy + 0.09, fz + 8.3); }
+    B(grp, cw, 0.06, 1.2, grass2, cm, gy + 0.03, fz - 0.4);
+    for (var lx = cx0 + 4; lx < cx0 + cw; lx += 14) { var lg = new THREE.Group(); lg.position.set(lx, gy, fz + 3.2); grp.add(lg); var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 4.4, 8), M(0x23262c, 0.5)); pole.position.y = 2.2; lg.add(pole); B(lg, 0.9, 0.12, 0.3, M(0x23262c, 0.5), 0.35, 4.4, 0); B(lg, 0.5, 0.08, 0.22, new THREE.MeshBasicMaterial({ color: 0xfff1c4 }), 0.5, 4.32, 0); }
+    function tree(x, z, s, v) { var t = new THREE.Group(); t.position.set(x, gy, z); grp.add(t); var tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.24 * s, 2.2 * s, 7), trunk); tr.position.y = 1.1 * s; t.add(tr); if (v) { var cr = new THREE.Mesh(new THREE.ConeGeometry(1.3 * s, 3.4 * s, 9), leaf1); cr.position.y = 3.4 * s; t.add(cr); } else { var c1 = new THREE.Mesh(new THREE.SphereGeometry(1.5 * s, 10, 8), leaf2); c1.position.y = 3.1 * s; t.add(c1); var c2 = new THREE.Mesh(new THREE.SphereGeometry(1.0 * s, 9, 7), leaf1); c2.position.set(0.8 * s, 3.9 * s, 0.3 * s); t.add(c2); } }
+    function bush(x, z, s) { var b = new THREE.Mesh(new THREE.SphereGeometry(0.7 * s, 9, 7), leaf2); b.position.set(x, gy + 0.45 * s, z); b.scale.y = 0.75; grp.add(b); }
+    for (var i = 0; i < 9; i++) { tree(cx0 + 4 + i * 8.2, fz - 0.4 + (i % 2) * 0.2, 0.9 + (i % 3) * 0.12, i % 3 === 0); }
+    for (var j = 0; j < 7; j++) { tree(-9 - (j % 2) * 3, F.D / 2 - 6 + j * 3.2, 1.0 + (j % 3) * 0.15, j % 2); tree(42 + (j % 2) * 3, F.D / 2 - 6 + j * 3.2, 1.0 + (j % 3) * 0.15, (j + 1) % 2); }
+    for (var q = 0; q < 8; q++) { tree(-6 + q * 7.5, bz - 5 - (q % 2) * 4, 1.1 + (q % 3) * 0.12, q % 2); }
+    for (var b2 = 0; b2 < 14; b2++) { bush(-1.5 + b2 * 2.9, fz - 1.6, 1 + (b2 % 3) * 0.2); }
+    [[8, 0xf4511e], [26, 0x1c2b44], [41, 0xeeeeee]].forEach(function (c, ci) { var car = new THREE.Group(); car.position.set(c[0] + ci, gy, fz + (ci % 2 ? 6.3 : 9.9)); grp.add(car); B(car, 4.2, 0.8, 1.8, M(c[1], 0.5), 0, 0.7, 0); B(car, 2.2, 0.7, 1.6, M(0x8fb7d9, 0.3), -0.2, 1.4, 0); [[-1.4, -0.85], [1.4, -0.85], [-1.4, 0.85], [1.4, 0.85]].forEach(function (p) { var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 10), M(0x15171c, 0.9)); wh.rotation.x = Math.PI / 2; wh.position.set(p[0], 0.38, p[1]); car.add(wh); }); });
+  }
   /* one coordinated art direction (blue + orange identity); variety only inside it */
   var PAL = {
     suit: [0x1e2b44, 0x4a5a78, 0x2f343d, 0x6b7587, 0x3f5f8a, 0x56514c, 0x8d96a6, 0x28364f],
@@ -25,8 +107,22 @@
   function hs(s) { var h = 7; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) % 100003; } return h; }
   function M(c, r, m) { return new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.8 : r, metalness: m || 0 }); }
   function cv(w, h, fn) { var c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
-  var woodTex = cv(512, 512, function (x) { x.fillStyle = '#c9ad8a'; x.fillRect(0, 0, 512, 512); for (var j = 0; j < 16; j++) { for (var i = 0; i < 16; i++) { var s = (i + j) % 2, hue = 28 + ((i * 7 + j * 13) % 9), l = 44 + ((i * 5 + j * 11) % 12); x.save(); x.translate(i * 32 + 16, j * 32 + 16); x.rotate(s ? Math.PI / 4 : -Math.PI / 4); x.fillStyle = 'hsl(' + hue + ',22%,' + (l + 14) + '%)'; x.fillRect(-22, -5, 44, 10); x.strokeStyle = 'rgba(60,30,10,.35)'; x.strokeRect(-22, -5, 44, 10); x.restore(); } } });
+  /* premium procedural finishes: fine herringbone oak, walnut grain, plaster. All drawn here, no files. */
+  function rnd(s) { var v = Math.sin(s * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+  var woodTex = cv(1024, 1024, function (x) { x.fillStyle = '#b89874'; x.fillRect(0, 0, 1024, 1024);
+    for (var j = 0; j < 64; j++) { for (var i = 0; i < 16; i++) { var s = (i + j) % 2, r = rnd(i * 31 + j * 17), l = 64 + r * 12, hue = 30 + rnd(i + j * 7) * 6; x.save(); x.translate(i * 64 + 32, j * 16 + 8); x.rotate(s ? Math.PI / 4 : -Math.PI / 4); x.fillStyle = 'hsl(' + hue + ',34%,' + l + '%)'; x.fillRect(-30, -7, 60, 14);
+      for (var g = 0; g < 6; g++) { x.strokeStyle = 'rgba(' + (90 + g * 6) + ',55,25,' + (0.10 + rnd(g + i * 3 + j) * 0.12) + ')'; x.beginPath(); x.moveTo(-30, -6 + g * 2.4 + rnd(g + j) * 1.4); x.lineTo(30, -6 + g * 2.4 + rnd(g + i) * 1.4); x.stroke(); }
+      x.strokeStyle = 'rgba(70,42,18,.32)'; x.lineWidth = 1; x.strokeRect(-30, -7, 60, 14); x.restore(); } } });
   woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping;
+  var walnutTex = cv(256, 256, function (x) { x.fillStyle = '#946845'; x.fillRect(0, 0, 256, 256); for (var i = 0; i < 90; i++) { var xx = rnd(i) * 256, w = 1 + rnd(i + 5) * 5; x.fillStyle = 'rgba(' + Math.floor(60 + rnd(i + 9) * 40) + ',' + Math.floor(34 + rnd(i + 3) * 20) + ',14,' + (0.08 + rnd(i + 2) * 0.16) + ')'; x.fillRect(xx, 0, w, 256); } for (var k = 0; k < 14; k++) { x.strokeStyle = 'rgba(20,10,4,.18)'; x.beginPath(); x.ellipse(rnd(k) * 256, rnd(k + 20) * 256, 10 + rnd(k + 8) * 24, 2 + rnd(k + 1) * 3, 0, 0, 6.3); x.stroke(); } });
+  walnutTex.wrapS = walnutTex.wrapT = THREE.RepeatWrapping;
+  var plasterTex = cv(256, 256, function (x) { x.fillStyle = '#efece6'; x.fillRect(0, 0, 256, 256); for (var i = 0; i < 1400; i++) { var v = 225 + Math.floor(rnd(i) * 22); x.fillStyle = 'rgba(' + v + ',' + (v - 2) + ',' + (v - 7) + ',.35)'; x.fillRect(rnd(i + 1) * 256, rnd(i + 2) * 256, 2 + rnd(i + 3) * 5, 2 + rnd(i + 4) * 5); } });
+  plasterTex.wrapS = plasterTex.wrapT = THREE.RepeatWrapping; plasterTex.repeat.set(3, 3);
+  var deskTopM = new THREE.MeshPhysicalMaterial({ map: walnutTex, color: 0xffffff, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.35 });
+  var metalM = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.32, metalness: 0.85 });
+  var walnutPanelM = new THREE.MeshStandardMaterial({ map: walnutTex, color: 0xb8a595, roughness: 0.6 });
+  var ceilM = new THREE.MeshStandardMaterial({ map: plasterTex, color: 0xf7f4ee, roughness: 0.95 });
+  function floorMat(rep) { var wt = woodTex.clone(); wt.needsUpdate = true; wt.repeat.set(rep, rep); return new THREE.MeshPhysicalMaterial({ map: wt, color: 0xe6dccb, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.4 }); }
   var darkTex = cv(256, 256, function (x) { x.fillStyle = '#6b4a30'; x.fillRect(0, 0, 256, 256); for (var i = 0; i < 64; i++) { x.fillStyle = 'hsl(26,38%,' + (24 + (i * 7) % 10) + '%)'; x.fillRect((i % 8) * 32, Math.floor(i / 8) * 32, 31, 31); } });
   darkTex.wrapS = darkTex.wrapT = THREE.RepeatWrapping;
   var skyTex = cv(512, 256, function (x) { var g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#9fc8ee'); g.addColorStop(1, '#e6f1fa'); x.fillStyle = g; x.fillRect(0, 0, 512, 256); for (var i = 0; i < 26; i++) { var w = 22 + (i * 17) % 30, h = 50 + (i * 53) % 130, bx = i * 21 - 10; x.fillStyle = 'hsl(212,' + (10 + i % 5 * 4) + '%,' + (58 + i % 4 * 6) + '%)'; x.fillRect(bx, 256 - h, w, h); x.fillStyle = 'rgba(255,255,255,.35)'; for (var k = 0; k < h / 14; k++) { x.fillRect(bx + 4, 256 - h + 5 + k * 14, w - 8, 3); } } });
@@ -102,9 +198,8 @@
   function B(par, w, h, d, mat, x, y, z) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = !COARSE; m.receiveShadow = true; par.add(m); return m; }
   function disposeG(g) { g.traverse(function (o) { if (o.geometry) { o.geometry.dispose(); } }); }
   function layoutFor(n, count) {
-    var v = n === 9 ? 'exec' : (n % 3 === 1 ? 'pods' : 'rows'), cols = Math.min(Math.max(count, 1), n === 8 ? 5 : 3);
-    if (n === 7) { cols = 4; }
-    var rows = Math.ceil(Math.max(count, 1) / cols); if (v === 'pods' && rows % 2) { rows++; }
+    var v = n === 9 ? 'exec' : 'rows', cols = Math.min(Math.max(count, 1), n === 8 ? 5 : 4);
+        var rows = Math.ceil(Math.max(count, 1) / cols); if (v === 'pods' && rows % 2) { rows++; }
     var F = { n: n, v: v, cols: cols, rows: rows, count: count, windowLeft: n % 4 === 2, floorKind: n % 3 === 0 ? 'dark' : 'wood', zx0: 5.4, zz0: 3.0 };
     F.W = F.zx0 + cols * PXc + 2.6;
     F.D = v === 'pods' ? F.zz0 + (rows / 2) * 5.8 + 3.4 : F.zz0 + rows * PZ + 3.4; F.D = Math.max(F.D, 13.5);
@@ -112,24 +207,27 @@
     return F;
   }
   function buildFloor(n) {
+    var prevN = curFloor; pend = []; ext = []; curGlass = null; EL.doors = []; EL.car = null;
     if (G) { scene.remove(G); disposeG(G); }
     Object.keys(actors).forEach(function (k) { removeActorLabel(actors[k]); }); actors = {}; slotsBy = {};
     labels.forEach(rm); labels = [];
     G = new THREE.Group(); scene.add(G);
     var dept = floorDept(n), list = n === 9 ? [] : floorStaff(n), F = layoutFor(n, list.length); FL = F;
     var W = F.W, D = F.D, acc = ACC[dept] || 0x3a7bd5;
-    stairGeom(F);
+    stairGeom(F, n);
     /* floor with a hole where the flight from below comes up */
     var sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(W, 0); sh.lineTo(W, D); sh.lineTo(0, D); sh.lineTo(0, 0);
-    var hole = new THREE.Path(); hole.moveTo(ST.hx0, ST.hz0); hole.lineTo(ST.hx0, ST.hz1); hole.lineTo(ST.hx1, ST.hz1); hole.lineTo(ST.hx1, ST.hz0); hole.lineTo(ST.hx0, ST.hz0); sh.holes.push(hole);
-    var wt = (F.floorKind === 'dark' ? darkTex : woodTex).clone(); wt.needsUpdate = true; wt.repeat.set(1 / 3, 1 / 3);
-    var fl = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ map: wt, color: 0xd8cdbd, roughness: 0.7, side: THREE.DoubleSide })); fl.rotation.x = Math.PI / 2; fl.receiveShadow = true; G.add(fl);
-    var pit = new THREE.Mesh(new THREE.PlaneGeometry(ST.hx1 - ST.hx0, ST.hz1 - ST.hz0), M(0x15171c, 1)); pit.rotation.x = -Math.PI / 2; pit.position.set((ST.hx0 + ST.hx1) / 2, -WH, (ST.hz0 + ST.hz1) / 2); G.add(pit);
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M(0xaab2ba, 1)); ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -0.06, D / 2); G.add(ground);
+    var H0 = n > 1 ? holeOf(n) : null; holesOf(n).forEach(function (H) { var hole = new THREE.Path(); hole.moveTo(H.x0, H.z0); hole.lineTo(H.x0, H.z1); hole.lineTo(H.x1, H.z1); hole.lineTo(H.x1, H.z0); hole.lineTo(H.x0, H.z0); sh.holes.push(hole); });
+    var fm = floorMat(1 / 3); fm.side = THREE.DoubleSide;
+    var fl = new THREE.Mesh(new THREE.ShapeGeometry(sh), fm); fl.rotation.x = Math.PI / 2; fl.receiveShadow = true; G.add(fl);
+    if (H0) { var pit = new THREE.Mesh(new THREE.PlaneGeometry(H0.x1 - H0.x0, H0.z1 - H0.z0), M(0x15171c, 1)); pit.rotation.x = -Math.PI / 2; pit.position.set((H0.x0 + H0.x1) / 2, -WH, (H0.z0 + H0.z1) / 2); G.add(pit); }
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M(0x6aa85a, 1)); ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -(n - 1) * WH - 0.06, D / 2); G.add(ground);
+    var e0 = G.children.length;
     (function () { var pm = M(0xeceae4, 0.8), t = 0.35, h = 0.55, X0 = -0.6, X1 = W + 0.6, Z0 = -0.6, Z1 = D + 0.6;
       B(G, X1 - X0 + t, h, t, pm, (X0 + X1) / 2, h / 2 - 0.05, Z1); B(G, X1 - X0 + t, h, t, pm, (X0 + X1) / 2, h / 2 - 0.05, Z0); B(G, t, h, Z1 - Z0, pm, X0, h / 2 - 0.05, (Z0 + Z1) / 2); B(G, t, h, Z1 - Z0, pm, X1, h / 2 - 0.05, (Z0 + Z1) / 2);
       var ter = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.2, D + 1.2), M(0xcfd3d8, 0.95)); ter.rotation.x = -Math.PI / 2; ter.position.set(W / 2, -0.04, D / 2); G.add(ter); })();
-    var wm = M(0xe9e6df, 0.95), trim = M(0xf4f2ee, 0.6);
+    for (var q0 = e0; q0 < G.children.length; q0++) { ext.push(G.children[q0]); }
+    var wm = new THREE.MeshStandardMaterial({ map: plasterTex, color: 0xece8e0, roughness: 0.92 }), trim = M(0xf4f2ee, 0.6);
     function windowWall(len, mode) {
       var g = new THREE.Group(); G.add(g); var nw = Math.floor((len - 2) / 3.4);
       B(g, len, 0.9, 0.3, wm, len / 2, 0.45, 0); B(g, len, WH - 3.5, 0.3, wm, len / 2, WH - (WH - 3.5) / 2, 0);
@@ -139,44 +237,84 @@
       B(g, len, 0.12, 0.35, M(0x7a5a3a), len / 2, 0.06, 0.2);
       if (mode === 'back') { g.position.set(0, 0, 0); } else { g.rotation.y = -Math.PI / 2; g.position.set(0, 0, D); }
     }
+    var e1 = G.children.length;
     if (F.windowLeft) { windowWall(D, 'left'); B(G, W, WH, 0.3, wm, W / 2, WH / 2, 0); } else { windowWall(W, 'back'); B(G, 0.3, WH, D, wm, 0, WH / 2, D / 2); }
+    for (var q1 = e1; q1 < G.children.length; q1++) { ext.push(G.children[q1]); }
     B(G, 0.3, WH, D, wm, W, WH / 2, D / 2);
     G.add(new THREE.HemisphereLight(0xf2f6ff, 0xc9a77c, 1.25));
     var sun = new THREE.DirectionalLight(0xfff4e2, 1.15); sun.position.set(W * 0.7, 14, -8); sun.target.position.set(W / 2, 0, D / 2); G.add(sun, sun.target);
     if (!COARSE) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); var sc = sun.shadow.camera; sc.left = -W; sc.right = W; sc.top = D; sc.bottom = -D; sc.near = 1; sc.far = 60; sun.shadow.bias = -0.0004; }
-    stairBuild(G);
+    stairBuild(G, n); elevBuild(G, n); buildShell(G, n, F); buildSurround(G, n, F);
     if (F.v === 'exec') { buildExec(G, F); } else { buildDesks(G, F, list, acc, dept); buildLounge(G, F); buildExtras(G, F); }
-    curFloor = n; updatePickerOn();
+    buildTV(G, F);
+    if (prevN && prevN !== n && !SNAP) { camS.ty += (prevN - n) * WH; }
+    curFloor = n; elevCar(G); elUpdate(0); updatePickerOn();
     whenChars(function () { if (curFloor === n) { spawnFloorActors(n); resumeWalks(); } });
     logHead = 'الدور ' + n + ' · ' + (SHORT[dept] || ''); renderLog();
   }
 
   /* inner stairwell, same place on every floor. One straight flight per floor gap: base at z0 (floor f), top at z1 (floor f+1). */
-  function stairGeom(F) {
+  function stairGeom(F, n) {
     var cz = F.D / 2, x0 = 0.4, x1 = 3.4, z0 = cz - 3.2, z1 = cz + 3.2;
-    ST = { x0: x0, x1: x1, z0: z0, z1: z1, cz: cz, rise: WH, fx: 1.7, lane: 2.7, bz: z0 + 0.4, tz: z1 - 0.4, door: { x: x1 + 0.6, z: cz }, corridorX: x1 + 1.4, hx0: 1.1, hx1: 2.3, hz0: z1 - 2.6, hz1: z1 - 0.1 };
+    ST = { x0: x0, x1: x1, z0: z0, z1: z1, cz: cz, rise: WH, fx: 1.7, lane: 2.7, bz: z0 + 0.4, tz: z1 - 0.4, door: { x: x1 + 0.6, z: cz }, corridorX: x1 + 1.4, n: n, wk: 3.05, el: { x0: 0.5, x1: 3.1, z0: z1 + 0.35, z1: z1 + 2.85, cz: z1 + 1.6 } };
   }
-  function stairBuild(g) {
+  /* one continuous zig-zag: the flight from floor k to k+1 runs bz->tz when k is odd and tz->bz when k is even, in its own lane, so each flight ends where the next one starts */
+  function odd(k) { return k % 2 === 1; }
+  function lane(k) { return odd(k) ? 0.95 : 2.2; }
+  function endA(k) { return odd(k) ? ST.bz : ST.tz; }
+  function endB(k) { return odd(k) ? ST.tz : ST.bz; }
+  function outZ(z) { return z > ST.cz ? z + 0.2 : z - 0.2; }
+  var EL = { f: 5, goal: 5, res: null, doors: [], car: null, speed: 0.55 };
+  function elHole() { return { x0: ST.el.x0, x1: ST.el.x1, z0: ST.el.z0, z1: ST.el.z1 }; }
+  function holesOf(k) { return k > 1 ? [holeOf(k), elHole()] : []; }
+  function holeOf(k) { /* opening in the slab of floor k for the flight coming up from k-1 */
+    var f = k - 1, x = lane(f), B = endB(f), za = B > ST.cz ? B - 2.4 : B + 2.4;
+    return { x0: x - 0.55, x1: x + 0.55, z0: Math.min(za, B), z1: Math.max(za, B) };
+  }
+  function stairBuild(g, k) {
     var cm = M(0xf1efe9, 0.9), wood = M(0x8a5a3c, 0.6), rail = M(0x23262c, 0.4, 0.4), glass = new THREE.MeshPhysicalMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.12, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false });
-    var cz = ST.cz, steps = 20, len = ST.tz - ST.bz, run = len / steps;
-    B(g, 0.2, 3.4, ST.z1 - ST.z0, cm, ST.x0, 1.7, cz); B(g, ST.x1 - ST.x0, 3.4, 0.2, cm, (ST.x0 + ST.x1) / 2, 1.7, ST.z0); B(g, ST.x1 - ST.x0, 3.4, 0.2, cm, (ST.x0 + ST.x1) / 2, 1.7, ST.z1);
+    var cz = ST.cz, steps = 20, zA = endA(k), zB = endB(k), sg = zB > zA ? 1 : -1, len = Math.abs(zB - zA), run = len / steps, fx = lane(k);
+    var wallM = new THREE.MeshPhysicalMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.16, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }); B(g, 0.2, WH - 0.4, ST.z1 - ST.z0, wallM, ST.x0, WH / 2 - 0.2, cz); B(g, ST.x1 - ST.x0, WH - 0.4, 0.2, wallM, (ST.x0 + ST.x1) / 2, WH / 2 - 0.2, ST.z0); B(g, ST.x1 - ST.x0, WH - 0.4, 0.2, wallM, (ST.x0 + ST.x1) / 2, WH / 2 - 0.2, ST.z1);
     var gz0 = cz - 0.9, gz1 = cz + 0.9;
     B(g, 0.1, 1.1, gz0 - ST.z0, glass, ST.x1, 0.6, (ST.z0 + gz0) / 2); B(g, 0.1, 1.1, ST.z1 - gz1, glass, ST.x1, 0.6, (gz1 + ST.z1) / 2);
     B(g, 0.14, 1.3, 0.14, rail, ST.x1, 0.65, gz0); B(g, 0.14, 1.3, 0.14, rail, ST.x1, 0.65, gz1); B(g, 0.12, 0.08, gz0 - ST.z0, rail, ST.x1, 1.25, (ST.z0 + gz0) / 2); B(g, 0.12, 0.08, ST.z1 - gz1, rail, ST.x1, 1.25, (gz1 + ST.z1) / 2);
     B(g, 0.12, 0.45, 2.0, M(0xf0762a, 0.5), ST.x1, 3.0, cz);
     B(g, 3.0, 0.1, 6.4, M(0xb9bec6, 0.7), 1.9, 0.0, cz).visible = false;
-    for (var i = 0; i < steps; i++) { var y = (i + 1) * ST.rise / steps, zc = ST.bz + (i + 0.5) * run; B(g, 1.1, 0.08, run * 1.02, wood, ST.fx, y - 0.04, zc); B(g, 1.1, ST.rise / steps, 0.03, M(0x5b3a26), ST.fx, y - ST.rise / steps / 2, zc - run / 2); }
-    var th = Math.atan2(ST.rise, len), sl = Math.sqrt(len * len + ST.rise * ST.rise), sm = M(0x9a8472, 0.8);
-    var sb = B(g, 1.1, 0.16, sl, sm, ST.fx, ST.rise / 2 - 0.15, cz); sb.rotation.x = -th;
-    [-0.58, 0.58].forEach(function (q) { var ss = B(g, 0.06, 0.3, sl, M(0xd9d4ca, 0.8), ST.fx + q, ST.rise / 2 - 0.1, cz); ss.rotation.x = -th; });
-    B(g, 0.05, 0.05, len, rail, ST.fx - 0.6, 1.0, cz); B(g, 0.05, 0.05, len, rail, ST.fx + 0.6, 1.0, cz);
-    B(g, 0.04, 1.0, 0.04, rail, ST.fx - 0.6, 0.5, ST.bz); B(g, 0.04, 1.0, 0.04, rail, ST.fx + 0.6, 0.5, ST.bz);
+    if (k < 9) {
+      for (var i = 0; i < steps; i++) { var y = (i + 1) * ST.rise / steps, zc = zA + sg * (i + 0.5) * run; B(g, 1.0, 0.08, run * 1.02, wood, fx, y - 0.04, zc); B(g, 1.0, ST.rise / steps, 0.03, M(0x5b3a26), fx, y - ST.rise / steps / 2, zc - sg * run / 2); }
+      var th = Math.atan2(ST.rise, len), sl = Math.sqrt(len * len + ST.rise * ST.rise), sm = M(0x9a8472, 0.8);
+      var sb = B(g, 1.0, 0.16, sl, sm, fx, ST.rise / 2 - 0.15, cz); sb.rotation.x = -sg * th;
+      [-0.52, 0.52].forEach(function (q) { var ss = B(g, 0.06, 0.3, sl, M(0xd9d4ca, 0.8), fx + q, ST.rise / 2 - 0.1, cz); ss.rotation.x = -sg * th; });
+      B(g, 0.05, 0.05, len, rail, fx - 0.55, 1.0, cz); B(g, 0.05, 0.05, len, rail, fx + 0.55, 1.0, cz);
+      B(g, 0.04, 1.0, 0.04, rail, fx - 0.55, 0.5, zA); B(g, 0.04, 1.0, 0.04, rail, fx + 0.55, 0.5, zA);
+    }
     /* rails around the floor opening and the landing */
-    B(g, ST.hx1 - ST.hx0 + 0.2, 0.05, 0.05, rail, (ST.hx0 + ST.hx1) / 2, 0.95, ST.hz0 - 0.05); B(g, 0.05, 0.05, ST.hz1 - ST.hz0, rail, ST.hx0 - 0.05, 0.95, (ST.hz0 + ST.hz1) / 2); B(g, 0.05, 0.05, ST.hz1 - ST.hz0, rail, ST.hx1 + 0.05, 0.95, (ST.hz0 + ST.hz1) / 2);
-    B(g, 0.04, 0.95, 0.04, rail, ST.hx0 - 0.05, 0.48, ST.hz0 - 0.05); B(g, 0.04, 0.95, 0.04, rail, ST.hx1 + 0.05, 0.48, ST.hz0 - 0.05);
+    if (k > 1) { var H = holeOf(k), far = endB(k - 1) > ST.cz ? H.z0 : H.z1;
+      B(g, H.x1 - H.x0 + 0.2, 0.05, 0.05, rail, (H.x0 + H.x1) / 2, 0.95, far); B(g, 0.05, 0.05, H.z1 - H.z0, rail, H.x0 - 0.05, 0.95, (H.z0 + H.z1) / 2); B(g, 0.05, 0.05, H.z1 - H.z0, rail, H.x1 + 0.05, 0.95, (H.z0 + H.z1) / 2);
+      B(g, 0.04, 0.95, 0.04, rail, H.x0 - 0.05, 0.48, far); B(g, 0.04, 0.95, 0.04, rail, H.x1 + 0.05, 0.48, far); }
     var sign = cv(256, 64, function (x) { x.fillStyle = '#23262c'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff'; x.font = '600 34px system-ui'; x.textAlign = 'center'; x.fillText('Stairs  الدرج', 128, 44); });
     var sp = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.45), new THREE.MeshBasicMaterial({ map: sign })); sp.position.set(ST.x1 + 0.13, 2.2, cz); sp.rotation.y = Math.PI / 2; g.add(sp);
   }
+  function elevBuild(g, k) {
+    var e = ST.el, wm = new THREE.MeshPhysicalMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.16, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }), dm = new THREE.MeshPhysicalMaterial({ color: 0xdff3ff, transparent: true, opacity: 0.35, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }), fr = M(0xf0762a, 0.5), h = WH - 0.4;
+    B(g, 0.1, h, e.z1 - e.z0, wm, e.x0, h / 2, e.cz); B(g, e.x1 - e.x0, h, 0.1, wm, (e.x0 + e.x1) / 2, h / 2, e.z0); B(g, e.x1 - e.x0, h, 0.1, wm, (e.x0 + e.x1) / 2, h / 2, e.z1);
+    B(g, 0.14, 0.14, e.z1 - e.z0 + 0.1, fr, e.x1, 2.8, e.cz); B(g, 0.14, 2.8, 0.14, fr, e.x1, 1.4, e.z0); B(g, 0.14, 2.8, 0.14, fr, e.x1, 1.4, e.z1);
+    var a = B(g, 0.06, 2.6, 0.65, dm, e.x1, 1.3, e.cz - 0.33), b = B(g, 0.06, 2.6, 0.65, dm, e.x1, 1.3, e.cz + 0.33);
+    EL.doors.push({ k: k, a: a, b: b, cz: e.cz });
+  }
+  function elevCar(g) {
+    var e = ST.el, car = new THREE.Group(), gm = new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.3, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }), fr = M(0xf0762a, 0.5), steel = M(0xb9bec6, 0.4, 0.5), cx = 1.8, cz = e.cz;
+    B(car, 2.2, 0.12, 2.1, steel, cx, 0.06, cz); B(car, 2.2, 0.1, 2.1, steel, cx, 2.6, cz); B(car, 0.06, 2.5, 2.1, gm, cx - 1.1, 1.3, cz); B(car, 2.2, 2.5, 0.06, gm, cx, 1.3, cz - 1.05); B(car, 2.2, 2.5, 0.06, gm, cx, 1.3, cz + 1.05);
+    [[-1.1, -1.05], [-1.1, 1.05], [1.1, -1.05], [1.1, 1.05]].forEach(function (q) { B(car, 0.08, 2.6, 0.08, fr, cx + q[0], 1.3, cz + q[1]); });
+    B(car, 1.4, 0.05, 0.05, new THREE.MeshBasicMaterial({ color: 0xfff1c4 }), cx - 0.4, 2.52, cz); B(car, 0.05, 0.9, 1.6, steel, cx - 1.05, 1.1, cz);
+    car.position.y = (EL.f - curFloor) * WH; G.add(car); EL.car = car;
+  }
+  function elUpdate(dt) {
+    if (EL.goal !== EL.f && !EL.ride) { var st = EL.speed * dt, d = EL.goal - EL.f; EL.f = Math.abs(d) <= st ? EL.goal : EL.f + Math.sign(d) * st; }
+    if (EL.car) { EL.car.position.y = (EL.f - curFloor) * WH + 0.02; }
+    EL.doors.forEach(function (d) { var o = elOpen(d.k); d.a.position.z = d.cz - 0.33 - o * 0.62; d.b.position.z = d.cz + 0.33 + o * 0.62; });
+  }
+  function elOpen(k) { return Math.max(0, Math.min(1, (0.55 - Math.abs(EL.f - k) * WH) / 0.4)); }
   function buildDesks(g, F, list, acc, dept) {
     var zx0 = F.zx0, zz0 = F.zz0, cols = F.cols, rows = F.rows;
     var zw = cols * PXc + 1.0, zd = F.v === 'pods' ? (rows / 2) * 5.8 : rows * PZ - 0.2;
@@ -185,18 +323,18 @@
     var ztx = cv(768, 128, function (x) { var tt = ((title && title.name) || '').replace(/^قسم /, ''), fs = 60; x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.9)'; do { x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; fs -= 4; } while (x.measureText(tt).width > 720 && fs > 20); x.fillText(tt, 384, 88); });
     var zt = new THREE.Mesh(new THREE.PlaneGeometry(6, 1), new THREE.MeshBasicMaterial({ map: ztx, transparent: true })); zt.rotation.x = -Math.PI / 2; zt.position.set(zx0 + 3.2, 0.02, zz0 + zd - 1.0); G.add(zt);
     var slots = [];
-    if (F.v === 'rows') { for (var j = 0; j < rows; j++) { for (var i = 0; i < cols; i++) { slots.push({ x: zx0 + 1.2 + i * PXc + 0.7, z: zz0 + 0.8 + j * PZ, yaw: 0 }); } } }
+    if (F.v === 'rows') { for (var j = 0; j < rows; j++) { for (var i = 0; i < cols; i++) { slots.push({ x: zx0 + 1.2 + i * PXc + 0.7, z: zz0 + 1.0 + j * PZ, yaw: Math.PI }); } } }
     else { for (var pj = 0; pj < rows / 2; pj++) { for (var pi = 0; pi < cols; pi++) { var bx = zx0 + 1.2 + pi * PXc + 0.7, bz = zz0 + 1.1 + pj * 5.8; slots.push({ x: bx, z: bz, yaw: 0 }); slots.push({ x: bx, z: bz + 3.3, yaw: Math.PI }); } } }
     slots.forEach(function (s, idx) { var dir = s.yaw === 0 ? 1 : -1; s.deskZ = s.z - dir * 1.0; s.lane = s.z + dir * 1.7; s.stand = { x: s.x, z: s.z + dir * 1.0 }; if (idx < Math.max(list.length, 1)) { deskAt(g, s); } });
     slotsBy = {}; list.forEach(function (st, i) { if (slots[i]) { slotsBy[st.id] = slots[i]; slots[i].id = st.id; } });
     FL.slots = slots;
     var seen = {}; slots.forEach(function (s) { if (!s.id) { return; } var k = s.lane.toFixed(1); if (seen[k]) { return; } seen[k] = 1; var a = new THREE.Mesh(new THREE.PlaneGeometry(cols * PXc + 1, 0.8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12 })); a.rotation.x = -Math.PI / 2; a.position.set(zx0 + cols * PXc / 2 - 0.1, 0.02, s.lane); g.add(a); });
     var ca = new THREE.Mesh(new THREE.PlaneGeometry(0.9, FL.D - 3), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12 })); ca.rotation.x = -Math.PI / 2; ca.position.set(ST.corridorX, 0.02, FL.D / 2); g.add(ca);
-    slots.forEach(function (s) { if (!s.id) { return; } B(g, 0.02, 1.0, 0.02, M(0x222), s.x, WH - 0.5, s.deskZ); var shd = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10, 0, Math.PI * 2, 0, Math.PI / 1.6), new THREE.MeshStandardMaterial({ color: 0xf6f2ea, emissive: 0xffe6b0, emissiveIntensity: 0.6, side: THREE.DoubleSide })); shd.position.set(s.x, WH - 1.1, s.deskZ); g.add(shd); });
+    slots.forEach(function (s) { if (!s.id) { return; } pend.push(B(g, 0.02, 1.0, 0.02, M(0x222), s.x, WH - 0.5, s.deskZ)); var shd = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10, 0, Math.PI * 2, 0, Math.PI / 1.6), new THREE.MeshStandardMaterial({ color: 0xf6f2ea, emissive: 0xffe6b0, emissiveIntensity: 0.6, side: THREE.DoubleSide })); shd.position.set(s.x, WH - 1.1, s.deskZ); g.add(shd); pend.push(shd); });
   }
   function deskAt(g, s) {
     var d = new THREE.Group(); d.position.set(s.x, 0, s.deskZ); d.rotation.y = s.yaw + Math.PI; g.add(d);
-    B(d, 2.9, 0.08, 1.1, M(0xb4bac2, 0.5), 0, 0.76, 0); B(d, 0.08, 0.74, 1.0, M(0x6b7078), -1.4, 0.37, 0); B(d, 0.08, 0.74, 1.0, M(0x6b7078), 1.4, 0.37, 0); B(d, 2.4, 0.5, 0.04, M(0x8a9098), 0, 0.5, 0.5);
+    B(d, 2.9, 0.08, 1.1, deskTopM, 0, 0.76, 0); B(d, 0.08, 0.74, 1.0, metalM, -1.4, 0.37, 0); B(d, 0.08, 0.74, 1.0, metalM, 1.4, 0.37, 0); B(d, 2.4, 0.5, 0.04, walnutPanelM, 0, 0.5, 0.5);
     B(d, 0.62, 0.025, 0.42, M(0x2a2d33, 0.4, 0.5), 0, 0.82, 0.06);
     var lid = B(d, 0.5, 0.3, 0.02, M(0x9aa1ab), 0, 0.98, 0.2); lid.rotation.x = -0.35;
     var scr = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.36), new THREE.MeshBasicMaterial({ color: 0x4a90d9 })); scr.position.set(0, 1.04, 0.19); scr.rotation.x = -0.18; scr.rotation.y = Math.PI; d.add(scr);
@@ -220,10 +358,10 @@
   }
   function buildExtras(g, F) {
     var n = F.n;
-    if (n % 3 === 0) { var sh = new THREE.Group(); sh.position.set(F.W - 0.5, 0, 5.5); g.add(sh); B(sh, 0.5, 2.2, 2.6, M(0x6b4a30), 0, 1.1, 0); for (var r = 0; r < 4; r++) { for (var k = 0; k < 8; k++) { B(sh, 0.3, 0.38, 0.2, M([0xd04a3a, 0x3a7bd0, 0xe0b040, 0x3fa070, 0x8a5ac0, 0xf2f2ec][(r + k * 2) % 6]), -0.16, 0.35 + r * 0.5, -1.0 + k * 0.3); } } }
+    if (n % 3 === 0) { var sh = new THREE.Group(); sh.position.set(F.W - 0.5, 0, 2.4); g.add(sh); B(sh, 0.5, 2.2, 2.6, M(0x6b4a30), 0, 1.1, 0); for (var r = 0; r < 4; r++) { for (var k = 0; k < 8; k++) { B(sh, 0.3, 0.38, 0.2, M([0xd04a3a, 0x3a7bd0, 0xe0b040, 0x3fa070, 0x8a5ac0, 0xf2f2ec][(r + k * 2) % 6]), -0.16, 0.35 + r * 0.5, -1.0 + k * 0.3); } } }
     else if (n % 3 === 2) { B(g, 3.2, 1.6, 0.08, M(0xffffff, 0.3), F.W - 3, 1.7, 0.4); B(g, 3.3, 0.06, 0.12, M(0x555a66), F.W - 3, 0.88, 0.4); }
     else { B(g, 2.2, 0.95, 0.6, M(0xe9e4da), F.W - 3.2, 0.48, 0.8); B(g, 0.35, 0.35, 0.3, M(0x2b2b30), F.W - 3.6, 1.12, 0.8); }
-    B(g, 0.06, 1.3, 2.2, M(0x23262c), F.W - 0.2, 2.3, F.D * 0.45); B(g, 0.05, 1.1, 2.0, M(0xf0762a), F.W - 0.24, 2.3, F.D * 0.45);
+   
   }
   function buildExec(g, F) {
     /* floor 9: Reem's office | meeting hall | owner's office with glass partitions */
@@ -254,7 +392,7 @@
   function stCls(s) { var v = eff(s); return v === 'done' ? 'done' : (v === 'waiting' ? 'wait' : (v === 'running' || v === 'working' ? 'run' : '')); }
   function rm(e) { if (e && e.parentNode) { e.parentNode.removeChild(e); } }
   function removeActorLabel(a) { rm(a.el); }
-  function updateStates() { Object.keys(actors).forEach(function (id) { var a = actors[id]; if (a.el) { a.el.className = 'pill ' + stCls(staffBy[id] || a.s) + (a.el.className.indexOf('compact') >= 0 ? ' compact' : ''); } }); buildPickerCounts(); }
+  function updateStates() { Object.keys(actors).forEach(function (id) { var a = actors[id]; if (a.el) { a.el.className = 'pill ' + stCls(staffBy[id] || a.s) + (a.el.className.indexOf('compact') >= 0 ? ' compact' : ''); } }); buildPickerCounts(); drawTV(); }
   var WX = new THREE.Vector3(1, 0, 0);
   function typing(a, t) {
     if (!a.seated || a.mode !== 'sit') { return; }
@@ -266,9 +404,12 @@
 
   /* ---------- camera ---------- */
   function applyPreset(name, snap) {
-    curPreset = name; var F = FL; if (!F) { return; } var W = F.W, D = F.D, T;
+    curPreset = name; var F = FL; if (!F) { return; } var W = F.W, D = F.D, T; if (shellUp) { shellUp.visible = name !== 'top' && name !== 'stairs'; } lab.style.visibility = (name === 'building' || name === 'tower' || name === 'tv') ? 'hidden' : ''; pend.forEach(function (m) { m.visible = name !== 'tv'; }); ext.forEach(function (m) { m.visible = name !== 'building' && name !== 'tower'; }); if (curGlass) { curGlass.visible = name === 'building' || name === 'tower'; }
     if (name === 'top') { T = { tx: W / 2 + 1, ty: 0, tz: D / 2, yaw: 0, pitch: 1.5, dist: Math.max(W * 0.66, D * 1.1), fov: 45 }; }
-    else if (name === 'stairs') { T = { tx: 2.0, ty: 1.8, tz: ST.cz, yaw: 1.1, pitch: 0.32, dist: 9, fov: 55 }; }
+    else if (name === 'tower') { T = { tx: 2.0, ty: (5.5 - F.n) * WH + 1, tz: ST.cz, yaw: -1.45, pitch: 0.05, dist: 70, fov: 40 }; }
+    else if (name === 'building') { T = { tx: UW / 2, ty: (5.5 - F.n) * WH + 3, tz: D / 2, yaw: 0.5, pitch: 0.14, dist: 118, fov: 45 }; }
+    else if (name === 'tv' && tvS) { var asp = Math.min(innerWidth / innerHeight, 1.3), dd = Math.min(16, Math.max(6, W - 4.8)), fv = Math.max(40, Math.min(85, 2 * Math.atan(tvS.tw * 0.55 / (dd * asp)) * 180 / Math.PI)); T = { tx: W - 0.2, ty: 2.3, tz: tvS.tz, yaw: -Math.PI / 2, pitch: 0.11, dist: dd, fov: fv }; }
+    else if (name === 'stairs') { T = { tx: 1.8, ty: 2.2, tz: ST.cz + 3.0, yaw: 0.85, pitch: 0.28, dist: 17, fov: 55 }; }
     else if (name === 'lounge') { T = { tx: F.lounge.x, ty: 0.8, tz: F.lounge.z, yaw: 0.5, pitch: 0.38, dist: 9, fov: 55 }; }
     else { T = workView(F); }
     camT = T; if (snap || SNAP) { for (var p in T) { camS[p] = T[p]; } camT = null; } userT = -1e9;
@@ -276,7 +417,7 @@
   function workView(F) {
     var W = F.W, D = F.D, tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
     if (F.v === 'exec') { if (innerWidth / innerHeight < 1.1) { tx = 10.5; tz = 4.8; px = 10.5; pz = D - 3.8; py = 2.3; } else { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; } }
-    if (F.v !== 'exec' && innerWidth / innerHeight < 1.1) { var sx = 0, sn = 0; Object.keys(slotsBy).forEach(function (k) { sx += slotsBy[k].x; sn++; }); if (sn) { tx = sx / sn; } px = tx; pz = D + 0.2; py = 1.9; }
+    if (F.v !== 'exec' && innerWidth / innerHeight < 1.1) { var sx = 0, sn = 0; Object.keys(slotsBy).forEach(function (k) { sx += slotsBy[k].x; sn++; }); if (sn) { tx = sx / sn; } px = tx; pz = D + 1.2; py = 3.4; tz = D * 0.4; }
     var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
     return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (innerWidth / innerHeight < 1.1 ? 72 : 58) : (innerWidth / innerHeight < 1.1 ? 44 : 48), base: true };
   }
@@ -322,9 +463,15 @@
     walks.forEach(function (x) { var a = x.actor; if (a && a.hidden) { if (x.bubble) { x.bubble.style.display = 'none'; } if (x.tagEl) { x.tagEl.style.display = 'none'; } } });
   }
   function trackWalker() {
-    var w = null; walks.forEach(function (x) { if (!w && x.li === 0 && x.actor && x.follow !== false && x.pts) { w = x; } });
-    var base = FL ? workView(FL) : null, T = camT || camS; if (!base) { return; }
-    if (w && w.actor.grp.position.y > 0.3) { var p = w.actor.grp.position; T.ty = Math.max(1.0, p.y + 0.8); T.tx = base.tx * 0.5 + p.x * 0.5; if (!camT) { return; } }
+    var w = null; walks.forEach(function (x) { if (!w && x.li === 0 && x.actor && x.follow !== false && x.pts && !x.hold) { w = x; } });
+    var base = FL ? workView(FL) : null; if (!base) { return; }
+    if (w && followOn && performance.now() - userT > 4000) {
+      var a = w.actor, p = a.grp.position, want = a.grp.rotation.y + Math.PI + 0.45, dy = want - camS.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      camT = { tx: p.x, ty: p.y + 1.0, tz: p.z, yaw: camS.yaw + dy, pitch: 0.5, dist: 8, fov: 50, base: false }; wasFollow = true; return;
+    }
+    if (wasFollow && !w && followOn) { wasFollow = false; applyPreset('work'); return; }
+    var T = camT || camS;
+    if (w && w.actor.grp.position.y > 0.3) { var p2 = w.actor.grp.position; T.ty = Math.max(1.0, p2.y + 0.8); T.tx = base.tx * 0.5 + p2.x * 0.5; if (!camT) { return; } }
     else if (!camT && camS.base !== false && Math.abs(camS.ty - base.ty) > 0.01 && FL && curPreset === 'work') { camS.ty += (base.ty - camS.ty) * 0.08; camS.tx += (base.tx - camS.tx) * 0.08; }
   }
   var curPreset = 'work';
@@ -350,25 +497,30 @@
   function toDoor(slot) { return [P(slot.stand.x, slot.stand.z), P(slot.stand.x, slot.lane), P(ST.corridorX, slot.lane), P(ST.corridorX, ST.cz), P(ST.door.x, ST.cz)]; }
   function fromDoor(slot) { return toDoor(slot).slice().reverse(); }
   function sameFloor(a, b) { var out = [P(a.stand.x, a.stand.z), P(a.stand.x, a.lane)]; if (Math.abs(a.lane - b.lane) > 0.05) { out.push(P(ST.corridorX, a.lane), P(ST.corridorX, b.lane)); } out.push(P(b.stand.x, b.lane), P(b.stand.x, b.stand.z)); return out; }
-  function flight(upDir, from, to) { /* points along the physical flight between fractions 0..1 of its run (z from base to top), y relative to this floor */
-    var pts = [], n = 8; for (var i = 0; i <= n; i++) { var f = from + (to - from) * i / n; pts.push(P(ST.fx, ST.bz + (ST.tz - ST.bz) * f, ST.rise * f)); } return pts;
+  function fl(k, from, to, dy) { /* points along flight k (floor k to k+1) between fractions of its run, y relative to the viewed floor (dy = -rise when seen from the floor above) */
+    var A = endA(k), B = endB(k), pts = [], n = 8; for (var i = 0; i <= n; i++) { var f = from + (to - from) * i / n; pts.push(P(lane(k), A + (B - A) * f, ST.rise * f + (dy || 0))); } return pts;
   }
-  var DOOR_TO_BASE = function () { return [P(ST.door.x, ST.cz), P(ST.lane, ST.cz), P(ST.lane, ST.bz), P(ST.fx, ST.bz)]; };
-  var DOOR_TO_TOP = function () { return [P(ST.door.x, ST.cz), P(ST.lane, ST.cz), P(ST.lane, ST.tz), P(ST.fx, ST.tz)]; };
+  function eA(n) { return outZ(endA(n)); }
   function segPoints(sg) {
-    var s = slotsBy;
+    var s = slotsBy, n = ST.n, W = ST.wk, r = ST.rise;
     if (sg.kind === 'direct') { return (s[sg.from] && s[sg.to]) ? sameFloor(s[sg.from], s[sg.to]) : null; }
-    if (sg.kind === 'leave') { if (!s[sg.from]) { return null; } return toDoor(s[sg.from]).concat(sg.dir > 0 ? DOOR_TO_BASE().slice(1).concat(flight(1, 0, 1).slice(1)) : DOOR_TO_TOP().slice(1).concat(flight(-1, 1, 0).slice(1))); }
+    function goUp() { return fl(n, 0, 0.7); }
+    function goDown() { return fl(n - 1, 1, 0.7, -r); }
+    function fromBelow() { return fl(n - 1, 0.7, 1, -r); }
+    function fromAbove() { return fl(n, 0.7, 0); }
+    if (sg.kind === 'leave') { if (!s[sg.from]) { return null; } return toDoor(s[sg.from]).concat([P(W, ST.cz), P(W, eA(n))], sg.dir > 0 ? [P(lane(n), eA(n))].concat(goUp()) : [P(lane(n - 1), eA(n))].concat(goDown())); }
     if (sg.kind === 'pass') {
-      if (sg.dir > 0) { var em = flight(1, 0.7, 1).map(function (p) { return P(p.x, p.z, p.y - ST.rise); }); return em.concat([P(ST.lane, ST.tz), P(ST.lane, ST.bz), P(ST.fx, ST.bz)]).concat(flight(1, 0, 1).slice(1)); }
-      var up = flight(-1, 0, 0.0); return [P(ST.fx, ST.bz, 0), P(ST.lane, ST.bz), P(ST.lane, ST.tz), P(ST.fx, ST.tz)].concat(flight(-1, 1, 0).slice(1));
+      if (sg.dir > 0) { return fromBelow().concat([P(lane(n - 1), eA(n)), P(lane(n), eA(n))], goUp()); }
+      return fromAbove().concat([P(lane(n), eA(n)), P(lane(n - 1), eA(n))], goDown());
     }
     if (sg.kind === 'arrive') {
       if (!s[sg.to]) { return null; }
       var tail = fromDoor(s[sg.to]);
-      if (sg.dir > 0) { var em2 = flight(1, 0.7, 1).map(function (p) { return P(p.x, p.z, p.y - ST.rise); }); return em2.concat([P(ST.lane, ST.tz), P(ST.lane, ST.cz)]).concat(tail.slice(0)); }
-      return [P(ST.fx, ST.bz, 0), P(ST.lane, ST.bz), P(ST.lane, ST.cz)].concat(tail.slice(0));
+      if (sg.dir > 0) { return fromBelow().concat([P(lane(n - 1), eA(n)), P(W, eA(n)), P(W, ST.cz)], tail); }
+      return fromAbove().concat([P(lane(n), eA(n)), P(W, eA(n)), P(W, ST.cz)], tail);
     }
+    if (sg.kind === 'eleave') { var ea = s[sg.from]; if (!ea) { return null; } return [P(ea.stand.x, ea.stand.z), P(ea.stand.x, ea.lane), P(ST.corridorX, ea.lane), P(ST.corridorX, ST.el.cz), P(3.3, ST.el.cz), P(1.8, ST.el.cz)]; }
+    if (sg.kind === 'earrive') { var eb = s[sg.to]; if (!eb) { return null; } return [P(1.8, ST.el.cz), P(3.3, ST.el.cz), P(ST.corridorX, ST.el.cz), P(ST.corridorX, eb.lane), P(eb.stand.x, eb.lane), P(eb.stand.x, eb.stand.z)]; }
     return null;
   }
 
@@ -376,29 +528,34 @@
   var walks = [], logEl = document.getElementById('log'), logs = [];
   var logHead = ''; function renderLog() { logEl.textContent = ''; var h = document.createElement('div'); h.className = 'lh'; h.textContent = logHead; logEl.appendChild(h); logs.forEach(function (x) { var d = document.createElement('div'); var b = document.createElement('b'); b.textContent = x[0]; d.appendChild(b); d.appendChild(document.createTextNode(' سلّم إلى ' + x[1])); logEl.appendChild(d); }); }
   function logLine(t) { logs.unshift(t); logs = logs.slice(0, 8); renderLog(); }
-  function legs(from, to) { /* floor segments for a trip from one person's desk to another's */
+  function legs(from, to, el) { /* floor segments for a trip from one person's desk to another's */
     var A = staffBy[from], Bz = staffBy[to]; if (!A || !Bz) { return null; }
     var fa = A.floor, fb = Bz.floor, segs = [];
     if (fa === fb) { segs.push({ floor: fa, kind: 'direct', from: from, to: to }); return segs; }
-    var dir = fb > fa ? 1 : -1; segs.push({ floor: fa, kind: 'leave', from: from, dir: dir });
+    var dir = fb > fa ? 1 : -1;
+    if (el && Math.abs(fb - fa) >= 3) { return [{ floor: fa, kind: 'eleave', from: from }, { floor: fa, kind: 'ride', from: fa, to: fb }, { floor: fb, kind: 'earrive', to: to }]; }
+    segs.push({ floor: fa, kind: 'leave', from: from, dir: dir });
     for (var f = fa + dir; f !== fb; f += dir) { segs.push({ floor: f, kind: 'pass', dir: dir }); }
     segs.push({ floor: fb, kind: 'arrive', to: to, dir: dir }); return segs;
   }
   function startWalk(h) {
-    var out = legs(h.from, h.to); if (!out) { return null; }
+    var useE = !EL.res, out = legs(h.from, h.to, useE); if (!out) { return null; }
     var w = { id: 'w' + Math.random().toString(36).slice(2, 7), who: h.from, to: h.to, say: canned(h), tag: h.tag || '', legs: [{ who: h.from, to: h.to, segs: out, carry: true }], li: 0, i: -1, done: false, handed: false, hold: 0, d: 0, pts: null, len: 1, actor: null, bubble: null, tagEl: null, started: performance.now() };
-    if (h.ret !== false) { var back = legs(h.to, h.from); w.legs.push({ who: h.from, to: h.from, segs: back, carry: false, home: true, via: h.to }); }
+    if (useE && out.some(function (q) { return q.kind === 'ride'; })) { EL.res = w; }
+    if (h.ret !== false) { var back = legs(h.to, h.from, useE); if (useE && back && back.some(function (q) { return q.kind === 'ride'; })) { EL.res = w; } w.legs.push({ who: h.from, to: h.from, segs: back, carry: false, home: true, via: h.to }); }
     walks.push(w); return w;
   }
   function curLeg(w) { return w.legs[w.li]; }
   function beginSeg(w) {
     var lg = curLeg(w); w.i++; if (w.i >= lg.segs.length) { return endLeg(w); }
-    var sg = lg.segs[w.i]; w.d = 0; w.pts = null; w.len = 14; dropWalker(w, true);
-    if (w.follow !== false && w.li === 0 && sg.floor !== curFloor && !w.ownerMoved) { buildFloor(sg.floor); applyPreset('work'); w.ownerMoved = false; }
+    var sg = lg.segs[w.i]; w.d = 0; w.pts = null; w.len = 14; w.gate = null; dropWalker(w, true);
+    if (sg.kind === 'ride') { w.len = Math.abs(sg.to - sg.from) * 1.6 / EL.speed; w.rideOn = false; EL.goal = sg.from; return; }
+    if (sg.kind === 'eleave') { EL.goal = sg.floor; }
+    if (w.follow !== false && followOn && w.li === 0 && sg.floor !== curFloor && !w.ownerMoved) { buildFloor(sg.floor); applyPreset('work'); w.ownerMoved = false; }
     if (sg.floor !== curFloor) { w.len = sg.kind === 'pass' ? 16 : 10; return; }
-    var pts = segPoints(lg.home && sg.kind === 'direct' ? { kind: 'direct', from: lg.via, to: lg.who } : (lg.home && sg.kind === 'leave' ? { kind: 'leave', from: lg.via, dir: sg.dir } : (lg.home && sg.kind === 'arrive' ? { kind: 'arrive', to: lg.who, dir: sg.dir } : sg)));
+    var pts = segPoints(lg.home && sg.kind === 'direct' ? { kind: 'direct', from: lg.via, to: lg.who } : (lg.home && sg.kind === 'leave' ? { kind: 'leave', from: lg.via, dir: sg.dir } : (lg.home && sg.kind === 'arrive' ? { kind: 'arrive', to: lg.who, dir: sg.dir } : (lg.home && sg.kind === 'eleave' ? { kind: 'eleave', from: lg.via } : (lg.home && sg.kind === 'earrive' ? { kind: 'earrive', to: lg.who } : sg)))));
     if (!pts) { w.len = 8; return; }
-    w.pts = pts; w.len = 0; for (var i = 1; i < pts.length; i++) { w.len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z, (pts[i].y - pts[i - 1].y)); }
+    w.pts = pts; w.len = 0; for (var i = 1; i < pts.length; i++) { w.len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z, (pts[i].y - pts[i - 1].y)); if (sg.kind === 'eleave' && i === pts.length - 2) { w.gate = w.len; } }
   }
   function walkerId(w) { var lg = curLeg(w); return lg.home ? lg.who : lg.who; }
   function endLeg(w) {
@@ -406,7 +563,7 @@
     if (!lg.home && !w.handed) { w.handed = true; w.hold = 2.6; w.i--; showBubble(w); w.holdThen = 'next'; return; }
     nextLeg(w);
   }
-  function nextLeg(w) { rm(w.bubble); w.bubble = null; if (w.li + 1 >= w.legs.length) { w.done = true; dropWalker(w, false); finishSit(w); return; } w.li++; w.i = -1; dropWalker(w, false); beginSeg(w); }
+  function nextLeg(w) { rm(w.bubble); w.bubble = null; if (w.li + 1 >= w.legs.length) { w.done = true; if (EL.res === w) { EL.res = null; EL.ride = false; } dropWalker(w, false); finishSit(w); return; } w.li++; w.i = -1; dropWalker(w, false); beginSeg(w); }
   function finishSit(w) { var a = actors[w.who]; if (a && a.slot) { placeSeated(a, a.slot); } }
   function dropWalker(w, keepLabel) { var a = w.actor; if (!a) { return; } if (a.visitor) { G.remove(a.grp); rm(a.el); delete actors[a.s.id]; } w.actor = null; if (!keepLabel) { rm(w.tagEl); w.tagEl = null; } }
   function actorFor(id) { var a = actors[id]; if (a) { return a; } var s = staffBy[id], v = makeActor(s, 3); if (!v) { return null; } G.add(v.grp); actors[id] = v; v.visitor = true; v.el = mkPill(s, true); return v; }
@@ -417,8 +574,17 @@
     if (w.i < 0 && !w.hold) { beginSeg(w); if (w.done) { return; } }
     if (w.hold > 0) { w.hold -= dt; if (w.hold <= 0) { w.hold = 0; if (w.holdThen === 'next') { w.holdThen = ''; nextLeg(w); } } return; }
     var lg = curLeg(w), sg = lg.segs[w.i]; if (!sg) { return; }
+    if (sg.kind === 'ride') {
+      if (!w.rideOn) { EL.goal = sg.from; if (Math.abs(EL.f - sg.from) > 0.02) { return; } w.rideOn = true; EL.ride = true; EL.f = sg.from; }
+      w.d += 1.6 * dt; var pr = Math.min(1, w.d / w.len); EL.f = sg.from + (sg.to - sg.from) * pr; EL.goal = EL.f;
+      var ra = w.actor; if (!ra) { ra = w.actor = actorFor(lg.who); if (ra) { ra.grp.visible = true; ra.seated = false; } }
+      if (ra) { ra.grp.position.set(1.8, (EL.f - curFloor) * WH, ST.el.cz); ra.grp.rotation.y = Math.PI / 2; ra.inst.position.y = 0; setMode(ra, 'idle'); carry(ra, !!lg.carry); }
+      if (w.d >= w.len) { EL.f = sg.to; EL.goal = sg.to; EL.ride = false; w.rideOn = false; return beginSeg(w); }
+      return;
+    }
     if ((sg.floor === curFloor) !== !!w.pts) { beginSeg2(w); sg = lg.segs[w.i]; if (!sg) { return; } }
     w.d += (sg.kind === 'pass' ? 1.4 : 1.6) * dt;
+    if (sg.kind === 'eleave' && w.gate != null && w.d > w.gate && Math.abs(EL.f - sg.floor) > 0.02) { w.d = w.gate; EL.goal = sg.floor; return; }
     if (w.d >= w.len) { return beginSeg(w); }
     if (!w.pts) { return; }
     var a = w.actor; if (!a) { a = w.actor = actorFor(lg.who); if (!a) { return; } a.grp.visible = true; a.seated = false; }
@@ -456,7 +622,7 @@
     });
     chains = chains.filter(function (C) { return C.st !== 'done'; });
   }
-  window.Office3D = { _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _scr: function (id) { var a = actors[id]; return a ? scrOf(a) : null; }, _pills: function () { var out = {}; Object.keys(actors).forEach(function (k) { var a = actors[k]; out[k] = { pill: a.el ? (a.el.style.display === 'none' ? 'hidden' : 'visible') : 'none', why: a.el ? (a.el.dataset.why || '') : '' }; }); return out; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
+  window.Office3D = { _trip: function (a, b, e) { var q = legs(a, b, e !== false); return JSON.stringify(q ? q.map(function (s) { return s.kind; }) : null); }, _ids: function (n) { return JSON.stringify(floorStaff(n).map(function (s) { return s.id; })); }, _elev: function () { return JSON.stringify({ f: EL.f, goal: EL.goal, res: !!EL.res, ride: !!EL.ride, shaft: ST.el, hole: ST.n > 1 ? holeOf(ST.n) : null }); }, _setEl: function (f, g) { EL.f = f; EL.goal = g == null ? f : g; elUpdate(0); }, _tickEl: function (sec) { var D = 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { elUpdate(D); } return EL.f; }, _doors: function (k) { return elOpen(k); }, _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _scr: function (id) { var a = actors[id]; return a ? scrOf(a) : null; }, _pills: function () { var out = {}; Object.keys(actors).forEach(function (k) { var a = actors[k]; out[k] = { pill: a.el ? (a.el.style.display === 'none' ? 'hidden' : 'visible') : 'none', why: a.el ? (a.el.dataset.why || '') : '' }; }); return out; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); if (EL.res && walks.indexOf(EL.res) < 0) { EL.res = null; EL.ride = false; } elUpdate(D); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, follow: function (b) { followOn = !!b; if (!followOn && wasFollow) { wasFollow = false; applyPreset('work'); } return followOn; }, isFollow: function () { return followOn; }, _stack: function () { return JSON.stringify(shellLevels); }, _tv: function () { return JSON.stringify(tvS ? { n: tvS.n, rows: tvS.rows } : null); }, _seg: function (sg) { var q = segPoints(sg); return JSON.stringify(q); }, _stairInfo: function () { return JSON.stringify({ n: ST.n, rise: ST.rise, cz: ST.cz, hole: ST.n > 1 ? holeOf(ST.n) : null, door: ST.door, lanes: [lane(1), lane(2)], slots: Object.keys(slotsBy) }); }, _staffCount: function (n) { return n === 9 ? 2 : floorStaff(n).length; }, _cam: function () { return JSON.stringify([camS, cam.position.toArray()]); }, tvInfo: function () { return tvS ? { n: tvS.n } : null; }, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
   document.getElementById('bTop').onclick = function () { applyPreset('top'); }; document.getElementById('bWork').onclick = function () { applyPreset('work'); };
   document.getElementById('bLounge').onclick = function () { applyPreset('lounge'); }; document.getElementById('bStairs').onclick = function () { applyPreset('stairs'); };
   if (DEMO) { document.getElementById('test').style.display = 'block'; }
@@ -473,6 +639,8 @@
     trackWalker();
     stepCam(dt);
     if (!Q.get('adv')) { chainStep(dt); walks.forEach(function (x) { stepWalk(x, dt); }); walks = walks.filter(function (x) { return !x.done; }); }
+    if (EL.res && walks.indexOf(EL.res) < 0) { EL.res = null; EL.ride = false; }
+    elUpdate(dt);
     Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); });
     renderer.render(scene, cam);
     labelsPass();

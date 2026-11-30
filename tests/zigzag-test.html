@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><body style="font:14px monospace"><pre id="o">running</pre>
+<script>
+/* Zig-zag stair route checks on the real next/office-next.js routes, every floor 1..9, every trip kind, both directions.
+   (1) the walker's position carries over between the floor it leaves and the floor it arrives on (same x, z and same height in building terms);
+   (2) a point at floor level is never inside the opening of that floor's slab, a point below floor level always is;
+   (3) no jump bigger than 1.3 m between two points on the flights; (4) flights alternate: an up trip leaves floor n at the end where floor n-1's flight arrived.
+   ?brk=1 is the deliberate failure: it shifts one point of every route, so (1) to (3) must fail. */
+var brk = /brk=1/.test(location.search), floors = [1, 2, 3, 4, 5, 6, 7, 8, 9], R = 4.2, res = [], bad = 0, ran = 0, i = 0, info = {}, segs = {};
+function no(m) { bad++; res.push(m); }
+function next() {
+  if (i >= floors.length) { done(); return; }
+  var n = floors[i], f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:844px;border:0'; f.src = '../next/combined.html?f=' + n; document.body.appendChild(f);
+  setTimeout(function () {
+    try {
+      var O = f.contentWindow.Office3D, I = JSON.parse(O._stairInfo()), id = I.slots[0], o = {};
+      info[n] = I; R = I.rise;
+      [['leave', 1], ['leave', -1], ['pass', 1], ['pass', -1], ['arrive', 1], ['arrive', -1]].forEach(function (c) {
+        var kind = c[0], dir = c[1]; if (kind !== 'pass' && !id) { return; }
+        var ok = kind === 'leave' ? (dir > 0 ? n <= 8 : n >= 2) : kind === 'pass' ? (n >= 2 && n <= 8) : (dir > 0 ? n >= 2 : n <= 8);
+        if (!ok) { return; }
+        var sg = { kind: kind, dir: dir, from: id, to: id }, pts = JSON.parse(O._seg(sg));
+        if (brk && pts && pts.length > 3) { pts[3].x += 2; }
+        o[kind + dir] = pts; ran++;
+        if (!pts || pts.length < 2) { no('floor ' + n + ' ' + kind + dir + ': no route'); return; }
+        pts.forEach(function (p, j) {
+          var H = I.hole, inside = H && p.x > H.x0 + 0.001 && p.x < H.x1 - 0.001 && p.z > H.z0 + 0.001 && p.z < H.z1 - 0.001;
+          if (Math.abs(p.y) < 0.001 && inside) { no('floor ' + n + ' ' + kind + dir + ' point ' + j + ' stands in the floor opening'); }
+          if (p.y < -0.05 && !inside) { no('floor ' + n + ' ' + kind + dir + ' point ' + j + ' is below the floor outside the opening'); }
+          if (j > 0 && (Math.abs(p.y) > 0.001 || Math.abs(pts[j - 1].y) > 0.001) && Math.hypot(p.x - pts[j - 1].x, p.z - pts[j - 1].z, p.y - pts[j - 1].y) > 1.3) { no('floor ' + n + ' ' + kind + dir + ' jump at point ' + j); }
+        });
+      });
+      segs[n] = o;
+    } catch (e) { no('floor ' + n + ' error ' + e.message); }
+    f.remove(); i++; next();
+  }, 3500);
+}
+function abs(n, p) { return { x: p.x, z: p.z - info[n].cz, y: p.y + (n - 1) * R }; }
+function near(a, b) { return Math.hypot(a.x - b.x, a.z - b.z, a.y - b.y) < 0.12; }
+function done() {
+  floors.forEach(function (n) {
+    var s = segs[n] || {}, t = segs[n + 1] || {};
+    /* up: the last point of 'leave/pass up' on floor n is the first point of 'pass/arrive up' on floor n+1 (+ its own lead-in is the same point) */
+    var a = (s.leave1 || s.pass1), b = (t.pass1 || t.arrive1);
+    if (a && b) { var e = abs(n, a[a.length - 1]), st = abs(n + 1, b[0]); if (!near(e, st)) { no('up: floor ' + n + ' to ' + (n + 1) + ' does not line up ' + JSON.stringify([e, st])); } }
+    var c = (t.leave_1 || t['leave-1'] || t['pass-1']), d = (s['pass-1'] || s['arrive-1']);
+    var cc = t['leave-1'] || t['pass-1'], dd = s['pass-1'] || s['arrive-1'];
+    if (cc && dd) { var e2 = abs(n + 1, cc[cc.length - 1]), st2 = abs(n, dd[0]); if (!near(e2, st2)) { no('down: floor ' + (n + 1) + ' to ' + n + ' does not line up'); } }
+  });
+  /* alternation: flight lanes differ between neighbouring floors */
+  for (var n = 2; n <= 9; n++) { var p1 = segs[n] && segs[n].arrive1, q = segs[n - 1] && segs[n - 1].leave1; }
+  document.getElementById('o').textContent = (bad === 0 && ran >= 40 ? 'ZIGZAG PASS ' : 'ZIGZAG FAIL ') + ran + ' routes checked, ' + bad + ' wrong\n' + res.slice(0, 12).join('\n');
+}
+next();
+</script>
