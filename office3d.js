@@ -595,7 +595,7 @@
     Object.keys(people).forEach(function (id) {
       var r = people[id];
       r.label.__n.textContent = r.nameText; r.label.__r.textContent = r.roleText;
-      var stTxt = r.step || (r.state === 'unknown' ? 'مفيش تحديث' : '');
+      var stTxt = r.step || (r.state === 'unknown' ? (r.roleText ? 'دوره: ' + String(r.roleText).slice(0, 26) : 'مفيش تحديث') : '');
       if (stTxt.length > 34) { stTxt = stTxt.slice(0, 33) + '…'; }
       r.label.__st.textContent = stTxt;
       r.label.__s.dataset.state = r.state;
