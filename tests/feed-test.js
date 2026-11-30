@@ -1,9 +1,10 @@
-/* Auto-update test. Run: node tests/feed-test.js   (FEED_BAD=1..16 must FAIL)
+/* Auto-update test. Run: node tests/feed-test.js   (FEED_BAD=1..18 must FAIL)
    Checks scripts/update-feed.js (which messages count, what is copied, when it writes), the 1-hour "unknown" rule in app.js, and the workflow scope.
    BAD: 1 text copied into feed.json, 2 older message overwrites newer, 3 unknown worker added, 4 stale rule off, 5 workflow commits everything,
    6 future messages accepted, 7 name match removed, 8 id map broken, 9 always says changed, 10 worker with no time keeps its status,
    11 missing/unknown/waiting state counted as running, 12 recheck not run on the unchanged-feed path, 13 recheck not run on the failed-fetch path,
-   14 recheck timer removed, 15 browser lets an unrecognised line drive a worker, 16 recheck refreshes the worker's time. */
+   14 recheck timer removed, 15 browser lets an unrecognised line drive a worker, 16 recheck refreshes the worker's time,
+   17 state lookup on a plain object (toString, constructor, __proto__ accepted), 18 old cached line with no flag drives a worker. */
 'use strict';
 var fs = require('fs'), path = require('path'), vm = require('vm'), root = path.join(__dirname, '..'), bad = process.env.FEED_BAD, fails = 0, n = 0;
 function chk(c, m) { n++; if (!c) { fails++; console.log('FAIL: ' + m); } }
@@ -24,7 +25,9 @@ if (bad === '11') { script = rep(script, 'if (!st) { return; }', "if (!st) { st 
 if (bad === '12') { app = rep(app, 'updateOffline(); recheckStale(); outcome = \'quiet\'', 'updateOffline(); outcome = \'quiet\''); }
 if (bad === '13') { app = rep(app, 'updateOffline();\n        recheckStale();', 'updateOffline();'); }
 if (bad === '14') { app = rep(app, 'window.setInterval(function () { recheckStale(); }, 30000);', ''); }
-if (bad === '15') { app = rep(app, 'if (e.ok === false) { return; }', ''); }
+if (bad === '15') { app = rep(app, 'if (e.ok !== true) { return; }', ''); }
+if (bad === '17') { script = rep(script, 'Object.assign(Object.create(null), {', 'Object.assign({}, {'); script = rep(script, "typeof b.state === 'string' ? STATES[b.state] : undefined;\n    if (typeof st !== 'string') { return; }", 'STATES[b.state];\n    if (!st) { return; }'); }
+if (bad === '18') { app = rep(app, 'if (e.ok !== true) { return; }', 'if (e.ok === false) { return; }'); }
 if (bad === '16') { app = rep(app, 'if (!baseFeed) { return; } var m = mergedFeed();', "if (!baseFeed) { return; } baseFeed.staff.forEach(function (s) { s.time = new Date(Date.now()).toISOString(); }); var m = mergedFeed();"); }
 var mod = { exports: {} }; new Function('module', 'require', 'process', '__dirname', script)(mod, require, { exit: function () {}, argv: [] }, path.join(root, 'scripts'));
 var F = mod.exports;
@@ -47,6 +50,9 @@ chk(ev.every(function (e) { return Object.keys(e).sort().join() === 'id,ms,name,
 var sch = F.parseStream([line('2026-11-30T09:01:00Z', { id: 'scout' }), line('2026-11-30T09:02:00Z', { id: 'scout', state: 'unknown' }), line('2026-11-30T09:03:00Z', { id: 'scout', state: 'waiting' }), line('2026-11-30T09:04:00Z', { id: 'scout', result: 'got', job: 'x' }), line('2026-11-30T09:05:00Z', { state: 'done' }), line('2026-11-30T09:06:00Z', ['scout']), line('2026-11-30T09:07:00Z', { id: 'scout', state: 'work' }), line('2026-11-30T09:08:00Z', { id: 'scout', state: 'error' })].join('\n'));
 chk(sch.length === 2 && sch[0].state === 'running' && sch[1].state === 'blocked', 'missing, unknown, waiting, result-only, no-id and array lines are dropped; work and error are accepted');
 chk(!F.apply(feed, F.parseStream(line('2026-11-30T09:40:00Z', { id: 'scout', state: 'waiting' })), NOW).changed, 'a waiting line never makes a worker running');
+var odd = ['toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf', 'prototype'].map(function (k, i) { return line('2026-11-30T09:1' + i + ':00Z', { id: 'scout', state: k }); }).concat([line('2026-11-30T09:20:00Z', { id: 'scout', state: 1 }), line('2026-11-30T09:21:00Z', { id: 'scout', state: ['done'] }), line('2026-11-30T09:22:00Z', { id: 'scout', state: { a: 1 } }), line('2026-11-30T09:23:00Z', { id: 'scout', state: null }), line('2026-11-30T09:24:00Z', { id: 'scout', state: true })]).join('\n');
+chk(F.parseStream(odd).length === 0, 'inherited names (toString, constructor, __proto__...) and non-string states are all rejected');
+var oddR = F.apply(feed, F.parseStream(odd), NOW); chk(!oddR.changed && JSON.stringify(oddR.feed) === JSON.stringify(feed), 'rejected states change nothing and refresh no time');
 // apply
 var r = F.apply(feed, ev, NOW);
 chk(r.changed && r.n === 3, 'three workers updated');
@@ -103,6 +109,8 @@ if (i0 > 0 && i1 > i0) {
   clock = Date.parse('2026-11-30T10:00:00Z'); c2.baseFeed.staff[1].time = '2026-11-30T09:59:00Z'; c2.baseFeed.staff[1].state = 'done';
   c2.SL().push({ mid: 'm1', ok: false, id: 'b', name: 'ب', text: 't', state: 'start', ms: clock - 1000 }); c2.AM();
   chk(shown[shown.length - 1].indexOf('b:done') >= 0, 'a live line with an unrecognised state does not change the worker');
+  c2.SL().length = 0; c2.SL().push({ mid: 'm0', id: 'b', name: 'ب', text: 't', state: 'start', ms: clock - 1000 }); c2.AM();
+  chk(shown[shown.length - 1].indexOf('b:done') >= 0, 'an old cached line with no flag does not drive a worker');
   c2.SL().length = 0; c2.SL().push({ mid: 'm2', ok: true, id: 'b', name: 'ب', text: 't', state: 'start', ms: clock - 1000 }); c2.AM();
   chk(shown[shown.length - 1].indexOf('b:running') >= 0, 'a recognised live line still sets running');
 }

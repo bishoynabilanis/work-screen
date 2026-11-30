@@ -6,7 +6,7 @@ var fs = require('fs'), path = require('path');
 var ROOT = path.join(__dirname, '..');
 var AL = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1' }; /* same map as app.js */
 var FUTURE_MS = 5 * 60000;
-var STATES = { work: 'running', start: 'running', running: 'running', done: 'done', blocked: 'blocked', error: 'blocked' };
+var STATES = Object.assign(Object.create(null), { work: 'running', start: 'running', running: 'running', done: 'done', blocked: 'blocked', error: 'blocked' }); /* no prototype: toString, constructor and __proto__ are not states */
 
 function topicUrl(appSrc) {
   var m = /var STATUS_BASE = '(https:\/\/ntfy\.sh\/[A-Za-z0-9_-]{8,80})'/.exec(appSrc);
@@ -21,8 +21,8 @@ function parseStream(text) {
     var b; try { b = JSON.parse(m.message); } catch (e) { return; }
     if (!b || typeof b !== 'object' || Array.isArray(b)) { return; }
     /* Only a recognised state counts. Missing, unknown, waiting or any other value is dropped, never turned into running. */
-    var st = STATES[b.state];
-    if (!st) { return; }
+    var st = typeof b.state === 'string' ? STATES[b.state] : undefined;
+    if (typeof st !== 'string') { return; }
     if (!(typeof b.id === 'string' && b.id) && !(typeof b.name === 'string' && b.name)) { return; }
     out.push({ ms: m.time * 1000, id: typeof b.id === 'string' ? b.id.slice(0, 40) : '', name: typeof b.name === 'string' ? b.name.slice(0, 40) : '', state: st });
   });
