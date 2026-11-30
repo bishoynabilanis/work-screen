@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><pre id=o>running</pre><iframe id=f src="../next/combined.html?f=4&v=top&snap=1&adv=1" width=390 height=844></iframe>
+<script>
+(async function(){var R=[];function ck(s,v){R.push((v?'PASS ':'FAIL ')+s)}var f=document.getElementById('f');while(!f.contentWindow.__ready){await new Promise(r=>setTimeout(r,100))}var w=f.contentWindow,O=w.Office3D;
+localStorage.removeItem('office.traffic.v1');
+var stamp=new Date().toISOString(),staff=[{id:'a',name:'A',dept:'content',g:'m',time:stamp},{id:'b',name:'B',dept:'content',g:'f',time:stamp}];
+function feed(n){return {staff:staff,departments:[{id:'content',floor:4}],tasks:[{id:'traffic-fixture',chain:[{who:'a',state:'done'},{who:'b',state:n?'done':''}]}]}}
+O.follow(false);O._setFeed(feed(0));O.setFloor(4);O._setFeed(feed(1));
+ck('no traffic before handoff animation completes',!localStorage.getItem('office.traffic.v1'));
+O.step(100);var rows=JSON.parse(localStorage.getItem('office.traffic.v1')||'[]');ck('completed feed handoff records one local route',rows.length===1&&rows[0].a==='a'&&rows[0].b==='b');
+O._setFeed(feed(1));O.step(100);ck('repeated feed does not inflate counter',JSON.parse(localStorage.getItem('office.traffic.v1')||'[]')[0].n===1);
+ck('no task text or names stored',!localStorage.getItem('office.traffic.v1').match(/name|say|title|task/));
+O.walk({from:'a',to:'b',ret:false});O.step(100);ck('manual/demo-style walk does not persist',JSON.parse(localStorage.getItem('office.traffic.v1'))[0].n===1);
+O.setFloor(8);O.setFloor(4);await new Promise(r=>setTimeout(r,300));ck('floor switch survives trail rebuild',!!O.actors().a&&!!O.actors().b&&f.contentDocument.getElementById('traffic-note').textContent.indexOf('مسارات تسليم: 1')>=0);
+var button=f.contentDocument.querySelector('#traffic-note button');button.click();ck('toggle hides without deleting local counts',button.getAttribute('aria-pressed')==='false'&&JSON.parse(localStorage.getItem('office.traffic.v1')).length===1);button.click();
+document.getElementById('o').textContent=R.join('\n');
+})().catch(e=>document.getElementById('o').textContent='FAIL '+e.stack)
+</script>
