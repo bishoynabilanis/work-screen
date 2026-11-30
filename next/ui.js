@@ -8,6 +8,7 @@
   function mount(host, opts) {
     var feed = opts.feed, hooks = opts.hooks || {}, O3 = root.Office3D || {}, now = opts.now || Date.now(), open = '', picked = [], meetingOn = false, meetingSent = false, selected = '';
     function call(n, a) { var f = hooks[n] || O3[n === 'focus' ? 'focus' : n === 'setFloor' ? 'setFloor' : 'meeting']; if (typeof f !== 'function') { return false; } try { return f.apply(O3, a) !== false; } catch (e) { return false; /* a scene hook never breaks the panels */ } }
+    function hasHook(n) { return typeof (hooks[n] || O3[n]) === 'function'; }
     var bar = h('div', 'nx-bar'), sheet = h('section', 'nx-sheet', null, { hidden: '', 'aria-live': 'polite' });
     var PANELS = [['org', 'الهيكل'], ['chat', 'شات الفريق'], ['log', 'سجل الشغل'], ['meet', 'ابدأ اجتماع']], btns = {};
     PANELS.forEach(function (p) { var b = h('button', 'nx-pill', p[1], { type: 'button', 'data-panel': p[0], 'aria-pressed': 'false' }); b.addEventListener('click', function () { toggle(p[0]); }); btns[p[0]] = b; bar.appendChild(b); });
@@ -48,7 +49,7 @@
         var on = picked.indexOf(p.id) >= 0, b = h('button', 'nx-chip' + (on ? ' on' : ''), (on ? '✓ ' : '') + p.name, { type: 'button', 'aria-pressed': on ? 'true' : 'false', 'data-id': p.id });
         b.addEventListener('click', function () { var i = picked.indexOf(p.id); if (i >= 0) { picked.splice(i, 1); } else if (picked.length < MAX_MEET) { picked.push(p.id); } meetingOn = false; meetingSent = false; render(); }); chips.appendChild(b);
       });
-      var go = h('button', 'nx-go', C.meetingWord(meetingOn ? true : meetingSent ? false : null, picked.length), { type: 'button' }); if (!picked.length) { go.setAttribute('disabled', ''); }
+      var go = h('button', 'nx-go', C.meetingWord(!hasHook('meeting') ? 'none' : meetingOn ? true : meetingSent ? false : null, picked.length), { type: 'button' }); if (!picked.length || !hasHook('meeting')) { go.setAttribute('disabled', ''); }
       go.addEventListener('click', function () { if (picked.length) { var ok = call('meeting', [picked.slice()]); meetingOn = ok; meetingSent = !ok; render(); } });
       kids(box, [chips, go]); return box;
     }

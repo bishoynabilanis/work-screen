@@ -49,6 +49,7 @@
   }
   /* The meeting button says "running" only when the scene hook ran and did not fail. Otherwise it says the request was sent. */
   function meetingWord(result, count) {
+    if (result === 'none') { return 'الاجتماع مش متاح لسه'; }
     if (result === true) { return 'الاجتماع شغّال'; }
     if (result === false) { return 'اتبعت للمشهد'; }
     return 'ابدأ الاجتماع (' + count + ')';
