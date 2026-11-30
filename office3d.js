@@ -648,7 +648,7 @@
   // A shot holds at least 4s, a lower-priority shot cannot interrupt a higher one, and the same priority waits a 20s cooldown.
   function cineGo(t, z, prio) {
     var now = performance.now(); prio = prio || 1;
-    if (reduceMotion || prio < 2 && prio !== 3 || now - lastTouch < 15000) { return false; }
+    if (reduceMotion || idleOff || prio < 2 && prio !== 3 || now - lastTouch < 15000) { return false; }
     if (cineDepth > 0 && prio <= shotPrio) { return false; }
     if (cineDepth === 0 && now - lastShotEnd < 20000 && prio < 3) { return false; }
     clearTimeout(cineTimer);
@@ -1312,6 +1312,7 @@
     if (cine && performance.now() - cine.t0 >= cine.dur) { cine = null; }
     if (!cine && camSmooth !== 0.45 && ptCount() === 0) { camSmooth += (0.45 - camSmooth) * Math.min(1, dt * 3); }
     stepCamera(dt);
+    if (camMode !== 'free' && (reduceMotion || idleOff)) { setCamMode('free'); }
     if (camMode !== 'free' && !cine && ptCount() === 0) {
       var ct = clock.elapsedTime;
       if (camMode === 'orbit') {
@@ -1752,8 +1753,8 @@
     perspMode = !perspMode; try { localStorage.setItem('o3-persp', perspMode ? '1' : '0'); } catch (e) { /* ok */ }
     syncViewBtn();
   });
-  var rotBtn = document.createElement('button'); rotBtn.type = 'button'; rotBtn.textContent = 'ثبّت'; rotBtn.setAttribute('aria-label', 'إيقاف دوران الكاميرا التلقائي'); rotBtn.setAttribute('aria-pressed', 'false');
-  rotBtn.addEventListener('click', function () { idleOff = !idleOff; rotBtn.classList.toggle('on', idleOff); rotBtn.setAttribute('aria-pressed', idleOff ? 'true' : 'false'); });
+  var rotBtn = document.createElement('button'); rotBtn.type = 'button'; rotBtn.textContent = 'ثبّت'; rotBtn.title = 'إيقاف كل حركة الكاميرا التلقائية'; rotBtn.setAttribute('aria-label', 'إيقاف كل حركة الكاميرا التلقائية'); rotBtn.setAttribute('aria-pressed', 'false');
+  rotBtn.addEventListener('click', function () { idleOff = !idleOff; if (idleOff) { userTouch(); setCamMode('free'); azUT = azU; desiredTarget.copy(target); desiredZoom = zoom; } rotBtn.classList.toggle('on', idleOff); rotBtn.setAttribute('aria-pressed', idleOff ? 'true' : 'false'); });
   var camBar = document.createElement('div'); camBar.className = 'o3-cams';
   function setCamMode(m) {
     camMode = m;
@@ -1761,7 +1762,7 @@
     if (m !== 'free') { cine = null; cineHome = null; cineDepth = 0; clearTimeout(cineTimer); followT = -99; if (m === 'orbit') { elUT = 0.5; } }
   }
   [['free', 'حرّ'], ['fly', 'طيران'], ['orbit', 'دوران'], ['follow', 'متابعة']].forEach(function (p) {
-    var b = document.createElement('button'); b.type = 'button'; b.textContent = p[1]; b.addEventListener('click', function () { userTouch(); setCamMode(p[0]); });
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = p[1]; b.addEventListener('click', function () { userTouch(); if (p[0] !== 'free' && !reduceMotion) { idleOff = false; rotBtn.classList.remove('on'); rotBtn.setAttribute('aria-pressed', 'false'); } setCamMode(p[0]); });
     camBtns[p[0]] = b; camBar.appendChild(b);
   });
   camBar.appendChild(rotBtn);
