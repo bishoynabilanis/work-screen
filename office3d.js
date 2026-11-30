@@ -12,15 +12,17 @@
   if (typeof THREE === 'undefined') { plainFallback('المشهد ثلاثي الأبعاد مش متاح دلوقتي، عرضنا القائمة بدله.'); return; }
 
   var CELL = 2.6, ROW = 3.2;
+  /* R6c: building footprint (floor slab). Row pitch is 12 so a 3-row block (10.2 deep) leaves a 1.8 gap for a walking lane. */
+  var FP = { x0: -7.5, x1: 32.0, z0: -7.5, z1: 35.5 }, FCX = (FP.x0 + FP.x1) / 2, FCZ = (FP.z0 + FP.z1) / 2, FW = FP.x1 - FP.x0, FD = FP.z1 - FP.z0;
   var BLOCKS = {
     content: { x: 0, z: 0, cols: 3 },
     trend: { x: 11.2, z: 0, cols: 3 },
     video: { x: 22.4, z: 0, cols: 3 },
-    jessica: { x: 0, z: 9.4, cols: 3 },
-    seo: { x: 11.2, z: 9.4, cols: 3 },
-    tools: { x: 22.4, z: 9.4, cols: 3 },
-    mail: { x: 0, z: 18.8, cols: 3 },
-    qa: { x: 11.2, z: 18.8, cols: 5 }
+    jessica: { x: 0, z: 12, cols: 3 },
+    seo: { x: 11.2, z: 12, cols: 3 },
+    tools: { x: 22.4, z: 12, cols: 3 },
+    mail: { x: 0, z: 24, cols: 3 },
+    qa: { x: 11.2, z: 24, cols: 5 }
   };
   var ACCENT = { content: 0xf4511e, trend: 0x8e6bd8, video: 0xe0508b, jessica: 0x2bb0a0, seo: 0xe8a53a, tools: 0x4a8fe8, mail: 0x55b36a, qa: 0x35c6b4, mgr: 0xf4511e };
   var STATE_COLOR = { running: 0x3aa0ff, waiting: 0xf6c453, done: 0x4ade80, blocked: 0xf87171, unknown: 0x9aa0aa };
@@ -104,9 +106,9 @@
   })();
   var sun = new THREE.DirectionalLight(0xfff3dc, 1.9);
   sun.position.set(1.5, 24, 22.5);
-  sun.target.position.set(13.25, 0, 10.5); scene.add(sun.target);
+  sun.target.position.set(FCX, 0, FCZ); scene.add(sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(lowGpu ? 1024 : 2048, lowGpu ? 1024 : 2048);
-  sun.shadow.camera.left = -26; sun.shadow.camera.right = 26; sun.shadow.camera.top = 26; sun.shadow.camera.bottom = -26;
+  sun.shadow.camera.left = -31; sun.shadow.camera.right = 31; sun.shadow.camera.top = 31; sun.shadow.camera.bottom = -31;
   sun.shadow.camera.near = 1; sun.shadow.camera.far = 90; sun.shadow.bias = -0.0006; sun.shadow.radius = 3;
   scene.add(sun);
 
@@ -114,7 +116,7 @@
   var camPersp = new THREE.PerspectiveCamera(26, 1, 0.5, 300);
   var camera = camOrtho, perspMode = false;
   perspMode = true; /* narrow-FOV perspective is the default (ortho looked flat); the toggle only lasts for the session */
-  var target = new THREE.Vector3(9.5, 0, 10.5);
+  var target = new THREE.Vector3(9.5, 0, 14);
   var zoom = 1.55;
   var desiredTarget = target.clone();
   var desiredZoom = 1.55;
@@ -157,18 +159,18 @@
   function mat(color, extra) { var m = new THREE.MeshStandardMaterial({ color: color, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.35 }); if (extra) { Object.assign(m, extra); } return m; }
   function box(w, h, d, color) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color)); return m; }
 
-  var floor = new THREE.Mesh(new THREE.BoxGeometry(37.5, 0.4, 36), mat(0xf4f1ea));
-  floor.position.set(13.25, -0.2, 10.5);
+  var floor = new THREE.Mesh(new THREE.BoxGeometry(FW, 0.4, FD), mat(0xf4f1ea));
+  floor.position.set(FCX, -0.2, FCZ);
   scene.add(floor);
   var tileTex = (function () {
     var c = document.createElement('canvas'); c.width = c.height = 256; var x = c.getContext('2d');
     var g = x.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, '#d9dde3'); g.addColorStop(1, '#c4cad3'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
     x.strokeStyle = 'rgba(70,80,95,0.35)'; x.lineWidth = 3; x.strokeRect(0, 0, 256, 256);
     x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(6, 6, 244, 60);
-    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(11, 10.5); t.anisotropy = 4; return t;
+    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(FW / 3.4, FD / 3.4); t.anisotropy = 4; return t;
   })();
-  var carpet = new THREE.Mesh(new THREE.BoxGeometry(36.5, 0.05, 35), new THREE.MeshStandardMaterial({ color: 0xffffff, map: tileTex, roughness: 0.22, metalness: 0.12 }));
-  carpet.position.set(13.25, 0.01, 10.5);
+  var carpet = new THREE.Mesh(new THREE.BoxGeometry(FW - 1, 0.05, FD - 1), new THREE.MeshStandardMaterial({ color: 0xffffff, map: tileTex, roughness: 0.22, metalness: 0.12 }));
+  carpet.position.set(FCX, 0.01, FCZ);
   scene.add(carpet);
 
   // back walls with windows
@@ -196,12 +198,12 @@
     }
     return g;
   }
-  var wallBack = wallWithWindows(37.5, 'x', [1, 2, 3]);
-  wallBack.position.set(13.25, 2.6, -7.3);
+  var wallBack = wallWithWindows(FW, 'x', [1, 2, 3]);
+  wallBack.position.set(FCX, 2.6, -7.3);
   scene.add(wallBack);
-  var wallLeft = wallWithWindows(36, 'z');
+  var wallLeft = wallWithWindows(FD, 'z');
   wallLeft.rotation.y = Math.PI / 2;
-  wallLeft.position.set(-5.6, 2.6, 10.5);
+  wallLeft.position.set(FP.x0 - 0.1, 2.6, FCZ);
   scene.add(wallLeft);
 
   var swayers = [], steams = [], ambStamp = -1;
@@ -221,7 +223,10 @@
   }
 
   // R6: walking lanes between department blocks (floor stripes with a dashed centre line)
-  var LANES_X = [-3.0, 8.2, 19.4, 30.4], LANES_Z = [6.85, 16.25, 26.0];
+  var LANES_X = [-3.0, 8.2, 19.4, 30.4], LANES_Z = [9.5, 21.5, 33.5];
+  /* R6c: vertical lanes that stop where a block or the lounge sits (x=19.4 ends above QA, x=30.4 above the lounge); horizontal lanes start right of the stair side lane */
+  var LANE_SEG = { '19.4': [FP.z0 + 0.5, 21.9], '30.4': [FP.z0 + 0.5, 22.2] };
+  function laneSeg(lx) { return LANE_SEG[String(lx)] || [FP.z0 + 0.5, FP.z1 - 0.5]; }
   function buildLanes() {
     var g = new THREE.Group();
     try {
@@ -231,12 +236,12 @@
       x.fillStyle = 'rgba(240,190,70,0.8)'; for (var y = 8; y < 256; y += 40) { x.fillRect(30, y, 4, 20); }
       var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
       var mk = function (rep) { var tx = t.clone(); tx.needsUpdate = true; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1, rep); return new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, fog: false }); };
-      LANES_X.forEach(function (lx) { var lenZ = 35, m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, lenZ), mk(lenZ / 6.4)); m.rotation.x = -Math.PI / 2; m.position.set(lx, 0.045, 10.5); m.renderOrder = 1; g.add(m); });
-      LANES_Z.forEach(function (lz) { var lenX = 36.5, m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, lenX), mk(lenX / 6.4)); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(13.25, 0.046, lz); m.renderOrder = 1; g.add(m); });
+      LANES_X.forEach(function (lx) { var sg = laneSeg(lx), lenZ = sg[1] - sg[0], m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, lenZ), mk(lenZ / 6.4)); m.rotation.x = -Math.PI / 2; m.position.set(lx, 0.045, (sg[0] + sg[1]) / 2); m.renderOrder = 1; g.add(m); });
+      LANES_Z.forEach(function (lz) { var xa = LANES_X[0] - 0.7, xb = FP.x1 - 0.5, lenX = xb - xa, m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, lenX), mk(lenX / 6.4)); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set((xa + xb) / 2, 0.046, lz); m.renderOrder = 1; g.add(m); });
     } catch (e) { /* no lanes */ }
     return g;
   }
-  var lanesMain = buildLanes(); carpet.add(lanesMain); lanesMain.position.set(-13.25, 0, -10.5);
+  var lanesMain = buildLanes(); carpet.add(lanesMain); lanesMain.position.set(-FCX, 0, -FCZ);
 
   // zone floors + partitions
   var zoneInfo = {};
@@ -579,7 +584,7 @@
       /* IDEA71-LOUNGE-BEGIN. A rest area in the free corner: two sofas, a coffee table, a ping-pong table, a coffee bar and two plants. No people sit here and nothing in it reads the feed. Always visible (it has no floor number). */
       try {
         (function () {
-          var LX = 27.0, LZ = 22.6, g = new THREE.Group(); g.position.set(LX, 0, LZ);
+          var LX = 27.6, LZ = 28.0, g = new THREE.Group(); g.position.set(LX, 0, LZ);
           function box(par, w, h, d, c, x, y, z) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); par.add(m); return m; }
           var rg = new THREE.Group(); box(rg, 7.4, 0.05, 5.8, 0x26354f, 0, 0.03, 0).receiveShadow = true; box(rg, 6.6, 0.06, 5.0, 0x3a4f73, 0, 0.05, 0).receiveShadow = true; box(rg, 6.6, 0.07, 0.18, 0xf4511e, 0, 0.06, 2.35); bakeStatic(rg, []); g.add(rg);
           function sofa(x, z, ry, c) {
@@ -663,7 +668,7 @@
     focusFns = {};
     function chip(label, fn, id, kind) { var b = document.createElement('button'); b.type = 'button'; b.className = 'o3-chip'; b.textContent = label; b.addEventListener('click', function (ev) { fn(ev); if (id && window.__dlNote) { window.__dlNote(kind || 'focus', id); } }); if (id && !kind) { focusFns[id] = fn; } chipsEl.appendChild(b); }
     chip('آخر التسليمات', function () { var h = document.getElementById('handoffsHeading'); if (h) { h.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 'handoffs', 'view');
-    chip('الكل', function () { setFloor(0, true); flyTo(new THREE.Vector3(14, 0, 10.5), 1); }, 'all');
+    chip('الكل', function () { setFloor(0, true); flyTo(new THREE.Vector3(13.5, 0, 14), 0.85); }, 'all');
     chip('المديرة', function () { if (floorSel && floorSel !== 4) { setFloor(4, true); } flyTo(new THREE.Vector3(11.5, 0, -3.6), 3.2); }, 'manager');
     depts.forEach(function (d) {
       if (!BLOCKS[d.id]) { return; }
@@ -734,7 +739,7 @@
 
   // ---------- floors ----------
   var FLOOR = { mgr: 4, owner: 4, meet: 4, trend: 1, video: 1, content: 2, jessica: 2, seo: 3, tools: 3, mail: 3, qa: 3 };
-  var FLOOR_VIEW = { 1: [20, 0, 0, 1.2], 2: [4, 0, 7, 1.1], 3: [14, 0, 16, 0.9], 4: [11.5, 0, -3.9, 2.3] };
+  var FLOOR_VIEW = { 1: [20, 0, 0, 1.2], 2: [4, 0, 8, 1.0], 3: [14, 0, 18, 0.8], 4: [11.5, 0, -3.9, 2.3] };
   function tagDept(id, n0) {
     var arr = deptObjs[id] = deptObjs[id] || [];
     for (var i = n0; i < scene.children.length; i++) { arr.push(scene.children[i]); }
@@ -749,7 +754,7 @@
   }
   var FLOOR_DY = { 1: 0, 2: 6.5, 3: 13, 4: 19.5 }, floorGroups = {}, buildOn = false, glassObjs = [];
   /* R5: one straight flight per floor gap at the west edge, alternating direction so the next flight starts where the last one ended */
-  var STAIR_X = -3.0, STAIR_Z0 = 2.0, STAIR_Z1 = 11.0, STAIR_RISE = 6.5;
+  var STAIR_X = -5.2, STAIR_Z0 = 2.0, STAIR_Z1 = 11.0, STAIR_RISE = 6.5;
   function stairStartZ(f) { return f % 2 === 1 ? STAIR_Z0 : STAIR_Z1; }
   function stairEndZ(f) { return f % 2 === 1 ? STAIR_Z1 : STAIR_Z0; }
   function buildStairs(f) {
@@ -770,12 +775,12 @@
   function groupFloors() {
     [1, 2, 3, 4].forEach(function (f) {
       var g = floorGroups[f] = new THREE.Group(); scene.add(g);
-      var slab = new THREE.Mesh(new THREE.BoxGeometry(36.5, 0.1, 35), new THREE.MeshStandardMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.3, depthWrite: false }));
-      slab.position.set(13.25, -0.04, 10.5); g.add(slab);
-      var shell = new THREE.Mesh(new THREE.BoxGeometry(36.5, 4.4, 35), new THREE.MeshStandardMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.07, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }));
-      shell.position.set(13.25, 2.2, 10.5); g.add(shell);
-      var edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(36.5, 4.4, 35)), new THREE.LineBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.8 }));
-      edges.position.set(13.25, 2.2, 10.5); g.add(edges);
+      var slab = new THREE.Mesh(new THREE.BoxGeometry(FW - 1, 0.1, FD - 1), new THREE.MeshStandardMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.3, depthWrite: false }));
+      slab.position.set(FCX, -0.04, FCZ); g.add(slab);
+      var shell = new THREE.Mesh(new THREE.BoxGeometry(FW - 1, 4.4, FD - 1), new THREE.MeshStandardMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.07, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }));
+      shell.position.set(FCX, 2.2, FCZ); g.add(shell);
+      var edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(FW - 1, 4.4, FD - 1)), new THREE.LineBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.8 }));
+      edges.position.set(FCX, 2.2, FCZ); g.add(edges);
       g.userData.glass = [slab, shell, edges]; glassObjs.push(slab, shell, edges);
       slab.visible = shell.visible = edges.visible = false;
       if (f < 4) { var st = buildStairs(f); g.add(st); g.userData.glass.push(st); st.visible = false; var ln = buildLanes(); g.add(ln); g.userData.glass.push(ln); ln.visible = false; }
@@ -809,11 +814,11 @@
   }
   function floorOff(dept) { return buildOn ? (FLOOR_DY[FLOOR[dept]] || 0) : 0; }
   function setFloor(f, noFly) {
-    if (f === 5) { floorSel = 0; applyFloor(); setBuilding(true); Object.keys(floorBtns).forEach(function (k) { floorBtns[k].classList.toggle('on', +k === 5); }); if (!noFly) { flyTo(new THREE.Vector3(13.25, 10.5, 10.5), 0.42); } return; }
+    if (f === 5) { floorSel = 0; applyFloor(); setBuilding(true); Object.keys(floorBtns).forEach(function (k) { floorBtns[k].classList.toggle('on', +k === 5); }); if (!noFly) { flyTo(new THREE.Vector3(FCX, 10.5, FCZ), 0.38); } return; }
     setBuilding(false);
     floorSel = f; applyFloor();
     Object.keys(floorBtns).forEach(function (k) { floorBtns[k].classList.toggle('on', +k === f); });
-    if (!noFly) { if (f === 4) { elUT = 1.0; } else if (f === 0) { elUT = 0.8; } var v = FLOOR_VIEW[f] || [14, 0, 10.5, 1]; flyTo(new THREE.Vector3(v[0], v[1], v[2]), v[3]); }
+    if (!noFly) { if (f === 4) { elUT = 1.0; } else if (f === 0) { elUT = 0.8; } var v = FLOOR_VIEW[f] || [13.5, 0, 14, 0.85]; flyTo(new THREE.Vector3(v[0], v[1], v[2]), v[3]); }
   }
   var floorBtns = {};
   // ---------- camera controls ----------
@@ -835,8 +840,8 @@
     var fx = -camDir.x, fz = -camDir.z, rx = -fz, rz = fx;
     desiredTarget.x += -rx * dx * unit + fx * dy * unit * 1.1;
     desiredTarget.z += -rz * dx * unit + fz * dy * unit * 1.1;
-    desiredTarget.x = Math.min(31, Math.max(-4, desiredTarget.x));
-    desiredTarget.z = Math.min(28, Math.max(-8, desiredTarget.z));
+    desiredTarget.x = Math.min(31, Math.max(-6, desiredTarget.x));
+    desiredTarget.z = Math.min(35, Math.max(-8, desiredTarget.z));
     target.lerp(desiredTarget, 0.5);
   }
   function clampZ(z) { return Math.min(5, Math.max(0.6, z)); }
@@ -888,7 +893,7 @@
     var dy = Math.max(-120, Math.min(120, e.deltaY)); if (e.deltaMode === 1) { dy *= 16; } desiredZoom = clampZ(desiredZoom * Math.exp(-dy * 0.0009));
   }, { passive: false });
 
-  function resetView() { userTouch(); setCamMode('free'); azUT = 0; elUT = 0.8; desiredTarget.set(14, 0, 10.5); desiredZoom = (canvasWrap.clientWidth || 1) / (canvasWrap.clientHeight || 1) < 0.85 ? 0.66 : 1; var rm = false; try { rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e2) { rm = false; } if (rm) { target.copy(desiredTarget); zoom = desiredZoom; az = azUT; azU = azUT; elU = elUT; } }
+  function resetView() { userTouch(); setCamMode('free'); azUT = 0; elUT = 0.8; desiredTarget.set(13.5, 0, 14); desiredZoom = (canvasWrap.clientWidth || 1) / (canvasWrap.clientHeight || 1) < 0.85 ? 0.66 : 1; var rm = false; try { rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e2) { rm = false; } if (rm) { target.copy(desiredTarget); zoom = desiredZoom; az = azUT; azU = azUT; elU = elUT; } }
   el.addEventListener('dblclick', resetView);
   window.__o3Reset = resetView;
   var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -913,17 +918,33 @@
   var walkers = 0;
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-  /* R6: nearest walking lane helpers; paths leave the block at its aisle, use the lanes, and enter the target block the same way */
+  /* R6c: walking lanes. A walker leaves its block through the front doorway (centre gap in the front glass), uses the lane just below the block, and enters the target block the same way. */
   function nearest(arr, v) { if (!arr.length) { return v; } var b = arr[0]; arr.forEach(function (a) { if (Math.abs(a - v) < Math.abs(b - v)) { b = a; } }); return b; }
+  function frontLane(z) { var c = LANES_Z.filter(function (lz) { return lz > z + 0.2; }); return c.length ? c[0] : null; }
+  function laneFits(lx, za, zb) { var sg = laneSeg(lx); return Math.min(za, zb) >= sg[0] && Math.max(za, zb) <= sg[1]; }
+  function pickLaneX(cx, za, zb) {
+    var ok = LANES_X.filter(function (lx) { return laneFits(lx, za, zb); }); if (!ok.length) { return null; }
+    return nearest(ok, cx);
+  }
+  /* the clear strip just inside a block's front edge, and the doorway point on that edge */
+  function stripZ(zi, corr) { return Math.max(corr, zi.cz + zi.d / 2 - 0.6); }
+  function exitPts(rec, zi, lz) {
+    var V = THREE.Vector3, a = rec.seat, xa = a.x + 1.2, corr = rec.front.z + 0.3, zs = stripZ(zi, corr);
+    return [new V(a.x, 0, a.z), new V(xa, 0, a.z), new V(xa, 0, corr), new V(xa, 0, zs), new V(zi.cx, 0, zs), new V(zi.cx, 0, lz)];
+  }
+  function enterPts(rec, zi, lz) {
+    var V = THREE.Vector3, a = rec.seat, xb = a.x + 1.2, corr = rec.front.z + 0.3, zs = stripZ(zi, corr);
+    return [new V(zi.cx, 0, lz), new V(zi.cx, 0, zs), new V(xb, 0, zs), new V(xb, 0, corr), new V(a.x + 0.6, 0, corr), new V(a.x + 0.6, 0, rec.desk.group.position.z + 0.75)];
+  }
   function laneRoute(from, to) {
-    var zf = zoneInfo[from.dept], zt = zoneInfo[to.dept]; if (!zf || !zt) { return null; }
-    var V = THREE.Vector3, a = from.seat, corrA = from.front.z + 0.3, corrB = to.front.z + 0.3;
-    var lzF = nearest(LANES_Z.filter(function (z) { return z > zf.cz + zf.d / 2; }), zf.cz + zf.d / 2 + 1), lzT = nearest(LANES_Z.filter(function (z) { return z > zt.cz + zt.d / 2; }), zt.cz + zt.d / 2 + 1);
-    var lxF = nearest(LANES_X, zf.cx + zf.w / 2 + 1.3), xa = a.x + 1.2, xb = to.seat.x + 1.2;
-    var pts = [new V(a.x, 0, a.z), new V(xa, 0, a.z), new V(xa, 0, corrA), new V(xa, 0, lzF)];
-    if (lzF !== lzT) { pts.push(new V(lxF, 0, lzF), new V(lxF, 0, lzT)); }
-    pts.push(new V(xb, 0, lzT), new V(xb, 0, corrB), new V(to.seat.x + 0.6, 0, corrB), new V(to.seat.x + 0.6, 0, to.desk.group.position.z + 0.75));
-    return pts;
+    var zf = zoneInfo[from.dept], zt = zoneInfo[to.dept]; if (!zf || !zt || from.dept === to.dept) { return null; }
+    var lzF = frontLane(zf.cz + zf.d / 2), lzT = frontLane(zt.cz + zt.d / 2); if (lzF === null || lzT === null) { return null; }
+    var V = THREE.Vector3, pts = exitPts(from, zf, lzF), mid = [];
+    if (lzF !== lzT) {
+      var lx = pickLaneX((zf.cx + zt.cx) / 2, lzF, lzT); if (lx === null) { return null; }
+      mid = [new V(lx, 0, lzF), new V(lx, 0, lzT)];
+    }
+    return pts.concat(mid, enterPts(to, zt, lzT));
   }
   function routeTo(from, to) {
     var lr = laneRoute(from, to); if (lr) { return lr; }
@@ -946,15 +967,18 @@
 
   /* R5: route between floors through the stairs (building view only; other views keep the flat route). y is relative to the walker's own floor group. */
   function stairRoute(from, to) {
-    var f0 = FLOOR[from.dept], f1 = FLOOR[to.dept], X = STAIR_X, y = 0, nodes = [], f;
+    var f0 = FLOOR[from.dept], f1 = FLOOR[to.dept], X = STAIR_X, SIDE = LANES_X[0], y = 0, nodes = [], f;
     if (f1 > f0) { for (f = f0; f < f1; f++) { nodes.push([stairStartZ(f), y]); y += STAIR_RISE; nodes.push([stairEndZ(f), y]); } }
     else { for (f = f0 - 1; f >= f1; f--) { nodes.push([stairEndZ(f), y]); y -= STAIR_RISE; nodes.push([stairStartZ(f), y]); } }
-    var corrA = from.front.z + 0.3, corrB = to.front.z + 0.3, V = THREE.Vector3;
-    var zf = zoneInfo[from.dept], zt = zoneInfo[to.dept];
-    var lzF = zf ? nearest(LANES_Z.filter(function (z) { return z > zf.cz + zf.d / 2; }), zf.cz + zf.d / 2 + 1) : corrA, lzT = zt ? nearest(LANES_Z.filter(function (z) { return z > zt.cz + zt.d / 2; }), zt.cz + zt.d / 2 + 1) : corrB;
-    var pts = [new V(from.seat.x, 0, from.seat.z), new V(from.seat.x + 1.2, 0, from.seat.z), new V(from.seat.x + 1.2, 0, corrA), new V(from.seat.x + 1.2, 0, lzF), new V(X, 0, lzF)];
+    var V = THREE.Vector3, zf = zoneInfo[from.dept], zt = zoneInfo[to.dept]; if (!zf || !zt) { return null; }
+    var lzF = frontLane(zf.cz + zf.d / 2), lzT = frontLane(zt.cz + zt.d / 2); if (lzF === null || lzT === null) { return null; }
+    var pts = exitPts(from, zf, lzF);
+    /* along the lane to the side lane, up the side lane to the foot of the flight, then sideways onto the stairs (never through the steps) */
+    pts.push(new V(SIDE, 0, lzF), new V(SIDE, 0, nodes[0][0]), new V(X, 0, nodes[0][0]));
     nodes.forEach(function (n) { pts.push(new V(X, n[1], n[0])); });
-    pts.push(new V(X, y, lzT), new V(to.seat.x + 1.2, y, lzT), new V(to.seat.x + 1.2, y, corrB), new V(to.seat.x + 0.6, y, corrB), new V(to.seat.x + 0.6, y, to.desk.group.position.z + 0.75));
+    var endZ = nodes[nodes.length - 1][0];
+    pts.push(new V(SIDE, y, endZ), new V(SIDE, y, lzT));
+    var ep = enterPts(to, zt, lzT); ep.forEach(function (q) { pts.push(new V(q.x, y, q.z)); });
     return { pts: pts, rel: y };
   }
   function followPath(rec, pts, speed, alive) {
@@ -1457,7 +1481,7 @@
       if (camMode === 'orbit') {
         if (!reduceMotion) { azUT += dt * 0.28; } elUT = 0.5; desiredZoom = 1.15; desiredTarget.set(14, 0, 9.5);
       } else if (camMode === 'fly') {
-        desiredTarget.set(12 + 10.5 * Math.sin(ct * 0.11), 0, 8 + 9 * Math.sin(ct * 0.07 + 1.2));
+        desiredTarget.set(12 + 10.5 * Math.sin(ct * 0.11), 0, 11 + 12 * Math.sin(ct * 0.07 + 1.2));
         desiredZoom = 1.3; elUT = 0.3; azUT = 0.55 * Math.sin(ct * 0.09);
       } else if (camMode === 'follow') {
         /* pick by priority (walking a handoff > needs attention > longest-running), hold 10s, no random jumps */
@@ -1715,7 +1739,7 @@
     var now = performance.now();
     if (document.hidden || camMode !== 'free' || cineDepth > 0 || cineHome || cine || shotPrio > 0 || now - boardLast < BOARD_EVERY) { return false; }
     var pr = (canvasWrap.clientWidth || 1) / (canvasWrap.clientHeight || 1) < 0.85;
-    if (cineGo(new THREE.Vector3(7.8, 1.0, -7.0), pr ? 0.9 : 1.25, 2)) { boardLast = now; cineEnd(8000); return true; }
+    if (cineGo(new THREE.Vector3(5.3, 1.6, -7.0), pr ? 1.3 : 1.25, 2)) { boardLast = now; cineEnd(8000); return true; }
     return false;
   }
   setInterval(boardShot, 5000);
@@ -1970,7 +1994,7 @@
   function areaGo(k) {
     userTouch(); setCamMode('free');
     if (k === 'all') { resetView(); }
-    else if (k === 'work') { flyTo(new THREE.Vector3(14, 0, 10.5), (canvasWrap.clientWidth || 1) / (canvasWrap.clientHeight || 1) < 0.85 ? 0.9 : 1.2); }
+    else if (k === 'work') { flyTo(new THREE.Vector3(13.5, 0, 14), (canvasWrap.clientWidth || 1) / (canvasWrap.clientHeight || 1) < 0.85 ? 0.8 : 1.0); }
     else if (k === 'mgr') { flyTo(new THREE.Vector3(11.5, 0, -3.6), 3.2); }
     else { var z = zoneInfo[k === 'meet' ? 'meet' : k]; if (!z) { return; } flyTo(new THREE.Vector3(z.cx, 0, k === 'meet' ? -3.6 : z.cz), k === 'meet' ? 3.0 : 1.5); }
     areaMark(k);
