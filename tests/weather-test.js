@@ -3,7 +3,7 @@
 'use strict';
 var fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 function rd(f) { return fs.readFileSync(path.join(root, f), 'utf8'); }
-var html = rd('old.html'), readme = rd('README.md');
+var html = rd('next/combined.html'), oldHtml = rd('old.html'), readme = rd('README.md');
 var a11y = rd('a11y.css'), script = rd('scripts/update-weather.js'), wf = rd('.github/workflows/weather.yml'), o3 = rd('office3d.js'), sw = rd('sw.js'), app = rd('app.js');
 if (process.env.WX_BAD) {
   script = script.replace('latitude=25.2&longitude=55.3', 'latitude=25.204849&longitude=55.270783') + "\nrequire('fs').readFileSync('feed.json');";
@@ -49,9 +49,10 @@ chk(/git diff --cached --quiet && exit 0/.test(wf), 'workflow commits only when 
 /* page: no third-party request from the visitor's browser */
 chk(!/open-meteo/i.test(o3) && !/open-meteo/i.test(app), 'scene and app code never mention Open-Meteo');
 var om = html.match(/open-meteo/gi) || [];
-chk(om.length === 2 && /<a href="https:\/\/open-meteo\.com\/" rel="noopener noreferrer"[^>]*>Weather data: Open-Meteo\.com<\/a>/.test(html), 'index.html mentions Open-Meteo only in the credit link');
-chk(!/<(script|link|img|iframe)[^>]*open-meteo/i.test(html), 'index.html loads nothing from Open-Meteo');
-chk(/Weather data: Open-Meteo\.com<\/a><\/footer>/.test(html) && /min-height:44px/.test(html.match(/<a href="https:\/\/open-meteo[^>]*>/)[0]), 'credit sits in the footer with a 44px touch area');
+chk(om.length === 2 && /<a href="https:\/\/open-meteo\.com\/" rel="noopener noreferrer"[^>]*>Weather data: Open-Meteo\.com<\/a>/.test(html), 'combined.html (the live page) mentions Open-Meteo only in the credit link');
+chk(!/<(script|link|img|iframe)[^>]*open-meteo/i.test(html), 'combined.html loads nothing from Open-Meteo');
+chk(/Weather data: Open-Meteo\.com<\/a><\/footer>/.test(html) && /min-height:44px/.test(html.match(/<a href="https:\/\/open-meteo[^>]*>/)[0]), 'credit sits in the live page footer with a 44px touch area');
+chk((oldHtml.match(/open-meteo/gi) || []).length === 2 && /Weather data: Open-Meteo\.com<\/a><\/footer>/.test(oldHtml), 'old.html keeps the same credit in its footer');
 chk(/Open-Meteo/.test(readme) && /CC BY 4\.0/.test(readme), 'README credits Open-Meteo and the CC BY 4.0 licence');
 var fetches = (o3.match(/fetch\(\s*['"][^'"]+['"]/g) || []);
 chk(fetches.length >= 1 && fetches.every(function (x) { return !/https?:|\/\//.test(x); }), 'every fetch in office3d.js is a same-site relative address');
