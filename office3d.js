@@ -617,7 +617,13 @@
   }
 
   var reduceMotion = false, camVel = { x: 0, y: 0, z: 0, lz: 0 }, camSmooth = 0.5, lastShotEnd = -1e9, shotStart = 0, shotPrio = 0, followDwell = 0, lastPos = {};
-  try { var rmq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)'); if (rmq) { reduceMotion = !!rmq.matches; var rmf = function (e) { reduceMotion = !!e.matches; }; if (rmq.addEventListener) { rmq.addEventListener('change', rmf); } else if (rmq.addListener) { rmq.addListener(rmf); } } } catch (e0) { reduceMotion = false; }
+  try { var rmq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)'); if (rmq) { reduceMotion = !!rmq.matches; var rmf = function (e) { reduceMotion = !!e.matches; if (reduceMotion) { holdView(); } }; if (rmq.addEventListener) { rmq.addEventListener('change', rmf); } else if (rmq.addListener) { rmq.addListener(rmf); } } } catch (e0) { reduceMotion = false; }
+  /* stop every automatic motion and keep the camera exactly where it is now */
+  function holdView() {
+    clearTimeout(cineTimer); cine = null; cineHome = null; cineDepth = 0; shotPrio = 0;
+    desiredTarget.copy(target); desiredZoom = zoom; camVel.x = camVel.y = camVel.z = camVel.lz = 0;
+    azUT = azU; elUT = elU; if (camMode !== 'free') { setCamMode('free'); }
+  }
   /* critically damped spring (Unity SmoothDamp), driven by real dt so speed is the same at any frame rate */
   function smoothDamp(cur, tgt, key, st, dt) {
     st = Math.max(0.0001, st); var om = 2 / st, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
@@ -1312,7 +1318,8 @@
     if (cine && performance.now() - cine.t0 >= cine.dur) { cine = null; }
     if (!cine && camSmooth !== 0.45 && ptCount() === 0) { camSmooth += (0.45 - camSmooth) * Math.min(1, dt * 3); }
     stepCamera(dt);
-    if (camMode !== 'free' && (reduceMotion || idleOff)) { setCamMode('free'); }
+    if (reduceMotion && (cine || cineHome || camMode !== 'free')) { holdView(); }
+    if (camMode !== 'free' && idleOff) { holdView(); }
     if (camMode !== 'free' && !cine && ptCount() === 0) {
       var ct = clock.elapsedTime;
       if (camMode === 'orbit') {
@@ -1355,6 +1362,7 @@
     // slow orbit when idle in the wide view
     var idle = !reduceMotion && !idleOff && !cine && !cineHome && ptCount() === 0 && performance.now() - lastTouch > 20000 && zoom < 2.2;
     var azT = idle ? Math.sin(clock.elapsedTime * 0.07) * 0.22 : 0;
+    if (idleOff || reduceMotion) { azT = az; }
     az += (azT - az) * (1 - Math.exp(-dt * (idle ? 0.7 : 3)));
     placeCamera();
     var portrait = (canvasWrap.clientWidth || 1) / (canvasWrap.clientHeight || 1) < 0.85;
@@ -1754,7 +1762,7 @@
     syncViewBtn();
   });
   var rotBtn = document.createElement('button'); rotBtn.type = 'button'; rotBtn.textContent = 'ثبّت'; rotBtn.title = 'إيقاف كل حركة الكاميرا التلقائية'; rotBtn.setAttribute('aria-label', 'إيقاف كل حركة الكاميرا التلقائية'); rotBtn.setAttribute('aria-pressed', 'false');
-  rotBtn.addEventListener('click', function () { idleOff = !idleOff; if (idleOff) { userTouch(); setCamMode('free'); azUT = azU; desiredTarget.copy(target); desiredZoom = zoom; } rotBtn.classList.toggle('on', idleOff); rotBtn.setAttribute('aria-pressed', idleOff ? 'true' : 'false'); });
+  rotBtn.addEventListener('click', function () { idleOff = !idleOff; if (idleOff) { userTouch(); holdView(); } rotBtn.classList.toggle('on', idleOff); rotBtn.setAttribute('aria-pressed', idleOff ? 'true' : 'false'); });
   var camBar = document.createElement('div'); camBar.className = 'o3-cams';
   function setCamMode(m) {
     camMode = m;
