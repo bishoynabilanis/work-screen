@@ -447,7 +447,7 @@
   var clock = new THREE.Clock(), vv = new THREE.Vector3(), tAll = 0;
   function pin(el, x, y, z) { vv.set(x, y, z).project(cam); var vis = vv.z < 1 && Math.abs(vv.x) < 1.1 && Math.abs(vv.y) < 1.1; el.style.display = vis ? '' : 'none'; var px = (vv.x + 1) / 2 * innerWidth, hw = (el.offsetWidth || 0) / 2 + 6; px = Math.max(hw, Math.min(innerWidth - hw, px)); el.style.left = px + 'px'; el.style.top = ((1 - vv.y) / 2 * innerHeight) + 'px'; }
   function labelsPass() {
-    Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el) { if (!a.grp.visible) { a.el.style.display = 'none'; } else { pin(a.el, a.grp.position.x, a.grp.position.y + 2.05, a.grp.position.z); } } });
+    Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el) { if (!a.grp.visible) { a.el.style.display = 'none'; } else { pin(a.el, a.grp.position.x, a.grp.position.y + (a.mode === 'sit' ? 1.62 : 2.0), a.grp.position.z); } } });
     frameN++;
   }
   function frame() {
