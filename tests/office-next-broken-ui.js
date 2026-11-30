@@ -123,7 +123,10 @@
     var wt = (F.floorKind === 'dark' ? darkTex : woodTex).clone(); wt.needsUpdate = true; wt.repeat.set(1 / 3, 1 / 3);
     var fl = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ map: wt, color: 0xd8cdbd, roughness: 0.7, side: THREE.DoubleSide })); fl.rotation.x = Math.PI / 2; fl.receiveShadow = true; G.add(fl);
     var pit = new THREE.Mesh(new THREE.PlaneGeometry(ST.hx1 - ST.hx0, ST.hz1 - ST.hz0), M(0x15171c, 1)); pit.rotation.x = -Math.PI / 2; pit.position.set((ST.hx0 + ST.hx1) / 2, -WH, (ST.hz0 + ST.hz1) / 2); G.add(pit);
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M(0xd7dde4, 1)); ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -0.06, D / 2); G.add(ground);
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M(0xaab2ba, 1)); ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -0.06, D / 2); G.add(ground);
+    (function () { var pm = M(0xeceae4, 0.8), t = 0.35, h = 0.55, X0 = -0.6, X1 = W + 0.6, Z0 = -0.6, Z1 = D + 0.6;
+      B(G, X1 - X0 + t, h, t, pm, (X0 + X1) / 2, h / 2 - 0.05, Z1); B(G, X1 - X0 + t, h, t, pm, (X0 + X1) / 2, h / 2 - 0.05, Z0); B(G, t, h, Z1 - Z0, pm, X0, h / 2 - 0.05, (Z0 + Z1) / 2); B(G, t, h, Z1 - Z0, pm, X1, h / 2 - 0.05, (Z0 + Z1) / 2);
+      var ter = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.2, D + 1.2), M(0xcfd3d8, 0.95)); ter.rotation.x = -Math.PI / 2; ter.position.set(W / 2, -0.04, D / 2); G.add(ter); })();
     var wm = M(0xe9e6df, 0.95), trim = M(0xf4f2ee, 0.6);
     function windowWall(len, mode) {
       var g = new THREE.Group(); G.add(g); var nw = Math.floor((len - 2) / 3.4);
@@ -161,6 +164,9 @@
     B(g, 0.12, 0.45, 2.0, M(0xf0762a, 0.5), ST.x1, 3.0, cz);
     B(g, 3.0, 0.1, 6.4, M(0xb9bec6, 0.7), 1.9, 0.0, cz).visible = false;
     for (var i = 0; i < steps; i++) { var y = (i + 1) * ST.rise / steps, zc = ST.bz + (i + 0.5) * run; B(g, 1.1, 0.08, run * 1.02, wood, ST.fx, y - 0.04, zc); B(g, 1.1, ST.rise / steps, 0.03, M(0x5b3a26), ST.fx, y - ST.rise / steps / 2, zc - run / 2); }
+    var th = Math.atan2(ST.rise, len), sl = Math.sqrt(len * len + ST.rise * ST.rise), sm = M(0x9a8472, 0.8);
+    var sb = B(g, 1.1, 0.16, sl, sm, ST.fx, ST.rise / 2 - 0.15, cz); sb.rotation.x = -th;
+    [-0.58, 0.58].forEach(function (q) { var ss = B(g, 0.06, 0.3, sl, M(0xd9d4ca, 0.8), ST.fx + q, ST.rise / 2 - 0.1, cz); ss.rotation.x = -th; });
     B(g, 0.05, 0.05, len, rail, ST.fx - 0.6, 1.0, cz); B(g, 0.05, 0.05, len, rail, ST.fx + 0.6, 1.0, cz);
     B(g, 0.04, 1.0, 0.04, rail, ST.fx - 0.6, 0.5, ST.bz); B(g, 0.04, 1.0, 0.04, rail, ST.fx + 0.6, 0.5, ST.bz);
     /* rails around the floor opening and the landing */
@@ -268,7 +274,7 @@
   function workView(F) {
     var W = F.W, D = F.D, tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
     if (F.v === 'exec') { if (innerWidth / innerHeight < 1.1) { tx = 10.5; tz = 4.8; px = 10.5; pz = D - 3.8; py = 2.3; } else { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; } }
-    if (F.v !== 'exec' && innerWidth / innerHeight < 1.1) { px = tx; pz = D + 0.2; py = 1.9; }
+    if (F.v !== 'exec' && innerWidth / innerHeight < 1.1) { var sx = 0, sn = 0; Object.keys(slotsBy).forEach(function (k) { sx += slotsBy[k].x; sn++; }); if (sn) { tx = sx / sn; } px = tx; pz = D + 0.2; py = 1.9; }
     var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
     return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (innerWidth / innerHeight < 1.1 ? 72 : 58) : (innerWidth / innerHeight < 1.1 ? 44 : 48), base: true };
   }
@@ -294,6 +300,7 @@
         var hit = null; for (var k = 0; k < placed.length; k++) { var p = placed[k]; if (Math.abs(l - p.l) < (w + p.w) / 2 && Math.abs(t - p.t) < h) { hit = p; break; } } if (!hit) { return { l: l, t: t, w: w }; } t = hit.t - h; if (t < h + M6) { return null; } }
       return null;
     }
+    walks.forEach(function (x) { [x.bubble, x.tagEl].forEach(function (e) { if (e && e.style.display !== 'none' && e.offsetWidth) { placed.push({ l: parseFloat(e.style.left), t: parseFloat(e.style.top), w: e.offsetWidth }); } }); });
     rs.forEach(function (e) {
       var cx = parseFloat(e.style.left), t0 = parseFloat(e.style.top), off = cx < -20 || cx > innerWidth + 20 || t0 < -20 || t0 > innerHeight + 20;
       if (off) { e.style.display = 'none'; return; }
@@ -447,7 +454,7 @@
   var clock = new THREE.Clock(), vv = new THREE.Vector3(), tAll = 0;
   function pin(el, x, y, z) { vv.set(x, y, z).project(cam); var vis = vv.z < 1 && Math.abs(vv.x) < 1.1 && Math.abs(vv.y) < 1.1; el.style.display = vis ? '' : 'none'; var px = (vv.x + 1) / 2 * innerWidth, hw = (el.offsetWidth || 0) / 2 + 6; px = Math.max(hw, Math.min(innerWidth - hw, px)); el.style.left = px + 'px'; el.style.top = ((1 - vv.y) / 2 * innerHeight) + 'px'; }
   function labelsPass() {
-    Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el) { if (!a.grp.visible) { a.el.style.display = 'none'; } else { pin(a.el, a.grp.position.x, a.grp.position.y + (a.mode === 'sit' ? 1.62 : 2.0), a.grp.position.z); } } });
+    Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el) { if (!a.grp.visible) { a.el.style.display = 'none'; } else { pin(a.el, a.grp.position.x, a.grp.position.y + (a.mode === 'sit' ? 1.5 : 1.95), a.grp.position.z); } } });
     declutter(); frameN++;
   }
   function frame() {
