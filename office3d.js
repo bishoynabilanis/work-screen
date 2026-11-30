@@ -86,15 +86,15 @@
   scene.add(sun);
 
   var camOrtho = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
-  var camPersp = new THREE.PerspectiveCamera(34, 1, 0.5, 260);
+  var camPersp = new THREE.PerspectiveCamera(26, 1, 0.5, 300);
   var camera = camOrtho, perspMode = false;
-  try { var pv = localStorage.getItem('o3-persp'); perspMode = true; void pv; } catch (e) { perspMode = false; }
+  perspMode = true; /* narrow-FOV perspective is the default (ortho looked flat); the toggle only lasts for the session */
   var target = new THREE.Vector3(9.5, 0, 10.5);
   var zoom = 1.55;
   var desiredTarget = target.clone();
   var desiredZoom = 1.55;
   var baseSpan = 30, initZoomDone = false;
-  var floorSel = 0, deptObjs = {}, mgrWalls = [], camMode = 'free', followId = '', followT = 0, camBtns = {}, az = 0, azU = 0, azUT = 0, elU = 0.8, elUT = 0.8, camDir = { x: 0.7071, z: 0.7071 }, cine = null, cineHome = null, cineDepth = 0, cineTimer = 0, lastTouch = -1e9, firstFeedDone = false;
+  var idleOff = false, floorSel = 0, deptObjs = {}, mgrWalls = [], camMode = 'free', followId = '', followT = 0, camBtns = {}, az = 0, azU = 0, azUT = 0, elU = 0.8, elUT = 0.8, camDir = { x: 0.7071, z: 0.7071 }, cine = null, cineHome = null, cineDepth = 0, cineTimer = 0, lastTouch = -1e9, firstFeedDone = false;
 
   function placeCamera() {
     var w = canvasWrap.clientWidth || 360, h = canvasWrap.clientHeight || 520;
@@ -104,7 +104,7 @@
     camDir.x = sT; camDir.z = cT;
     if (perspMode) {
       camera = camPersp; camera.aspect = aspect;
-      var dd = 40 / zoom, ce = Math.cos(elU), se = Math.sin(elU);
+      var dd = 52 / zoom, ce = Math.cos(elU), se = Math.sin(elU);
       camera.position.set(target.x + sT * ce * dd, target.y + se * dd, target.z + cT * ce * dd);
     } else {
       camera = camOrtho;
@@ -567,7 +567,7 @@
       var prevSt = rec.state; rec.state = stateKey(s.state);
       var stT = s.time ? Date.parse(s.time) : NaN; rec.last = isFinite(stT) ? stT : ((prevSt !== rec.state || rec.step !== String(s.step || '')) ? Date.now() : rec.last);
       if (firstFeedDone && prevSt && prevSt !== 'done' && rec.state === 'done' && !rec.away && cineDepth === 0) {
-        if (cineGo(new THREE.Vector3(rec.seat.x, 0, rec.seat.z), (host.classList.contains('o3-portrait') ? 2.6 : 2.4))) { cineEnd(2500); }
+        if (cineGo(new THREE.Vector3(rec.seat.x, 0, rec.seat.z), (host.classList.contains('o3-portrait') ? 2.6 : 2.4), 1)) { cineEnd(2500); }
       }
       rec.nameText = String(s.name || ''); rec.roleText = String(window.__roleOf ? window.__roleOf(s.title || '') : (s.title || ''));
       rec.step = String(s.step || '');
@@ -616,20 +616,45 @@
     });
   }
 
-  function smooth(k) { return k * k * (3 - 2 * k); }
+  var reduceMotion = false, camVel = { x: 0, y: 0, z: 0, lz: 0 }, camSmooth = 0.5, lastShotEnd = -1e9, shotStart = 0, shotPrio = 0, followDwell = 0, lastPos = {};
+  try { var rmq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)'); if (rmq) { reduceMotion = !!rmq.matches; var rmf = function (e) { reduceMotion = !!e.matches; }; if (rmq.addEventListener) { rmq.addEventListener('change', rmf); } else if (rmq.addListener) { rmq.addListener(rmf); } } } catch (e0) { reduceMotion = false; }
+  /* critically damped spring (Unity SmoothDamp), driven by real dt so speed is the same at any frame rate */
+  function smoothDamp(cur, tgt, key, st, dt) {
+    st = Math.max(0.0001, st); var om = 2 / st, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    var ch = cur - tgt, tmp = (camVel[key] + om * ch) * dt; camVel[key] = (camVel[key] - om * tmp) * ex;
+    var out = tgt + (ch + tmp) * ex;
+    if ((tgt - cur > 0) === (out > tgt)) { out = tgt; camVel[key] = 0; }
+    return out;
+  }
+  function stepCamera(dt) {
+    if (reduceMotion) { target.copy(desiredTarget); zoom = desiredZoom; camVel.x = camVel.y = camVel.z = camVel.lz = 0; return; }
+    var st = camSmooth;
+    target.x = smoothDamp(target.x, desiredTarget.x, 'x', st, dt);
+    target.y = smoothDamp(target.y, desiredTarget.y, 'y', st, dt);
+    target.z = smoothDamp(target.z, desiredTarget.z, 'z', st, dt);
+    /* zoom moves in log space so it feels even whether the shot is wide or close */
+    zoom = Math.exp(smoothDamp(Math.log(zoom), Math.log(desiredZoom), 'lz', st * 0.9, dt));
+  }
+  function shotTime(t, z) { var d = Math.hypot(t.x - target.x, t.z - target.z) / 14 + Math.abs(Math.log(z / zoom)) / 1.2; return Math.min(1.5, Math.max(0.55, 0.5 + d * 0.5)); }
   function startTween(t, z, ms) {
-    cine = { t0: performance.now(), dur: ms, fT: target.clone(), fZ: zoom, tT: t.clone(), tZ: z };
+    camSmooth = shotTime(t, z);
+    cine = { t0: performance.now(), dur: Math.max(ms || 0, camSmooth * 3000) };
     desiredTarget.copy(t); desiredZoom = z;
   }
-  function flyTo(t, z) { cineHome = null; startTween(t, z, 1200); }
-  function userTouch() { lastTouch = performance.now(); cine = null; cineHome = null; cineDepth = 0; clearTimeout(cineTimer); }
+  function flyTo(t, z) { cineHome = null; startTween(t, z, 0); }
+  function userTouch() { lastTouch = performance.now(); cine = null; cineHome = null; cineDepth = 0; shotPrio = 0; clearTimeout(cineTimer); camSmooth = 0.3; }
   // cinematic: slide/zoom to an event (3s, smoothstep), hold, then slide back to the wide view
-  function cineGo(t, z) {
-    if (performance.now() - lastTouch < 15000) { return false; }
+  // camera director: shots have a priority (3 handoff, 2 needs-attention, 1 plain done). Plain done never moves the camera.
+  // A shot holds at least 4s, a lower-priority shot cannot interrupt a higher one, and the same priority waits a 20s cooldown.
+  function cineGo(t, z, prio) {
+    var now = performance.now(); prio = prio || 1;
+    if (reduceMotion || prio < 2 && prio !== 3 || now - lastTouch < 15000) { return false; }
+    if (cineDepth > 0 && prio <= shotPrio) { return false; }
+    if (cineDepth === 0 && now - lastShotEnd < 20000 && prio < 3) { return false; }
     clearTimeout(cineTimer);
     if (!cineHome) { cineHome = { t: desiredTarget.clone(), z: desiredZoom }; }
-    cineDepth++;
-    startTween(t, z, 3000);
+    cineDepth = Math.max(cineDepth, 0) + 1; shotPrio = prio; shotStart = now;
+    startTween(t, z, 0);
     return true;
   }
   function cineEnd(holdMs) {
@@ -637,9 +662,10 @@
     cineDepth = Math.max(0, cineDepth - 1);
     if (cineDepth > 0) { return; }
     clearTimeout(cineTimer);
+    var left = Math.max(holdMs || 1200, 4000 - (performance.now() - shotStart));
     cineTimer = setTimeout(function () {
-      if (cineHome && cineDepth === 0) { var h = cineHome; cineHome = null; startTween(h.t, h.z, 3000); }
-    }, holdMs || 1200);
+      if (cineHome && cineDepth === 0) { var h = cineHome; cineHome = null; shotPrio = 0; lastShotEnd = performance.now(); startTween(h.t, h.z, 0); }
+    }, left);
   }
 
   // ---------- floors ----------
@@ -1023,7 +1049,7 @@
     var pts = routeTo(from, to);
     bubbleFor = from; bubbleEl.textContent = 'خلّصت ' + String(item.label || 'الشغل') + '، رايح أسلّمها لـ' + (to.nameText || 'زميلي'); bubbleEl.hidden = false;
     from.carry = true;
-    var cineOn = cineGo(new THREE.Vector3((from.seat.x + to.seat.x) / 2, 0, (from.seat.z + to.seat.z) / 2), Math.max(1.5, Math.min(2.2, 40 / (from.seat.distanceTo(to.seat) + 8))));
+    var cineOn = cineGo(new THREE.Vector3((from.seat.x + to.seat.x) / 2, 0, (from.seat.z + to.seat.z) / 2), Math.max(1.1, Math.min(2.2, 34 / (from.seat.distanceTo(to.seat) + 10))), 3);
     return followPath(from, pts, 3.4)
       .then(function () {
         g.rotation.y = Math.atan2(0, -1);
@@ -1263,7 +1289,7 @@
     if (!firstFeedDone) { return; }
     setTimeout(function () {
       if (!r.alert || r.hidden || cineDepth !== 0) { return; }
-      if (cineGo(new THREE.Vector3(r.seat.x, 0, r.seat.z), (host.classList.contains('o3-portrait') ? 2.6 : 2.4))) { cineEnd(4000); }
+      if (cineGo(new THREE.Vector3(r.seat.x, 0, r.seat.z), (host.classList.contains('o3-portrait') ? 2.6 : 2.4), 2)) { cineEnd(4000); }
     }, 2000);
   }
 
@@ -1283,37 +1309,52 @@
     qualityTick();
     var dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
     // camera easing
-    if (cine) {
-      var k = Math.min(1, (performance.now() - cine.t0) / cine.dur), sm = smooth(k);
-      target.copy(cine.fT).lerp(cine.tT, sm); zoom = cine.fZ + (cine.tZ - cine.fZ) * sm;
-      if (k >= 1) { cine = null; }
-    } else {
-      target.lerp(desiredTarget, 0.08);
-      zoom += (desiredZoom - zoom) * Math.min(1, dt * 7);
-    }
+    if (cine && performance.now() - cine.t0 >= cine.dur) { cine = null; }
+    if (!cine && camSmooth !== 0.45 && ptCount() === 0) { camSmooth += (0.45 - camSmooth) * Math.min(1, dt * 3); }
+    stepCamera(dt);
     if (camMode !== 'free' && !cine && ptCount() === 0) {
       var ct = clock.elapsedTime;
       if (camMode === 'orbit') {
-        azUT += dt * 0.28; elUT = 0.5; desiredZoom = 1.15; desiredTarget.set(12.5, 0, 8);
+        if (!reduceMotion) { azUT += dt * 0.28; } elUT = 0.5; desiredZoom = 1.15; desiredTarget.set(12.5, 0, 8);
       } else if (camMode === 'fly') {
         desiredTarget.set(12 + 10.5 * Math.sin(ct * 0.11), 0, 8 + 9 * Math.sin(ct * 0.07 + 1.2));
         desiredZoom = 1.3; elUT = 0.3; azUT = 0.55 * Math.sin(ct * 0.09);
       } else if (camMode === 'follow') {
-        if (ct - followT > 9 || !followId || !people[followId]) {
-          var run = Object.keys(people).filter(function (k) { return people[k].state === 'running' && k !== followId; });
-          if (!run.length) { run = Object.keys(people).filter(function (k) { return people[k].state === 'running'; }); }
-          if (run.length) { followId = run[Math.floor(Math.random() * run.length)]; followT = ct; }
+        /* pick by priority (walking a handoff > needs attention > longest-running), hold 10s, no random jumps */
+        var cur0 = people[followId], curBusy = cur0 && (cur0.away || cur0.state === 'running');
+        if (!followId || !cur0 || !curBusy || (ct - followT > 10 && !cur0.away)) {
+          var ks = Object.keys(people), pick = '';
+          var walker = ks.filter(function (k) { return people[k].away; })[0];
+          if (walker) { pick = walker; }
+          else {
+            var al = ks.filter(function (k) { return people[k].alert && !people[k].hidden; })[0];
+            if (al) { pick = al; }
+            else {
+              var rn = ks.filter(function (k) { return people[k].state === 'running' && k !== followId; });
+              if (!rn.length) { rn = ks.filter(function (k) { return people[k].state === 'running'; }); }
+              rn.sort(function (a, b) { return (people[a].last || 0) - (people[b].last || 0); });
+              pick = rn[0] || '';
+            }
+          }
+          if (pick && pick !== followId) { followId = pick; followT = ct; }
         }
         var fp = people[followId];
-        if (fp) { var pp = fp.away ? fp.person.group.position : fp.seat; desiredTarget.set(pp.x, 0, pp.z); desiredZoom = 2.6; elUT = 0.4; azUT += (0.9 - azUT) * dt * 0.3; }
+        if (fp) {
+          var pp = fp.away ? fp.person.group.position : fp.seat;
+          var lp = lastPos[followId], vx = 0, vz = 0;
+          if (lp && dt > 0) { vx = (pp.x - lp.x) / dt; vz = (pp.z - lp.z) / dt; }
+          lastPos[followId] = { x: pp.x, z: pp.z };
+          var sp = Math.hypot(vx, vz), lead = sp > 0.2 ? Math.min(2.2, sp * 0.6) / sp : 0;
+          desiredTarget.set(pp.x + vx * lead, 0, pp.z + vz * lead); desiredZoom = 2.4; elUT = 0.4; azUT += (0.9 - azUT) * dt * 0.3;
+        }
       }
     }
     mgrWalls.forEach(function (w) { var v = (camDir.x * w.nx + camDir.z * w.nz) > 0.12 ? 0.04 : 0.17; w.m.opacity += (v - w.m.opacity) * Math.min(1, dt * 6); w.m.depthWrite = false; });
-    azU += (azUT - azU) * Math.min(1, dt * 9); elU += (elUT - elU) * Math.min(1, dt * 9);
+    if (reduceMotion) { azU = azUT; elU = elUT; } else { azU += (azUT - azU) * Math.min(1, dt * 9); elU += (elUT - elU) * Math.min(1, dt * 9); }
     // slow orbit when idle in the wide view
-    var idle = !cine && !cineHome && ptCount() === 0 && performance.now() - lastTouch > 20000 && zoom < 2.2;
-    var azT = idle ? Math.sin(clock.elapsedTime * 0.07) * 0.4 : 0;
-    az += (azT - az) * (idle ? 0.012 : 0.05);
+    var idle = !reduceMotion && !idleOff && !cine && !cineHome && ptCount() === 0 && performance.now() - lastTouch > 20000 && zoom < 2.2;
+    var azT = idle ? Math.sin(clock.elapsedTime * 0.07) * 0.22 : 0;
+    az += (azT - az) * (1 - Math.exp(-dt * (idle ? 0.7 : 3)));
     placeCamera();
     var portrait = (canvasWrap.clientWidth || 1) / (canvasWrap.clientHeight || 1) < 0.85;
     var showRole = zoom > (portrait ? 3.4 : 2.4);
@@ -1711,6 +1752,8 @@
     perspMode = !perspMode; try { localStorage.setItem('o3-persp', perspMode ? '1' : '0'); } catch (e) { /* ok */ }
     syncViewBtn();
   });
+  var rotBtn = document.createElement('button'); rotBtn.type = 'button'; rotBtn.textContent = 'ثبّت'; rotBtn.setAttribute('aria-label', 'إيقاف دوران الكاميرا التلقائي'); rotBtn.setAttribute('aria-pressed', 'false');
+  rotBtn.addEventListener('click', function () { idleOff = !idleOff; rotBtn.classList.toggle('on', idleOff); rotBtn.setAttribute('aria-pressed', idleOff ? 'true' : 'false'); });
   var camBar = document.createElement('div'); camBar.className = 'o3-cams';
   function setCamMode(m) {
     camMode = m;
@@ -1721,6 +1764,7 @@
     var b = document.createElement('button'); b.type = 'button'; b.textContent = p[1]; b.addEventListener('click', function () { userTouch(); setCamMode(p[0]); });
     camBtns[p[0]] = b; camBar.appendChild(b);
   });
+  camBar.appendChild(rotBtn);
   var fsBtn = document.createElement('button'); fsBtn.type = 'button'; fsBtn.className = 'o3-fs-btn'; fsBtn.textContent = 'ملء الشاشة'; fsBtn.setAttribute('aria-label', 'ملء الشاشة');
   function isFs() { return document.documentElement.classList.contains('o3-fs'); }
   function setFs(on) {
