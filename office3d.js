@@ -701,6 +701,8 @@
     Object.keys(deptObjs).forEach(function (id) { var v = deptVisible(id); deptObjs[id].forEach(function (ob) { ob.visible = v; }); });
     Object.keys(people).forEach(function (pid) { var r = people[pid]; r.hidden = !deptVisible(r.dept); });
     Object.keys(zoneInfo).forEach(function (zid) { zoneInfo[zid].hidden = !deptVisible(zid); });
+    /* R4: opening a floor shows ONLY that floor; whole floor groups (walls, glass, props, anything not tagged to a dept) are hidden too */
+    Object.keys(floorGroups || {}).forEach(function (k) { floorGroups[k].visible = !floorSel || +k === floorSel; });
   }
   var FLOOR_DY = { 1: 0, 2: 6.5, 3: 13, 4: 19.5 }, floorGroups = {}, buildOn = false, glassObjs = [];
   function groupFloors() {
