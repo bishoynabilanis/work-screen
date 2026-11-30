@@ -49,7 +49,68 @@ function apply(feed, events, nowMs) {
   if (n) { out.updated = new Date(newest).toISOString().replace(/\.\d+Z$/, 'Z'); }
   return { feed: out, changed: n > 0, n: n };
 }
-module.exports = { topicUrl: topicUrl, parseStream: parseStream, apply: apply, AL: AL };
+/* ---- Task chains (new screen). A hop line on the status topic says: this person finished their step on this task and passed it on.
+   {"task":"slug","from":"salwa","to":"ibrahim|reem|owner","role":"maker|review1..review5|manager","state":"done"}
+   feed.json gets tasks[]: { id, title, chain: [ { who, role, state: pending|active|done, at } ] }.
+   The topic name is public, so anyone could post a line. Nothing a line says is shown as text: the title is the maker's own roster title (never taken from the line),
+   there is no say or job field, an unknown person or role drops the line, a sender may hold at most PER_SENDER tasks, and at most NEW_PER_RUN new tasks appear per run. ---- */
+var ROLES = { maker: 0, review1: 1, review2: 2, review3: 3, review4: 4, review5: 5, manager: 6 };
+var NEXT_ROLE = ['review1', 'review2', 'review3', 'review4', 'review5', 'manager'];
+var TASK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+var MAX_TASKS = 30, PER_SENDER = 5, NEW_PER_RUN = 10;
+function parseHops(text) {
+  var out = [];
+  String(text || '').split('\n').forEach(function (line) {
+    var m; try { m = JSON.parse(line); } catch (e) { return; }
+    if (!m || m.event !== 'message' || typeof m.message !== 'string' || !(m.time > 0)) { return; }
+    var b; try { b = JSON.parse(m.message); } catch (e) { return; }
+    if (!b || typeof b !== 'object' || Array.isArray(b)) { return; }
+    if (typeof b.task !== 'string' || !TASK_ID.test(b.task)) { return; }
+    if (typeof b.role !== 'string' || !(b.role in ROLES) && b.role !== 'owner') { return; }
+    if (b.state !== undefined && b.state !== 'done') { return; }
+    var from = typeof b.from === 'string' ? b.from.slice(0, 40) : '', to = typeof b.to === 'string' ? b.to.slice(0, 40) : '';
+    if (!from || !to) { return; }
+    out.push({ ms: m.time * 1000, task: b.task, role: b.role, from: from, to: to });
+  });
+  return out;
+}
+function whoId(staff, v) {
+  if (v === 'reem' || v === 'mgr') { return 'reem'; }
+  if (v === 'owner') { return 'owner'; }
+  var s = findStaff(staff, { id: v, name: '' }); return s ? String(s.id) : '';
+}
+function isoS(ms) { return new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z'); }
+/* Returns { feed, changed, n }. New hops are merged into the stored chain by who and role. A stored step is never removed because the stream window moved on. */
+function applyChain(feed, hops, nowMs) {
+  var out = JSON.parse(JSON.stringify(feed)), staff = Array.isArray(out.staff) ? out.staff : [], tasks = Array.isArray(out.tasks) ? out.tasks : [], before = JSON.stringify(tasks), fresh = 0;
+  function find(id) { for (var k = 0; k < tasks.length; k++) { if (tasks[k].id === id) { return tasks[k]; } } return null; }
+  function makerOf(t) { return t.chain.length && t.chain[0].role === 'maker' ? t.chain[0].who : ''; }
+  function titleOf(t) { var w = makerOf(t), s = w ? findStaff(staff, { id: w, name: '' }) : null; return s && typeof s.title === 'string' ? s.title : ''; }
+  hops.filter(function (h) { return h.ms <= nowMs + FUTURE_MS; }).sort(function (a, b) { return a.ms - b.ms; }).forEach(function (h) {
+    var from = whoId(staff, h.from), to = whoId(staff, h.to);
+    if (!from || !to || from === to || from === 'owner') { return; }
+    var role = h.role === 'owner' ? 'manager' : h.role, t = find(h.task);
+    if (!t) {
+      if (role !== 'maker' || from === 'reem') { return; }          /* a task starts with a maker's finish */
+      if (fresh >= NEW_PER_RUN) { return; }
+      if (tasks.filter(function (x) { return makerOf(x) === from; }).length >= PER_SENDER) { return; }
+      t = { id: h.task, title: '', chain: [] }; tasks.push(t); fresh++;
+    }
+    var i, e = null, f = null;
+    for (i = 0; i < t.chain.length; i++) { if (t.chain[i].who === from && t.chain[i].role === role) { e = t.chain[i]; } }
+    if (!e) { e = { who: from, role: role, state: 'done', at: '' }; t.chain.push(e); }
+    if (!(e.state === 'done' && Date.parse(e.at) > h.ms)) { e.state = 'done'; e.at = isoS(h.ms); }
+    var nr = to === 'owner' ? 'owner' : to === 'reem' ? 'manager' : NEXT_ROLE[Math.min(ROLES[role], 4)];
+    for (i = 0; i < t.chain.length; i++) { if (t.chain[i].who === to && t.chain[i].role === nr) { f = t.chain[i]; } }
+    if (!f) { t.chain.push({ who: to, role: nr, state: 'active', at: '' }); }
+    t.title = titleOf(t);
+  });
+  if (tasks.length > MAX_TASKS) { tasks = tasks.slice(tasks.length - MAX_TASKS); }   /* oldest go first */
+  out.tasks = tasks;
+  var changed = JSON.stringify(tasks) !== before;
+  return { feed: out, changed: changed, n: changed ? 1 : 0 };
+}
+module.exports = { topicUrl: topicUrl, parseStream: parseStream, apply: apply, AL: AL, parseHops: parseHops, applyChain: applyChain };
 
 if (require.main === module) {
   var file = path.join(ROOT, 'feed.json'), url = topicUrl(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'));
@@ -57,8 +118,8 @@ if (require.main === module) {
   var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 20000);
   fetch(url, { signal: ctl.signal }).then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.text(); }).then(function (t) {
     clearTimeout(tm);
-    var old = JSON.parse(fs.readFileSync(file, 'utf8')), r = apply(old, parseStream(t), Date.now());
-    console.log('feed: ' + (r.changed ? r.n + ' workers updated' : 'unchanged'));
-    if (r.changed) { fs.writeFileSync(file, JSON.stringify(r.feed, null, 2) + '\n'); }
+    var old = JSON.parse(fs.readFileSync(file, 'utf8')), r = apply(old, parseStream(t), Date.now()), c = applyChain(r.feed, parseHops(t), Date.now());
+    console.log('feed: ' + (r.changed ? r.n + ' workers updated' : 'workers unchanged') + ', ' + (c.changed ? c.n + ' tasks updated' : 'tasks unchanged'));
+    if (r.changed || c.changed) { fs.writeFileSync(file, JSON.stringify(c.feed, null, 2) + '\n'); }
   }).catch(function (e) { console.log('feed: skipped (' + (e && e.message ? e.message : 'error') + ')'); });
 }

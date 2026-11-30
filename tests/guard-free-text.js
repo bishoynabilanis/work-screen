@@ -28,5 +28,10 @@ if (fs.existsSync(wxPath)) {
     if (typeof wx.updated !== 'string' || !(Date.parse(wx.updated) > 0)) { bad.push('weather.json updated must be a date string'); }
   }
 }
+/* Task chains: only these keys, so no free-text field can ride along. */
+(feed.tasks || []).forEach(function (t) {
+  Object.keys(t).forEach(function (k) { if (['id', 'title', 'chain'].indexOf(k) < 0) { bad.push('feed.json task ' + t.id + ' has field ' + k); } });
+  (t.chain || []).forEach(function (e) { Object.keys(e).forEach(function (k) { if (['who', 'role', 'state', 'at'].indexOf(k) < 0) { bad.push('feed.json task ' + t.id + ' chain step has field ' + k); } }); });
+});
 if (bad.length) { console.error('GUARD FAILED:\n' + bad.join('\n')); process.exit(1); }
 console.log('guard ok: free text off, feed.json clean, service worker does not store feed.json');
