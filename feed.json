@@ -3,40 +3,49 @@
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
-    "state": "شغّالة"
+    "state": "شغّالة",
+    "g": "f"
   },
   "departments": [
     {
       "id": "content",
-      "name": "قسم المحتوى والسوشيال"
+      "name": "قسم المحتوى والسوشيال",
+      "floor": 4
     },
     {
       "id": "trend",
-      "name": "قسم تريند رادار"
+      "name": "قسم تريند رادار",
+      "floor": 1
     },
     {
       "id": "video",
-      "name": "قسم الفيديو وتيك توك"
+      "name": "قسم الفيديو وتيك توك",
+      "floor": 2
     },
     {
       "id": "jessica",
-      "name": "قسم تطبيق جيسيكا"
+      "name": "قسم تطبيق جيسيكا",
+      "floor": 5
     },
     {
       "id": "seo",
-      "name": "قسم SEO والتحليلات"
+      "name": "قسم SEO والتحليلات",
+      "floor": 3
     },
     {
       "id": "tools",
-      "name": "قسم الأدوات"
+      "name": "قسم الأدوات",
+      "floor": 7
     },
     {
       "id": "mail",
-      "name": "قسم الإيميل والأخبار"
+      "name": "قسم الإيميل والأخبار",
+      "floor": 6
     },
     {
       "id": "qa",
-      "name": "قسم المراجعة والجودة"
+      "name": "قسم المراجعة والجودة",
+      "floor": 8
     }
   ],
   "staff": [
@@ -47,7 +56,8 @@
       "dept": "content",
       "level": "lead",
       "state": "done",
-      "time": "2026-11-27T13:16:35+04:00"
+      "time": "2026-11-27T13:16:35+04:00",
+      "g": "f"
     },
     {
       "id": "c2",
@@ -56,7 +66,8 @@
       "dept": "content",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "c3",
@@ -65,7 +76,8 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "c4",
@@ -74,7 +86,8 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "c5",
@@ -83,7 +96,8 @@
       "dept": "content",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "c6",
@@ -92,7 +106,8 @@
       "dept": "content",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-27T13:16:35+04:00"
+      "time": "2026-11-27T13:16:35+04:00",
+      "g": "f"
     },
     {
       "id": "r1",
@@ -101,7 +116,8 @@
       "dept": "trend",
       "level": "lead",
       "state": "running",
-      "time": "2026-11-27T13:16:35+04:00"
+      "time": "2026-11-27T13:16:35+04:00",
+      "g": "f"
     },
     {
       "id": "r2",
@@ -110,7 +126,8 @@
       "dept": "trend",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-30T06:53:33Z"
+      "time": "2026-11-30T06:53:33Z",
+      "g": "m"
     },
     {
       "id": "r3",
@@ -119,7 +136,8 @@
       "dept": "trend",
       "level": "specialist",
       "state": "blocked",
-      "time": "2026-11-27T13:16:35+04:00"
+      "time": "2026-11-27T13:16:35+04:00",
+      "g": "m"
     },
     {
       "id": "v1",
@@ -128,7 +146,8 @@
       "dept": "video",
       "level": "lead",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "v2",
@@ -137,7 +156,8 @@
       "dept": "video",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "v3",
@@ -146,7 +166,8 @@
       "dept": "video",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-27T13:16:35+04:00"
+      "time": "2026-11-27T13:16:35+04:00",
+      "g": "m"
     },
     {
       "id": "j1",
@@ -155,7 +176,8 @@
       "dept": "jessica",
       "level": "lead",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "j2",
@@ -164,7 +186,8 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "j3",
@@ -173,7 +196,8 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "j4",
@@ -182,7 +206,8 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-30T05:03:28Z"
+      "time": "2026-11-30T05:03:28Z",
+      "g": "f"
     },
     {
       "id": "j5",
@@ -191,7 +216,8 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "j6",
@@ -200,7 +226,8 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "s1",
@@ -209,7 +236,8 @@
       "dept": "seo",
       "level": "lead",
       "state": "running",
-      "time": "2026-11-27T13:16:35+04:00"
+      "time": "2026-11-27T13:16:35+04:00",
+      "g": "m"
     },
     {
       "id": "s2",
@@ -218,7 +246,8 @@
       "dept": "seo",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-30T06:33:27Z"
+      "time": "2026-11-30T06:33:27Z",
+      "g": "f"
     },
     {
       "id": "s3",
@@ -227,7 +256,8 @@
       "dept": "seo",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "t1",
@@ -236,7 +266,8 @@
       "dept": "tools",
       "level": "lead",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "t2",
@@ -245,7 +276,8 @@
       "dept": "tools",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "t3",
@@ -254,7 +286,8 @@
       "dept": "tools",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "t4",
@@ -263,7 +296,8 @@
       "dept": "tools",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "m1",
@@ -272,7 +306,8 @@
       "dept": "mail",
       "level": "lead",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "m2",
@@ -281,7 +316,8 @@
       "dept": "mail",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "m3",
@@ -290,7 +326,8 @@
       "dept": "mail",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "m4",
@@ -299,7 +336,8 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-30T07:13:33Z"
+      "time": "2026-11-30T07:13:33Z",
+      "g": "f"
     },
     {
       "id": "m5",
@@ -308,7 +346,8 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-30T06:52:32Z"
+      "time": "2026-11-30T06:52:32Z",
+      "g": "m"
     },
     {
       "id": "m6",
@@ -317,7 +356,8 @@
       "dept": "mail",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "q1",
@@ -326,7 +366,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "q2",
@@ -335,7 +376,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "q3",
@@ -344,7 +386,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "q4",
@@ -353,7 +396,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "q5",
@@ -362,7 +406,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "q6",
@@ -371,7 +416,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-27T13:16:35+04:00"
+      "time": "2026-11-27T13:16:35+04:00",
+      "g": "m"
     },
     {
       "id": "q7",
@@ -380,7 +426,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-27T13:16:35+04:00"
+      "time": "2026-11-27T13:16:35+04:00",
+      "g": "f"
     },
     {
       "id": "q8",
@@ -389,7 +436,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "q9",
@@ -398,7 +446,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "q10",
@@ -407,7 +456,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "q11",
@@ -416,7 +466,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "q12",
@@ -425,7 +476,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "m"
     },
     {
       "id": "q13",
@@ -434,7 +486,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00"
+      "time": "2026-11-26T17:56:00+04:00",
+      "g": "f"
     },
     {
       "id": "q14",
@@ -443,7 +496,8 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-29T18:19:28Z"
+      "time": "2026-11-29T18:19:28Z",
+      "g": "m"
     },
     {
       "id": "t5",
@@ -452,7 +506,8 @@
       "dept": "tools",
       "level": "member",
       "state": "running",
-      "time": "2026-11-26T18:34:00+04:00"
+      "time": "2026-11-26T18:34:00+04:00",
+      "g": "m"
     },
     {
       "id": "t6",
@@ -460,7 +515,8 @@
       "title": "مطوّر الشاشة",
       "dept": "tools",
       "level": "member",
-      "state": "unknown"
+      "state": "unknown",
+      "g": "m"
     },
     {
       "id": "t7",
@@ -469,7 +525,8 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-11-30T07:11:38Z"
+      "time": "2026-11-30T07:11:38Z",
+      "g": "m"
     },
     {
       "id": "q15",
@@ -477,8 +534,10 @@
       "title": "مراجع صيانة أجهزة",
       "dept": "qa",
       "level": "specialist",
-      "state": "unknown"
+      "state": "unknown",
+      "g": "m"
     }
   ],
-  "handoffs": []
+  "handoffs": [],
+  "tasks": []
 }
