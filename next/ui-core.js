@@ -1,0 +1,69 @@
+/* New screen, panel logic with no DOM. Pure functions on feed.json, tested in tests/next-ui-test.js.
+   Everything shown comes from fixed Arabic phrases and from feed.json names. No free text from staff is ever displayed. */
+(function (root) {
+  'use strict';
+  var STATE = { running: 'شغّال', done: 'خلّص', waiting: 'مستني', blocked: 'واقف' };
+  var STALE_MS = 24 * 3600 * 1000;
+  function stateWord(s, nowMs) {
+    var t = Date.parse(s && s.time);
+    if (!s || !STATE[s.state] || !(t > 0) || nowMs - t > STALE_MS && s.state === 'running') { return { key: 'unknown', text: 'مفيش تحديث' }; }
+    return { key: s.state, text: STATE[s.state] };
+  }
+  function nameOf(feed, id) {
+    if (id === 'reem') { return (feed.assistant && feed.assistant.name) || 'ريم'; }
+    if (id === 'owner') { return 'بيشوي'; }
+    var s = (feed.staff || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    return s ? s.name : '';
+  }
+  /* The one phrase for a finished step, chosen by its role and by who gets it next. Never anything the sender typed. */
+  function phrase(role, toId) {
+    if (toId === 'owner') { return 'جاهز لبيشوي، مستني قرارك'; }
+    if (toId === 'reem') { return role === 'maker' ? 'خلّصت وسلّمت لريم' : 'راجعت وسلّمت لريم'; }
+    if (role === 'maker') { return 'خلّصت وسلّمت للمراجعة'; }
+    return 'راجعت واعتمدت وسلّمت للي بعدي';
+  }
+  /* Team chat: one line per finished step that has a next person. Newest first. */
+  function chatLines(feed) {
+    var out = [];
+    (feed.tasks || []).forEach(function (t) {
+      var c = t.chain || [];
+      c.forEach(function (e, i) {
+        if (e.state !== 'done' || !c[i + 1]) { return; }
+        var from = nameOf(feed, e.who), to = nameOf(feed, c[i + 1].who);
+        if (!from || !to) { return; }
+        out.push({ task: t.id, title: t.title || '', from: e.who, to: c[i + 1].who, fromName: from, toName: to, text: phrase(e.role, c[i + 1].who), at: e.at });
+      });
+    });
+    return out.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+  }
+  /* Tasks whose next step is the owner (Reem delivered, he has not decided). */
+  function waitingForOwner(feed) {
+    return (feed.tasks || []).filter(function (t) { var c = t.chain || [], l = c[c.length - 1]; return l && l.who === 'owner' && l.state === 'active'; });
+  }
+  function hasReviewer(t) { return (t.chain || []).some(function (e) { return /^review/.test(e.role); }); }
+  /* Work log: every task with how far it got, in plain words. */
+  function workLog(feed) {
+    return (feed.tasks || []).map(function (t) {
+      var c = t.chain || [], l = c[c.length - 1], status, who = l ? nameOf(feed, l.who) : '';
+      if (!l) { status = 'لسه ما بدأش'; }
+      else if (l.who === 'owner' && l.state === 'active') { status = 'مستني قرار بيشوي'; }
+      else if (l.state === 'active') { status = 'عند ' + who; }
+      else { status = 'خلّص عند ' + who; }
+      return { id: t.id, title: t.title || 'شغلة', status: status, steps: c.length, done: c.filter(function (e) { return e.state === 'done'; }).length, reviewer: hasReviewer(t) ? '' : 'لسه مفيش مراجع', last: l ? (l.at || '') : '' };
+    });
+  }
+  /* Org chart: owner, Reem, then each department (in floor order) with its people. Leads first. */
+  function orgTree(feed, nowMs) {
+    var deps = (feed.departments || []).slice().sort(function (a, b) { return (a.floor || 99) - (b.floor || 99); });
+    return {
+      owner: { id: 'owner', name: 'بيشوي', role: 'المالك' },
+      reem: { id: 'reem', name: (feed.assistant && feed.assistant.name) || 'ريم', role: (feed.assistant && feed.assistant.title) || 'المديرة' },
+      departments: deps.map(function (d) {
+        var people = (feed.staff || []).filter(function (s) { return s.dept === d.id; }).sort(function (a, b) { return (a.level === 'lead' ? 0 : 1) - (b.level === 'lead' ? 0 : 1); });
+        return { id: d.id, name: d.name, floor: d.floor, people: people.map(function (s) { var w = stateWord(s, nowMs); return { id: String(s.id), name: s.name, role: s.title, lead: s.level === 'lead', state: w.key, stateText: w.text }; }) };
+      })
+    };
+  }
+  var api = { stateWord: stateWord, phrase: phrase, chatLines: chatLines, waitingForOwner: waitingForOwner, workLog: workLog, orgTree: orgTree, hasReviewer: hasReviewer, nameOf: nameOf };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = api; } else { root.NextUICore = api; }
+})(typeof self !== 'undefined' ? self : this);

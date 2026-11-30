@@ -1,0 +1,6 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>لوحات المكتب الجديد</title>
+<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="ui.css"><style>body{margin:0;background:#070d18}</style></head>
+<body><div id="nx-ui"></div>
+<script src="ui-core.js"></script><script src="ui.js"></script>
+<script>fetch('../feed.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(f){var u=NextUI.mount(document.getElementById('nx-ui'),{feed:f});var q=location.hash.slice(1);if(q){u.open(q);}});</script>
+</body></html>
