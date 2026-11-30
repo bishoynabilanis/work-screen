@@ -1651,6 +1651,16 @@
     boardTex.needsUpdate = true;
   }
   drawBoard(0, 0, null, []);
+  // R9: every ~75s the camera swings to the achievements board and holds ~5s once settled (8s from start, the move takes ~3s), then returns (same director rules: never while the user is touching, frozen or reduced-motion)
+  var BOARD_EVERY = 75000, boardLast = performance.now();
+  function boardShot() {
+    var now = performance.now();
+    if (document.hidden || camMode !== 'free' || cineDepth > 0 || cineHome || cine || shotPrio > 0 || now - boardLast < BOARD_EVERY) { return false; }
+    var pr = (canvasWrap.clientWidth || 1) / (canvasWrap.clientHeight || 1) < 0.85;
+    if (cineGo(new THREE.Vector3(7.8, 1.0, -7.0), pr ? 0.9 : 1.25, 2)) { boardLast = now; cineEnd(8000); return true; }
+    return false;
+  }
+  setInterval(boardShot, 5000);
 
   // ---------- optional ambient office sound (synthesized in the browser, no audio files) ----------
   var ambient = { ctx: null, on: false, nodes: null, timer: 0 };
@@ -2025,6 +2035,6 @@
   })();
   window.__o3dbg = { live: function () { return { az: az, azU: azU, el: elU, zoom: zoom, tx: target.x, tz: target.z }; }, people: people, charTpl: charTpl, cam: function () { return { az: azUT, el: elUT, zoom: desiredZoom, tx: desiredTarget.x, tz: desiredTarget.z }; } };
   initCharacters();
-  window.Office3D = { ready: true, snapshot: function () { try { renderFinal(); return renderer.domElement.toDataURL('image/png'); } catch (e) { return ''; } }, search: function (q, f, fly) { srch.q = String(q || ''); srch.f = f || 'all'; srch.on = !!srch.q.trim() || srch.f !== 'all'; return applySearch(!!fly); }, setFloor: setFloor, update: safeUpdate, walk: walk, flyTo: flyTo, setLowPower: setLowPower, focus: function (id) { var z = zoneInfo[id]; if (z) { flyTo(new THREE.Vector3(z.cx, 0, z.cz), id === 'qa' ? 1.7 : 2.4); } } };
+  window.Office3D = { ready: true, snapshot: function () { try { renderFinal(); return renderer.domElement.toDataURL('image/png'); } catch (e) { return ''; } }, search: function (q, f, fly) { srch.q = String(q || ''); srch.f = f || 'all'; srch.on = !!srch.q.trim() || srch.f !== 'all'; return applySearch(!!fly); }, setFloor: setFloor, update: safeUpdate, walk: walk, flyTo: flyTo, setLowPower: setLowPower, boardShot: function (force) { if (force) { boardLast = -1e9; } return boardShot(); }, focus: function (id) { var z = zoneInfo[id]; if (z) { flyTo(new THREE.Vector3(z.cx, 0, z.cz), id === 'qa' ? 1.7 : 2.4); } } };
   if (hint) { hint.hidden = false; }
 })();
