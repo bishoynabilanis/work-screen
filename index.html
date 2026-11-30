@@ -1,34 +1,29 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070d18">
-  <meta name="color-scheme" content="dark">
-  <meta name="description" content="مكتب الشغل — شاشة حية للمديرة والأقسام والتسليمات">
-  <meta name="robots" content="noindex,nofollow">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="مكتب الشغل">
-  <meta property="og:locale" content="ar_AR">
-  <meta property="og:url" content="https://bishoynabilanis.github.io/work-screen/">
-  <meta property="og:title" content="مكتب الشغل">
-  <meta property="og:description" content="شاشة حية بتوري مين شغال ومين مستني ومين خلّص">
-  <meta property="og:image" content="https://bishoynabilanis.github.io/work-screen/og-card.jpg">
-  <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="مكتب الشغل، مشهد المكتب">
-  <meta name="twitter:card" content="summary_large_image">
-  <title>مكتب الشغل</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="1-icon-180.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="2-icon-192.png">
-  <link rel="preload" href="4-kufi-regular.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="5-kufi-bold.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="themes.css">
-  <link rel="stylesheet" href="a11y.css">
-<script>location.replace('next/combined.html' + location.search + location.hash);</script>
-<noscript><meta http-equiv="refresh" content="0;url=next/combined.html"></noscript>
-<style>html,body{margin:0;height:100%;background:#070d18;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center}a{color:#22d3ee;font-size:18px;padding:14px}</style></head>
-<body><a href="next/combined.html">مكتب الشغل</a></body></html>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مكتب الشغل (النسخة الجديدة)</title>
+<style>
+html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:system-ui,"Noto Kufi Arabic","Noto Sans Arabic",sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;touch-action:none}#c canvas{width:100%;height:100%;display:block}
+#lab{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;transform:translate(-50%,-100%);background:rgba(20,20,24,.62);color:#fff;font-size:14px;padding:2px 8px;border-radius:10px;white-space:nowrap;will-change:left,top}
+.pill b{font-weight:600}.pill i{font-style:normal;opacity:.7;margin-inline-start:4px}
+.pill:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#8a8f98;margin-inline-end:5px}
+.pill.run:before{background:#3bd38c}.pill.wait:before{background:#e8a33a}.pill.done:before{background:#4a90d9}
+.pill.compact i{display:none}.pill:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:rgba(20,20,24,.6)}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#111;font-size:13px;padding:6px 10px;border-radius:12px;box-shadow:0 2px 8px #0004;max-width:220px;white-space:normal;text-align:center;line-height:1.35}
+.bub:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+.tag{position:absolute;transform:translate(-50%,-100%);background:#f0b44a;color:#222;font-size:11px;padding:2px 7px;border-radius:9px;white-space:nowrap;font-weight:600}
+#bar{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:75vw;direction:ltr;z-index:5}
+#bar button,#fl button{border:0;border-radius:9px;padding:7px 12px;background:#fff;box-shadow:0 1px 4px #0003;font:inherit;font-size:13px;cursor:pointer}#bar button.o{background:#f0b44a}
+#fl{position:fixed;left:10px;top:60px;display:flex;flex-direction:column;gap:4px;direction:rtl;z-index:5;max-height:calc(100% - 140px);overflow:auto}
+#fl button{text-align:right;padding:5px 10px;font-size:12px;background:#fffd;display:flex;gap:6px;align-items:center}#fl button.on{background:#f0b44a}#fl b{min-width:16px;text-align:center}#fl small{opacity:.65}
+#wait{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;background:#f0b44a;border-radius:10px;padding:7px 12px;font-size:13px;z-index:5}
+#chain{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;background:#15151ae6;color:#fff;border-radius:14px;padding:8px 12px;font-size:12px;z-index:5;max-width:94vw;overflow:auto;direction:rtl}
+#chain .st{padding:3px 8px;border-radius:9px;background:#2a2a32;white-space:nowrap}#chain .st.done{background:#2b6b4a}#chain .st.act{background:#f0b44a;color:#111}
+#chain .ar{opacity:.5}#chain .ti{font-weight:700;margin-inline-end:8px}
+#test{position:fixed;bottom:60px;right:10px;background:#c0392b;color:#fff;font-size:11px;padding:3px 8px;border-radius:8px;z-index:5;display:none}
+#log{position:fixed;top:60px;right:10px;width:230px;max-height:35vh;overflow:hidden;background:#15151acc;color:#eee;border-radius:12px;padding:8px 10px;font-size:12px;z-index:4;direction:rtl;line-height:1.5}
+@media (max-width:700px){#log{display:none}#fl button{background:#fff9;box-shadow:none;padding:3px 7px}#fl small,#fl button span{display:none}#fl{left:4px}#fl button{min-width:30px;justify-content:center}.pill{background:rgba(20,20,24,.55)}}
+</style></head><body><div id="c"></div><div id="lab"></div>
+<div id="bar"><button class="o" id="bTop">Top view</button><button id="bWork">Work floor</button><button id="bLounge">Lounge</button><button id="bStairs">Stairs</button><button class="o" id="bFollow">Follow</button></div>
+<div id="wait" hidden></div><div id="fl"></div><div id="log"></div><div id="chain" hidden></div><div id="test">TEST DATA</div>
+<script src="../7-three.min.js"></script><script src="chars.js"></script><script src="traffic.js"></script><script src="office-next.js"></script></body></html>

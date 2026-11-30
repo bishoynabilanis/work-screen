@@ -1,0 +1,50 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مكتب الشغل (النسخة الجديدة)</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="ui.css">
+<style>
+html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:system-ui,"Noto Kufi Arabic","Noto Sans Arabic",sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;touch-action:none}#c canvas{width:100%;height:100%;display:block}
+#lab{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;transform:translate(-50%,-100%);background:rgba(20,20,24,.84);color:#fff;font-size:14px;padding:2px 8px;border-radius:10px;white-space:nowrap;will-change:left,top}
+.pill b{font-weight:600}.pill i{font-style:normal;opacity:.7;margin-inline-start:4px}
+.pill:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#8a8f98;margin-inline-end:5px}
+.pill.run:before{background:#3bd38c}.pill.wait:before{background:#e8a33a}.pill.done:before{background:#4a90d9}
+.pill.compact i{display:none}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#111;font-size:13px;padding:6px 10px;border-radius:12px;box-shadow:0 2px 8px #0004;max-width:220px;white-space:normal;text-align:center;line-height:1.35}
+.bub:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+.tag{position:absolute;transform:translate(-50%,-100%);background:#f0b44a;color:#222;font-size:11px;padding:2px 7px;border-radius:9px;white-space:nowrap;font-weight:600}
+#bar{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:75vw;direction:ltr;z-index:5}
+#bar button,#fl button{border:0;border-radius:9px;padding:7px 12px;background:#fff;box-shadow:0 1px 4px #0003;font:inherit;font-size:13px;cursor:pointer}#bar button.o{background:#f0b44a}
+#fl{position:fixed;left:10px;top:60px;display:flex;flex-direction:column;gap:4px;direction:rtl;z-index:5;max-height:calc(100% - 140px);overflow:auto}
+#fl button{text-align:right;padding:5px 10px;font-size:12px;background:#fffd;display:flex;gap:6px;align-items:center}#fl button.on{background:#f0b44a}#fl b{min-width:16px;text-align:center}#fl small{opacity:.65}
+#wait{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;background:#f0b44a;border-radius:10px;padding:7px 12px;font-size:13px;z-index:5}
+#chain{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;background:#15151ae6;color:#fff;border-radius:14px;padding:8px 12px;font-size:12px;z-index:5;max-width:94vw;overflow:auto;direction:rtl}
+#chain .st{padding:3px 8px;border-radius:9px;background:#2a2a32;white-space:nowrap}#chain .st.done{background:#2b6b4a}#chain .st.act{background:#f0b44a;color:#111}
+#chain .ar{opacity:.5}#chain .ti{font-weight:700;margin-inline-end:8px}
+#test{position:fixed;bottom:60px;right:10px;background:#c0392b;color:#fff;font-size:11px;padding:3px 8px;border-radius:8px;z-index:5;display:none}
+#log{position:fixed;top:60px;right:10px;width:230px;max-height:35vh;overflow:hidden;background:#15151acc;color:#eee;border-radius:12px;padding:8px 10px;font-size:12px;z-index:4;direction:rtl;line-height:1.5}
+@media (max-width:700px){#log{display:none}#fl button{background:#fff9;box-shadow:none;padding:3px 7px}#fl small,#fl button span{display:none}#fl{left:4px}#fl button{min-width:30px;justify-content:center}}
+/* combined page: the panels sit on top of the scene; the scene's own test chrome is hidden (panels replace it). */
+#nx-ui{position:fixed;top:0;left:0;right:0;z-index:20;pointer-events:none;max-height:100%;display:flex;flex-direction:column}#nx-ui .nx-bar,#nx-ui .nx-sheet{pointer-events:auto}
+#bar,#wait,#log,#test{display:none!important}
+.say{position:absolute;transform:translate(-50%,-100%);width:max-content;max-width:min(260px,70vw);background:#070d18;color:#fff;border:2px solid #22d3ee;border-radius:14px;padding:6px 12px;font-size:16px;line-height:1.45;text-align:center;white-space:normal;overflow-wrap:anywhere;direction:rtl;pointer-events:none;box-shadow:0 2px 8px #0006}
+#sayD{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:#070d1899;direction:rtl;font-family:inherit}#sayD[hidden]{display:none}
+#sayD div{background:#070d18;color:#fff;border:2px solid #22d3ee;border-radius:16px;padding:14px;width:min(340px,90vw);display:flex;flex-direction:column;gap:10px}
+#sayD p{margin:0;font-size:14px;line-height:1.5}#sayD textarea{min-height:88px;font:16px/1.45 inherit;font-family:inherit;border-radius:10px;border:2px solid #22d3ee;background:#fff;color:#070d18;padding:8px;direction:rtl;-webkit-user-select:text;user-select:text;resize:none}
+#sayD .r{display:flex;gap:8px}#sayD button{flex:1;min-height:44px;border-radius:12px;border:2px solid #22d3ee;background:#070d18;color:#fff;font:700 14px/1 inherit;font-family:inherit}#sayD button.p{background:#22d3ee;color:#070d18}
+#vw{position:fixed;right:8px;bottom:108px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:6px;direction:rtl;font-family:inherit}#vw button{min-height:44px;min-width:44px;padding:0 14px;border:2px solid #22d3ee;border-radius:12px;background:#070d18;color:#fff;font:700 14px/1 inherit;font-family:inherit;box-shadow:0 2px 8px #0006}#vw button.on{background:#22d3ee;color:#070d18}#vwL{display:flex;flex-direction:column;gap:6px}#vwL[hidden]{display:none}
+@media (max-height:700px){#vwL:not([hidden]){display:flex;flex-direction:column;flex-wrap:wrap-reverse;justify-content:flex-end;align-content:flex-end;gap:6px;max-height:calc(100vh - 250px)}}
+@media (max-height:520px){.foot{left:auto!important;right:8px!important;bottom:8px!important}#vw{bottom:56px}#vwL:not([hidden]){display:flex;flex-direction:column;flex-wrap:wrap-reverse;justify-content:flex-end;align-content:flex-end;gap:6px;max-height:calc(100vh - 190px)}}
+</style></head><body><div id="c"></div><div id="lab"></div>
+<div id="bar"><button class="o" id="bTop">Top view</button><button id="bWork">Work floor</button><button id="bLounge">Lounge</button><button id="bStairs">Stairs</button><button class="o" id="bFollow">Follow</button></div>
+<div id="wait" hidden></div><div id="fl"></div><div id="log"></div><div id="chain" hidden></div><div id="test">TEST DATA</div>
+<div id="vw"><div id="vwL" hidden><button data-v="building">المبنى</button><button data-v="work">الدور</button><button data-v="tv">الشاشة</button><button data-v="top">من فوق</button><button data-v="stairs">السلّم</button><button data-v="lounge">الصالة</button><button id="vwS">كلامي فوق الشخصية</button><button id="vwF" class="on">تابع اللي بيمشي</button></div><button id="vwT">الكاميرا</button></div>
+<script>(function(){var L=document.getElementById('vwL'),T=document.getElementById('vwT'),F=document.getElementById('vwF');T.onclick=function(){L.hidden=!L.hidden;T.classList.toggle('on',!L.hidden);};[].forEach.call(L.querySelectorAll('button[data-v]'),function(b){b.onclick=function(){if(window.Office3D){Office3D.preset(b.dataset.v);}L.hidden=true;T.classList.remove('on');};});F.onclick=function(){var o=!Office3D.isFollow();Office3D.follow(o);F.classList.toggle('on',o);};})();</script>
+<div id="sayD" hidden><div role="dialog" aria-label="كلامي"><p>اكتب كلامك. بيظهر فوق شخصيتك في مكتبك. بيتحفظ على جهازك بس، ومبيتبعتش لأي مكان.</p><textarea id="sayT" maxlength="140" aria-label="كلامي"></textarea><div class="r"><button class="p" id="sayOk">حفظ</button><button id="sayClr">مسح</button><button id="sayX">إغلاق</button></div></div></div>
+<script>(function(){var D=document.getElementById('sayD'),T=document.getElementById('sayT'),B=document.getElementById('vwS'),L=document.getElementById('vwL'),V=document.getElementById('vwT');function shut(){D.hidden=true;}B.onclick=function(){T.value=window.Office3D?Office3D.getSay():'';D.hidden=false;L.hidden=true;V.classList.remove('on');T.focus();};document.getElementById('sayOk').onclick=function(){if(window.Office3D){Office3D.setSay(T.value);}shut();};document.getElementById('sayClr').onclick=function(){T.value='';if(window.Office3D){Office3D.setSay('');}shut();};document.getElementById('sayX').onclick=shut;})();</script>
+<div id="nx-ui"></div>
+<script src="../7-three.min.js"></script><script src="chars.js"></script><script src="traffic.js"></script><script src="office-next.js"></script><script src="ui-core.js"></script><script src="ui.js"></script>
+<script>fetch('../feed.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(f){NextUI.mount(document.getElementById('nx-ui'),{feed:f});}).catch(function(){});</script>
+<footer class="foot" style="position:fixed;left:8px;bottom:58px;z-index:5;background:#070d18d9;color:#fff;border-radius:10px;font:14px/44px system-ui,sans-serif;direction:ltr"><a href="https://open-meteo.com/" rel="noopener noreferrer" dir="ltr" style="display:inline-block;min-height:44px;line-height:44px;padding:0 10px;font-size:14px;color:inherit;text-decoration:underline">Weather data: Open-Meteo.com</a></footer>
+</body></html>
