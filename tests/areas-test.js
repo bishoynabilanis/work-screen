@@ -7,7 +7,7 @@ var fs = require('fs'), path = require('path'), vm = require('vm'), root = path.
 var src = fs.readFileSync(path.join(root, 'office3d.js'), 'utf8'), css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 var M = process.env.AREAS_BAD;
 if (M === '1') { src = src.replace("else if (k === 'mgr') { flyTo(new THREE.Vector3(11.5, 0, -3.6), 3.2); }", "else if (k === 'mgr') { flyTo(new THREE.Vector3(11.5, 0, 9), 3.2); }"); }
-if (M === '2') { src = src.replace('var LX = 24.3, LZ = 20.0', 'var LX = 14.3, LZ = 12.0'); }
+if (M === '2') { src = src.replace(/var LX = [\d.]+, LZ = [\d.]+/, 'var LX = 14.3, LZ = 12.0'); }
 if (M === '4') { src = src.replace('floorBar.appendChild(areaBar);', "(host.querySelector('.o3-stage') || host).appendChild(areaBar);"); }
 if (M === '5') { src = src.replace('sofa(1.0, 1.9, 0, 0x4a5a78); sofa(1.0, -1.9, Math.PI, 0xc2410c);', 'sofa(1.0, 1.9, Math.PI, 0x4a5a78); sofa(1.0, -1.9, 0, 0xc2410c);'); }
 if (M === '3') { css = css.replace('min-height: 44px !important; min-width: 44px !important', 'min-height: 30px !important; min-width: 30px !important'); }
@@ -20,6 +20,9 @@ var T = ctx.THREE; chk(!!T, 'three.js loads');
 var bakeBlock = src.slice(src.indexOf('var BAKE_MAT'), src.lastIndexOf('/*', src.indexOf('IDEA70-END')));
 var loungeBlock = between('IDEA71-LOUNGE-BEGIN', 'IDEA71-LOUNGE-END').replace(/^[^\n]*\n/, '');
 var tabsBlock = between('IDEA71-AREAS-BEGIN', 'IDEA71-AREAS-END').replace(/^[^\n]*\n/, '');
+var FEED = JSON.parse(fs.readFileSync(path.join(root, 'feed.json'), 'utf8')), COUNT = {}; FEED.staff.forEach(function (m) { COUNT[m.dept] = (COUNT[m.dept] || 0) + 1; });
+var FPm = /var FP = \{ x0: ([-\d.]+), x1: ([-\d.]+), z0: ([-\d.]+), z1: ([-\d.]+) \}/.exec(src), FP = { x0: +FPm[1], x1: +FPm[2], z0: +FPm[3], z1: +FPm[4] };
+var LXZ = /var LX = ([\d.]+), LZ = ([\d.]+)/.exec(src), LXv = +LXZ[1], LZv = +LXZ[2];
 var CELL = +/var CELL = ([\d.]+)/.exec(src)[1], ROW = +/ROW = ([\d.]+)/.exec(src)[1];
 var BLOCKS = {}; /var BLOCKS = \{([\s\S]*?)\n  \};/.exec(src)[1].replace(/(\w+): \{ x: ([\d.]+), z: ([\d.]+), cols: (\d+) \}/g, function (m, k, x, z, c) { BLOCKS[k] = { x: +x, z: +z, cols: +c }; return m; });
 chk(Object.keys(BLOCKS).length === 8, 'desk blocks read from the file: ' + Object.keys(BLOCKS).length);
@@ -36,11 +39,11 @@ var Z = zoneInfo.lounge; chk(!!Z, 'zone entry for the lounge');
 if (Z) {
   chk(Z.name === 'الاستراحة' && Z.el && Z.el.textContent === 'الاستراحة', 'lounge label text is الاستراحة');
   chk(Z.el && Z.el.cls === 'o3-zone', 'lounge label uses the zone label class');
-  // on the floor: floor is 34 x 32 centred at (11.5, 8.5)
-  chk(Z.cx - Z.w / 2 >= -5.5 && Z.cx + Z.w / 2 <= 28.5 && Z.cz - Z.d / 2 >= -7.5 && Z.cz + Z.d / 2 <= 24.5, 'lounge is inside the floor');
+  // on the floor: the footprint is read from FP in office3d.js (the carpet is 1 unit smaller each way)
+  chk(Z.cx - Z.w / 2 >= FP.x0 + 0.5 && Z.cx + Z.w / 2 <= FP.x1 - 0.5 && Z.cz - Z.d / 2 >= FP.z0 + 0.5 && Z.cz + Z.d / 2 <= FP.z1 - 0.5, 'lounge is inside the floor');
   // clear of every desk block (block box = desks plus half a cell of margin) and of the offices (z < -1.5)
   var hit = [];
-  Object.keys(BLOCKS).forEach(function (k) { var b = BLOCKS[k], rows = k === 'qa' ? 2 : 3, x0 = b.x - CELL / 2, x1 = b.x + (b.cols - 1) * CELL + CELL / 2, z0 = b.z - ROW / 2, z1 = b.z + (rows - 1) * ROW + ROW / 2; if (Z.cx + Z.w / 2 > x0 && Z.cx - Z.w / 2 < x1 && Z.cz + Z.d / 2 > z0 && Z.cz - Z.d / 2 < z1) { hit.push(k); } });
+  Object.keys(BLOCKS).forEach(function (k) { var b = BLOCKS[k], rows = Math.ceil((COUNT[k] || 0) / b.cols), x0 = b.x - CELL / 2, x1 = b.x + (b.cols - 1) * CELL + CELL / 2, z0 = b.z - ROW / 2, z1 = b.z + (rows - 1) * ROW + ROW / 2; if (Z.cx + Z.w / 2 > x0 && Z.cx - Z.w / 2 < x1 && Z.cz + Z.d / 2 > z0 && Z.cz - Z.d / 2 < z1) { hit.push(k); } });
   chk(hit.length === 0, 'lounge does not overlap desk blocks: ' + hit.join(','));
   chk(Z.cz - Z.d / 2 > -1.5, 'lounge is clear of the offices');
 }
@@ -51,7 +54,7 @@ chk(plants.length === 2, 'two plants');
 var sofaCalls = []; loungeBlock.replace(/sofa\(([-\d.]+), ([-\d.]+), (Math\.PI|0),/g, function (m, x, z, r) { sofaCalls.push({ z: +z, ry: r === '0' ? 0 : Math.PI }); return m; });
 chk(sofaCalls.length === 2 && sofaCalls.every(function (c) { return c.z * Math.cos(c.ry) < 0 ? false : true; }) === true && sofaCalls.every(function (c) { return (c.z > 0) === (Math.cos(c.ry) > 0); }), 'both sofas face the coffee table (backs away from it)');
 // plants keep clear of the ping-pong table (table centre x LX-2.4, half width 0.75, half length 1.35) by at least 0.8
-chk(plants.every(function (q) { var dx = Math.max(0, Math.abs(q[0] - (24.3 - 2.4)) - 0.75), dz = Math.max(0, Math.abs(q[1] - 20.0) - 1.35); return Math.sqrt(dx * dx + dz * dz) >= 0.8; }), 'plants are not touching the ping-pong table');
+chk(plants.every(function (q) { var dx = Math.max(0, Math.abs(q[0] - (LXv - 2.4)) - 0.75), dz = Math.max(0, Math.abs(q[1] - LZv) - 1.35); return Math.sqrt(dx * dx + dz * dz) >= 0.8; }), 'plants are not touching the ping-pong table');
 chk(/IDEA71-LOUNGE-END/.test(src) && !/FLOOR\.lounge|FLOOR\['lounge'\]/.test(src), 'lounge has no floor number (always visible)');
 // ---- tabs
 var host = fakeDoc.createElement(); var stage = fakeDoc.createElement(); host.querySelector = function () { return stage; };
@@ -63,12 +66,12 @@ var W = {}; var floorBar = fakeDoc.createElement(); var tb = runT(T, fakeDoc, ho
 chk(tb.tabs.map(function (t) { return t[0]; }).join() === 'all,work,lounge,meet,mgr', 'five tabs in order');
 chk(tb.bar.attrs.role === 'tablist' && floorBar.kids.indexOf(tb.bar) >= 0, 'tab bar is a tablist inside the floors menu');
 function tap(k) { flights.length = 0; calls.length = 0; tb.btns[k].on.click(); return flights[0]; }
-var f = tap('lounge'); chk(f && Math.abs(f.x - 24.3) < 0.01 && Math.abs(f.z - 20) < 0.01 && f.zoom <= 2, 'lounge tab flies to the lounge (zoom ' + (f && f.zoom) + ')');
+var f = tap('lounge'); chk(f && Math.abs(f.x - LXv) < 0.01 && Math.abs(f.z - LZv) < 0.01 && f.zoom <= 2, 'lounge tab flies to the lounge (zoom ' + (f && f.zoom) + ')');
 chk(tb.btns.lounge.attrs['aria-selected'] === 'true' && /^\u2713 /.test(tb.btns.lounge.textContent), 'chosen tab has aria-selected and a tick');
 chk(tb.btns.work.attrs['aria-selected'] === 'false' && tb.btns.work.textContent === 'الشغل', 'other tabs have no tick');
 f = tap('mgr'); chk(f && f.x === 11.5 && f.z === -3.6, 'manager tab flies to the manager office');
 f = tap('meet'); chk(f && Math.abs(f.x - 17.1) < 0.01 && f.z === -3.6, 'meeting tab flies to the meeting room');
-f = tap('work'); chk(f && f.x === 12.5 && f.z === 9, 'work tab flies to the desks');
+f = tap('work'); chk(f && f.x === 13.5 && f.z === 14, 'work tab flies to the desks');
 tap('all'); chk(calls.indexOf('reset') >= 0 && flights.length === 0, 'overview tab resets the view');
 chk(calls.indexOf('touch') >= 0 && calls.indexOf('mode:free') >= 0, 'a tap hands control to free camera');
 tap('lounge'); el.on.pointerdown(); chk(tb.btns.lounge.attrs['aria-selected'] === 'false' && tb.btns.lounge.textContent === 'الاستراحة', 'touching the scene clears the chosen tab');
