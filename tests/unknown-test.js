@@ -17,7 +17,7 @@ if (bad === '7') { upd = rep(upd, "'ideas': 't7'", "'ideas': 'zz'"); app = rep(a
 if (bad === '8') { feed.staff.forEach(function (s) { if (s.id === 'j6') { s.name = 'باسل'; } }); }
 if (bad === '9') { o3 = rep(o3, "'، واقف ' + cnt.blocked", "''"); }
 if (bad === '10') { app = rep(app, "(key === 'unknown' ? dutyText(person.title) : safeText(person.step, ''))", "safeText(person.step, '')"); }
-if (bad === '11') { o3 = rep(o3, "(r.state === 'unknown' ? 'مفيش تحديث' : '')", "''"); }
+if (bad === '11') { o3 = rep(o3, "(r.state === 'unknown' ? (r.roleText ? 'دوره: ' + String(r.roleText).slice(0, 26) : 'مفيش تحديث') : '')", "''"); }
 if (bad === '12') { app = rep(app, "(key === 'unknown' ? dutyText(person.title) :", "(true ? STATE_LABEL.unknown :"); }
 if (bad === '6') { feed.staff.forEach(function (s) { if (s.name === 'تامر') { s.state = 'running'; delete s.time; } }); }
 function byName(nm) { return feed.staff.filter(function (s) { return s.name === nm; }); }
@@ -46,7 +46,7 @@ var b1 = mk(); c3.D(b1, { id: 'x', name: 'ن', title: 'ت', state: 'unknown' }, 
 var b4 = mk(); c3.D(b4, { id: 'x', name: 'ن', state: 'unknown' }, 'قسم', false); chk(b4.__step.textContent === 'مفيش تحديث', 'a stale desk with no title keeps the plain no-update label');
 var b2 = mk(); c3.D(b2, { id: 'x', name: 'ن', title: 'ت', state: 'running', step: 'شغلانة' }, 'قسم', false); chk(b2.__step.textContent === 'شغلانة', 'a working desk keeps its own step text');
 var b3 = mk(); c3.D(b3, { id: 'm', name: 'ريم', title: 'م', state: 'unknown' }, 'قسم', true); chk(b3.__step.textContent === '', 'the manager desk is not given the label');
-chk(/var stTxt = r\.step \|\| \(r\.state === 'unknown' \? 'مفيش تحديث' : ''\);/.test(o3), 'the 3D label shows the no-update text for an unknown worker');
+chk(/var stTxt = r\.step \|\| \(r\.state === 'unknown' \? \(r\.roleText \? 'دوره: ' \+ String\(r\.roleText\)\.slice\(0, 26\) : 'مفيش تحديث'\) : ''\);/.test(o3), 'the 3D label shows the duty (دوره: title) for an unknown worker, the no-update text when it has no title');
 var t = feed.staff.filter(function (s) { return s.name === 'تامر'; })[0];
 chk(!!t && t.dept === 'tools' && !!t.title, 'تامر is on the roster with a department and title');
 chk(!!t && (t.time || t.state === 'unknown'), 'تامر claims no state without a post time');
