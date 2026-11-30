@@ -72,7 +72,7 @@
       else if (l.state === 'active') { status = 'عند ' + who; }
       else { status = 'خلّص عند ' + who; }
       var dn = c.filter(function (e) { return e.state === 'done'; }).length;
-      var mk = c.filter(function (e) { return e.role === 'maker'; })[0]; return { id: t.id, makerId: mk ? mk.who : '', title: t.title || 'شغلة', status: status, steps: c.length, done: dn, doneText: dn ? 'خلّص ' + dn + (dn === 1 ? ' خطوة' : dn === 2 ? ' خطوتين' : dn <= 10 ? ' خطوات' : ' خطوة') : 'لسه ما خلّصش أي خطوة', reviewer: hasReviewer(t) ? '' : 'لسه مفيش مراجع', last: l ? (l.at || '') : '' };
+      var mk = c.filter(function (e) { return e.role === 'maker'; })[0]; return { id: t.id, makerId: mk ? mk.who : '', holderId: l && l.state === 'active' ? l.who : (mk ? mk.who : ''), title: t.title || 'شغلة', status: status, steps: c.length, done: dn, doneText: dn ? 'خلّص ' + dn + (dn === 1 ? ' خطوة' : dn === 2 ? ' خطوتين' : dn <= 10 ? ' خطوات' : ' خطوة') : 'لسه ما خلّصش أي خطوة', reviewer: hasReviewer(t) ? '' : 'لسه مفيش مراجع', last: l ? (l.at || '') : '' };
     });
   }
   /* Org chart: owner, Reem, then each department (in floor order) with its people. Leads first. */

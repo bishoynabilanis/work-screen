@@ -9,7 +9,7 @@
     var feed = opts.feed, hooks = opts.hooks || {}, O3 = root.Office3D || {}, now = opts.now || Date.now(), open = '', picked = [], meetingOn = false, meetingSent = false, selected = '', note = '';
     function call(n, a) { return C.callHook(hooks, O3, n, a) === true; }
     function focus(id) { var r = C.callHook(hooks, O3, 'focusPerson', [id]); note = C.focusNote(r); return r; }
-    function tap(el, id) { if (!id) { return el; } el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); function go() { focus(id); render(); } el.addEventListener('click', go); el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); return el; }
+    function tap(el, id) { if (!id) { return el; } var b = h('button', 'nx-rowbtn', null, { type: 'button' }); while (el.firstChild) { b.appendChild(el.firstChild); } b.addEventListener('click', function () { focus(id); render(); }); el.appendChild(b); return el; }
     function hasHook(n) { return typeof (hooks[n] || O3[n]) === 'function'; }
     var bar = h('div', 'nx-bar'), sheet = h('section', 'nx-sheet', null, { hidden: '', 'aria-live': 'polite' });
     var PANELS = [['org', 'الهيكل'], ['chat', 'شات الفريق'], ['log', 'سجل الشغل'], ['meet', 'ابدأ اجتماع']], btns = {};
@@ -42,7 +42,7 @@
     function log() {
       var box = h('div', 'nx-body'), ls = C.workLog(feed); kids(box, [head('سجل الشغل', 'كل شغلة وهي واصلة لفين')]);
       if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'لسه مفيش شغل متسجّل')); }
-      var ul = h('ul', 'nx-list'); ls.forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-job'), [h('strong', '', l.title), h('p', '', l.status), h('p', 'nx-steps', l.doneText), l.reviewer ? h('span', 'nx-flag', l.reviewer) : null]), l.makerId)); }); box.appendChild(ul); return box;
+      var ul = h('ul', 'nx-list'); ls.forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-job'), [h('strong', '', l.title), h('p', '', l.status), h('p', 'nx-steps', l.doneText), l.reviewer ? h('span', 'nx-flag', l.reviewer) : null]), l.holderId)); }); box.appendChild(ul); return box;
     }
     function meet() {
       var box = h('div', 'nx-body'); kids(box, [head('ابدأ اجتماع', 'اختار لحد ' + MAX_MEET + ' ناس، والباقي على الشاشة')]);
