@@ -45,6 +45,7 @@ d.position.y = 0.05; d.updateMatrixWorld(true); var wp = new T.Vector3(); (merge
 chk(Math.abs(wp.y - 0.05) < 1e-6, 'the baked desk still moves with its group (bounce)');
 var bd = src.slice(src.indexOf('function buildDesk'), src.indexOf('function buildChair')), bc = src.slice(src.indexOf('function buildChair'), src.indexOf('var pickables'));
 chk(/bakeStatic\(d, \[mon, scr, scr2, lampHead, lampPool, scrGlow, ao1\]\)/.test(bd), 'buildDesk bakes and keeps the monitor, screens and lamp glow out');
+chk(/var BOARD_EVERY = 75000/.test(src) && /camMode !== 'free' \|\| cineDepth > 0 \|\| now - boardLast < BOARD_EVERY/.test(src) && /cineGo\(new THREE\.Vector3\(7\.8, 1\.0, -7\.0\), pr \? 0\.9 : 1\.25, 2\)/.test(src), 'the board shot waits 75 s, never fires in orbit/follow or during another shot, and runs at director priority 2');
 chk(/floorGroups\[k\]\.visible = !floorSel \|\| \+k === floorSel;/.test(src), 'opening a floor hides every other floor group (not only the tagged desks)');
 chk(/return \{ group: d, screens: \[scr, scr2\], monitor: mon, glow: scrGlow \}/.test(bd), 'desk exposes the screen glow so status can drive it');
 chk(/desk\.glow\.material\.color\.setHex\(col\);[^}]*desk\.glow\.visible = \(r\.state === 'running'\)/.test(src), 'screen glow takes the state colour and shows only on running desks');
