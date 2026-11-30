@@ -31,3 +31,7 @@
 .nx-empty { margin: 8px 0; color: #a9b8d0; font-size: 14px; }
 .nx-pill:focus-visible, .nx-wait:focus-visible, .nx-card:focus-visible, .nx-chip:focus-visible, .nx-go:focus-visible, .nx-x:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
 @media (min-width: 900px) { .nx-sheet { position: fixed; top: 64px; inset-inline-start: 12px; width: min(460px, 38vw); max-height: calc(100vh - 90px); margin: 0; } }
+
+.nx-note { color: #fcd34d; font-size: 14px; margin: 6px 0; }
+.nx-msg[role=button], .nx-job[role=button] { cursor: pointer; min-height: 44px; }
+.nx-msg[role=button]:focus-visible, .nx-job[role=button]:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }

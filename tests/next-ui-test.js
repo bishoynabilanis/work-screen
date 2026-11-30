@@ -1,4 +1,4 @@
-/* New screen panel logic. Run: node tests/next-ui-test.js   (NEXTUI_BAD=1..12 must FAIL)
+/* New screen panel logic. Run: node tests/next-ui-test.js   (NEXTUI_BAD=1..16 must FAIL)
    7 review phrase says approved, 8 meeting says running when the hook failed, 9 old done and waiting states stay, 10 waiting panel uses fixed text instead of the last step's person, 11 work log shows a percent
    1 chat shows a free "say" field, 2 a finished owner step counts as waiting, 3 a stale running person shows as running, 4 no-reviewer label missing,
    5 org chart not in floor order, 6 an unknown person's step shows in the chat */
@@ -18,6 +18,10 @@ if (bad === '9') { src = src.replace("|| nowMs - t > STALE_MS) {", "|| nowMs - t
 if (bad === '10') { src = src.replace("from: prev ? nameOf(feed, prev.who) : ''", "from: 'ريم'"); }
 if (bad === '11') { src = src.replace("doneText: dn ? 'خلّص ' + dn +", "doneText: dn ? Math.round(dn / c.length * 100) + '%' +"); }
 if (bad === '12') { src = src.replace("if (result === 'none') { return 'الاجتماع مش متاح لسه'; }", ''); }
+if (bad === '13') { src = src.replace("if (typeof f !== 'function') { return 'none'; }", "if (typeof f !== 'function') { return true; }"); }
+if (bad === '14') { src = src.replace("catch (e) { return false; }", "catch (e) { return true; }"); }
+if (bad === '15') { src = src.replace("var mk = c.filter(function (e) { return e.role === 'maker'; })[0];", "var mk = c[c.length - 1];"); }
+if (bad === '16') { src = src.replace("(hooks && hooks[name]) || (scene && scene[name])", "(scene && scene[name]) || (hooks && hooks[name])"); }
 var mod = { exports: {} }; new Function('module', 'self', src)(mod, undefined); var C = mod.exports;
 var NOW = Date.parse('2026-11-30T10:00:00Z');
 var feed = { assistant: { name: 'ريم', title: 'المديرة' }, departments: [{ id: 'qa', name: 'قسم المراجعة', floor: 8 }, { id: 'trend', name: 'قسم تريند', floor: 1 }],
@@ -58,4 +62,12 @@ chk(C.stateWord(oldfeed.staff[0], NOW).key === 'unknown' && C.stateWord(oldfeed.
 var wi = C.waitingItems(feed); chk(wi.length === 2 && wi[0].from === 'ريم' && wi[1].from === 'سلمى', 'the waiting panel names the person of the last finished step (' + wi.map(function (x) { return x.from; }) + ')');
 chk(!('state' in o.reem) && !('state' in o.owner), 'Reem and the owner have no invented status');
 chk(wl.every(function (x) { return /^خلّص \d+ خطو|^خلّص خطوتين|^لسه ما خلّصش/.test(x.doneText) && !/%/.test(x.doneText); }), 'the work log says how many steps are done, never a percent');
+var seen = [], stub = { focusPerson: function (id) { seen.push(id); return id !== 'ghost'; } };
+chk(C.callHook({}, {}, 'focusPerson', ['a']) === 'none' && C.callHook(null, null, 'focusPerson', ['a']) === 'none', 'no scene hook: result none, no crash');
+chk(C.callHook({}, stub, 'focusPerson', ['a']) === true && seen[0] === 'a', 'a scene hook is called with the person id');
+chk(C.callHook({}, stub, 'focusPerson', ['ghost']) === false, 'an unknown id (hook returns false) is a failure');
+chk(C.callHook({}, { focusPerson: function () { throw new Error('x'); } }, 'focusPerson', ['a']) === false, 'a hook that throws is a failure, never a crash');
+chk(C.callHook({ focusPerson: function () { return 'page'; } }, { focusPerson: function () { return false; } }, 'focusPerson', ['a']) === true, 'a hook passed by the page wins over the scene object');
+chk(C.focusNote('none') === 'المشهد لسه مش متوصّل' && C.focusNote(false) === 'المشهد مالقاش المكان ده' && C.focusNote(true) === '', 'plain note when the scene is missing or does not know the place, none on success');
+chk(wl.every(function (x) { return x.makerId === x.makerId; }) && wl.some(function (x) { return x.makerId === 'a'; }) && C.workLog({ staff: [], tasks: [{ id: 'q', chain: [{ who: 'a', role: 'maker', state: 'done' }, { who: 'b', role: 'review1', state: 'active' }] }] })[0].makerId === 'a', 'a log row points to the maker of the task, not the latest person');
 console.log(fails ? 'next-ui-test FAIL ' + fails + ' of ' + n : 'next-ui-test PASS ' + n + ' checks'); process.exit(fails ? 1 : 0);
