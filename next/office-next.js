@@ -245,7 +245,7 @@
   }
 
   /* ---------- actors ---------- */
-  function placeSeated(a, slot) { a.grp.position.set(slot.x, 0, slot.z + OFS.z * (slot.yaw === 0 ? 1 : -1)); a.grp.rotation.y = slot.yaw; a.inst.position.y = OFS.y + (slot.deskZ === 5.6 && FL && FL.v === 'exec' ? 0.14 : 0); setMode(a, 'sit'); a.seated = true; a.slot = slot; a.grp.visible = true; if (a.paper) { a.paper.visible = false; } }
+  function placeSeated(a, slot) { a.grp.position.set(slot.x, 0, slot.z + OFS.z * (slot.yaw === 0 ? 1 : -1)); a.grp.rotation.y = slot.deskZ > slot.z ? 0 : Math.PI; a.inst.position.y = OFS.y + (slot.deskZ === 5.6 && FL && FL.v === 'exec' ? 0.14 : 0); setMode(a, 'sit'); a.seated = true; a.slot = slot; a.grp.visible = true; if (a.paper) { a.paper.visible = false; } }
   function spawnFloorActors(n) {
     var ids = n === 9 ? ['reem', 'owner'] : floorStaff(n).map(function (s) { return s.id; });
     ids.forEach(function (id, i) { var s = staffBy[id], slot = slotsBy[id]; if (!s || !slot) { return; } var a = makeActor(s, i); if (!a) { return; } G.add(a.grp); actors[id] = a; placeSeated(a, slot); a.el = mkPill(s, ids.length > 8); });
