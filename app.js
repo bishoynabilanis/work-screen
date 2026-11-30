@@ -624,7 +624,7 @@
     var label = stateLabel(person.state);
     btn.__name.textContent = safeText(person.name, '—');
     btn.__title.textContent = safeText(person.title, '');
-    if (btn.__step) { btn.__step.textContent = isManager ? '' : safeText(person.step, ''); }
+    if (btn.__step) { btn.__step.textContent = isManager ? '' : (key === 'unknown' ? STATE_LABEL.unknown : safeText(person.step, '')); } /* the feed step is stripped by the free-text guard, so a stale worker gets the fixed no-update label here */
 
     if (isManager && btn.__doing) {
       btn.__doing.textContent = safeText(person.doing, '');
