@@ -47,16 +47,17 @@
   function eff(s) { if (!s.state) { return ''; } var t = Date.parse(s.time || ''); if (!t || Date.now() - t > 86400000) { return ''; } return s.state; }
   var seenDone = null, hopCount = 0;
   function doneOf(t) { var n = 0; (t.chain || []).forEach(function (c) { if (c && c.state === 'done') { n++; } }); return n; }
+  function hopPhrase(role) { var r = String(role || ''); return r === 'manager' ? 'الشغل خلص، سلّمته للمديرة' : (/^review/.test(r) ? 'خلصت، راجعه لو سمحت' : 'خلصت، خد الشغل'); }
   function feedTasks(f) {
     var tasks = Array.isArray(f.tasks) ? f.tasks : [], first = seenDone === null; if (first) { seenDone = {}; }
-    var hs = Array.isArray(f.handoffs) ? f.handoffs : [], shown = null;
+    var shown = null;
     tasks.forEach(function (t) {
       if (!t || !t.id || !Array.isArray(t.chain)) { return; }
       var n = doneOf(t), prev = seenDone[t.id]; seenDone[t.id] = n;
       var open = t.chain.some(function (c) { return c && c.state !== 'done'; }); if (open && !shown) { shown = t; }
       if (first || prev === undefined || n <= prev || n < 2) { return; }
       var a = t.chain[n - 2], b = t.chain[n - 1]; if (!a || !b || !staffBy[a.who] || !staffBy[b.who]) { return; }
-      var say = ''; hs.forEach(function (h) { if (h && h.from === a.who && h.to === b.who && typeof h.say === 'string') { say = h.say; } });
+      var say = hopPhrase(b.role);
       hopCount++; if (curFloor) { startWalk({ from: a.who, to: b.who, say: say, tag: String(t.title || '') }); }
     });
     if (shown) { var names = shown.chain.map(function (c) { return (staffBy[c.who] || {}).name || String(c.who); }), act = doneOf(shown); showChain(String(shown.title || ''), names, Math.min(act, names.length - 1)); }
