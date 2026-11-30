@@ -1682,7 +1682,7 @@
     var now = performance.now();
     if (document.hidden || camMode !== 'free' || cineDepth > 0 || cineHome || cine || shotPrio > 0 || now - boardLast < BOARD_EVERY) { return false; }
     var pr = (canvasWrap.clientWidth || 1) / (canvasWrap.clientHeight || 1) < 0.85;
-    if (cineGo(new THREE.Vector3(7.8, 1.0, -7.0), pr ? 0.9 : 1.25, 2)) { boardLast = now; cineEnd(8000); return true; }
+    if (cineGo(new THREE.Vector3(5.3, 1.6, -7.0), pr ? 1.3 : 1.25, 2)) { boardLast = now; cineEnd(8000); return true; }
     return false;
   }
   setInterval(boardShot, 5000);
