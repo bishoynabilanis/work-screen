@@ -149,7 +149,7 @@
     waiting: 'مستني',
     done: 'خلص',
     blocked: 'واقف',
-    unknown: 'غير معروف'
+    unknown: 'مفيش تحديث'
   };
 
   var ROOM_ACCENTS = ['#f4511e', '#e8893a', '#d9a441', '#c46b8a', '#8a7bd8', '#35c6b4'];
@@ -257,7 +257,7 @@
     if (key !== 'unknown') {
       return STATE_LABEL[key];
     }
-    return typeof raw === 'string' && raw.trim() ? raw : STATE_LABEL.unknown;
+    return typeof raw === 'string' && raw.trim() && raw.trim().toLowerCase() !== 'unknown' ? raw : STATE_LABEL.unknown; /* the plain word unknown is never shown */
   }
 
   function arN(n, a) { return n === 1 ? a[0] : (n === 2 ? a[1] : n + ' ' + (n <= 10 ? a[2] : a[3])); }  /* Arabic counted nouns (Rule 110) */
@@ -1317,7 +1317,7 @@
 
   // ---- Per-agent card: now / next / progress, from the live status stream (text only) ----
   function agentLive(id, name) {
-    var AL = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1' };
+    var AL = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7' };
     var i; for (i = 0; i < statusLines.length; i++) { var e = statusLines[i], cid = AL[e.id] || e.id; if ((id && cid && cid === id) || (name && e.name && e.name === name)) { return e; } }
     return null;
   }
@@ -1557,7 +1557,7 @@
     (Array.isArray(staff) ? staff : []).forEach(function (s) {
       if (!s || typeof s !== 'object') { return; }
       var t = Date.parse(s.time);
-      if (!isFinite(t) || now - t > STALE_STAFF_MS) { s.state = 'unknown'; if ('step' in s) { s.step = ''; } }
+      if (!isFinite(t) || now - t > STALE_STAFF_MS) { s.state = 'unknown'; s.step = 'مفيش تحديث'; }
     });
     return staff;
   }
@@ -1609,7 +1609,7 @@
       }
     });
     // Real activity from the status stream (ntfy): the freshest line counts as activity, and the person's latest line sets their state.
-    var AL2 = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1' };
+    var AL2 = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7' };
     var sNow = Date.now();
     var byStaff = {};
     statusLines.forEach(function (e) {
@@ -1933,7 +1933,7 @@
   function decAge(ms) { return 'من ' + ageWords(Math.max(0, Math.floor((Date.now() - ms) / 60000))); }
   /* Idea 22: pending count per staff member from the latest status line that carries real numbers. Missing = no data (never zero). */
   function publishLoad() {
-    var AL3 = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1' }, L = {}, LM = {}, seen = {}, staff = (baseFeed && baseFeed.staff) || [], cut = Date.now() - 2 * 3600000;
+    var AL3 = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7' }, L = {}, LM = {}, seen = {}, staff = (baseFeed && baseFeed.staff) || [], cut = Date.now() - 2 * 3600000;
     statusLines.forEach(function (e) {
       if (!e || e.ms < cut) { return; }
       var cid = AL3[e.id] || e.id, k = e.id || e.name;
