@@ -30,3 +30,8 @@ let old=scene.children[0].children[0];old.geometry.addEventListener('dispose',()
 view.rebuild(4,scene,true);assert.equal(disposed,2);assert.equal(scene.children.length,1);assert.equal(scene.children[0].children.length,0);
 view.dispose();assert.equal(scene.children.length,0);
 console.log('PASS actual Three geometry: one mesh per route, only selected floor, no sloped stair painting, demo excluded, geometry/material disposed');
+const floorView=A.createView(ctx.THREE,{list:()=>[{weight:1,segs:[{floor:4,kind:'direct'}]}]},()=>[{x:0,y:0,z:0},{x:0,y:0,z:2}],null), floorScene=new ctx.THREE.Group();
+floorView.rebuild(4,floorScene,false);const mark=floorScene.children[0].children[0],pos=mark.geometry.attributes.position;
+assert(pos.getX(2)-pos.getX(0)>=0.35,'phone-readable minimum trail width');
+assert(mark.material.opacity>=0.9,'fresh route opacity');assert.equal(mark.material.color.getHex(),0xff6b00,'saturated safety orange');assert.equal(mark.material.depthTest,true,'desks occlude trails');
+floorView.dispose();console.log('PASS trail visibility: >=0.35m fresh width, >=0.9 opacity, saturated orange, normal depth testing');
