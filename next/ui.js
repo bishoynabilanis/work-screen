@@ -28,7 +28,7 @@
     function org() {
       var t = C.orgTree(feed, now), box = h('div', 'nx-body');
       kids(box, [head('الهيكل', 'اضغط على أي حد يوصّلك لمكانه')]);
-      kids(box, [kids(h('div', 'nx-top'), [person({ id: 'owner', name: t.owner.name, role: t.owner.role }, function () { selected = 'owner'; focus('owner'); render(); }), person({ id: 'reem', name: t.reem.name, role: t.reem.role }, function () { selected = 'reem'; focus('reem'); render(); })])]);
+      kids(box, [kids(h('h3', 'nx-mgmt'), [h('span', '', C.deptLabels.exec), h('em', '', 'الدور 9')]), kids(h('div', 'nx-top'), [person({ id: 'owner', name: t.owner.name, role: t.owner.role }, function () { selected = 'owner'; focus('owner'); render(); }), person({ id: 'reem', name: t.reem.name, role: t.reem.role }, function () { selected = 'reem'; focus('reem'); render(); })])]);
       t.departments.forEach(function (d) {
         var g = h('div', 'nx-dept'); kids(g, [kids(h('h3'), [h('span', '', d.name), h('em', '', 'الدور ' + d.floor)])]);
         var row = h('div', 'nx-row'); d.people.forEach(function (p) { row.appendChild(person(p, function () { selected = p.id; focus(p.id); render(); })); }); g.appendChild(row); box.appendChild(g);
