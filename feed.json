@@ -402,7 +402,7 @@
     },
     {
       "id": "q10",
-      "name": "عصام",
+      "name": "عصام (جودة)",
       "title": "اختبار مكوك بيشو",
       "dept": "qa",
       "level": "specialist",
@@ -470,6 +470,14 @@
       "level": "member",
       "state": "done",
       "time": "2026-11-30T05:40:57Z"
+    },
+    {
+      "id": "q15",
+      "name": "عصام (أجهزة)",
+      "title": "مراجع صيانة أجهزة",
+      "dept": "qa",
+      "level": "specialist",
+      "state": "unknown"
     }
   ],
   "handoffs": []

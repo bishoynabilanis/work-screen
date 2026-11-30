@@ -142,6 +142,9 @@
   var HANDOFF_WINDOW_MS = 3 * 60 * 1000;
   var PLAYED_STORAGE_KEY = 'office-played-handoffs-v1';
   var MANAGER_ID = '__manager__';
+  /* AGENTAL-BEGIN. One map: status-feed agent id to desk id. Same pairs as scripts/update-feed.js (a test keeps them equal). yasser, hany, saif and muse are org-chart cards without a desk, so they are not here. */
+  var AGENT_AL = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7', 'rasha': 'j4', 'walid': 'm5', 'yasmin': 'm1', 'salwa': 't4', 'majed': 't5', 'sherif': 'q14', 'omar': 't1', 'mahmoud': 'c4', 'tarek': 'j3', 'noha': 'j1', 'kamel': 'r2', 'dina': 'v1', 'repair-review': 'q15' };
+  /* AGENTAL-END */
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
   var STATE_LABEL = {
@@ -624,7 +627,7 @@
     var label = stateLabel(person.state);
     btn.__name.textContent = safeText(person.name, '—');
     btn.__title.textContent = safeText(person.title, '');
-    if (btn.__step) { btn.__step.textContent = isManager ? '' : (key === 'unknown' ? STATE_LABEL.unknown : safeText(person.step, '')); } /* the feed step is stripped by the free-text guard, so a stale worker gets the fixed no-update label here */
+    if (btn.__step) { btn.__step.textContent = isManager ? '' : (key === 'unknown' ? dutyText(person.title) : safeText(person.step, '')); } /* the feed step is stripped by the free-text guard, so a stale worker gets the fixed no-update label here */
 
     if (isManager && btn.__doing) {
       btn.__doing.textContent = safeText(person.doing, '');
@@ -1039,8 +1042,8 @@
       return window.Office3D.walk(item).catch(function () { return null; });
     }
     return new Promise(function (resolve) {
-      var fromDesk = deskByStaff.get(item.from);
-      var toDesk = deskByStaff.get(item.to);
+      var fromDesk = deskByStaff.get(item.from === 'mgr' ? MANAGER_ID : item.from);
+      var toDesk = deskByStaff.get(item.to === 'mgr' ? MANAGER_ID : item.to);
       if (!fromDesk || !toDesk || !els.walkerLayer) {
         resolve();
         return;
@@ -1139,6 +1142,13 @@
       });
   }
 
+  /* HANDOFFEND-BEGIN. A handoff end is a desk, the manager ('mgr'), or the owner's office once the 3D scene says it has one. Anything else is dropped quietly. */
+  function handoffEnd(id) {
+    if (id === 'mgr') { return true; }
+    if (id === 'owner') { try { return !!(window.Office3D && typeof window.Office3D.has === 'function' && window.Office3D.has('owner')); } catch (e) { return false; } }
+    return staffById.has(id);
+  }
+  /* HANDOFFEND-END */
   function queueHandoffs(feed) {
     var updated = toDate(feed.updated);
     if (!updated) {
@@ -1160,7 +1170,7 @@
       }
       var fromId = String(handoff.from);
       var toId = String(handoff.to);
-      if (!staffById.has(fromId) || !staffById.has(toId)) {
+      if (!handoffEnd(fromId) || !handoffEnd(toId)) {
         return;
       }
       var time = toDate(handoff.time);
@@ -1287,6 +1297,23 @@
   function restoreTL() { try { var a = JSON.parse(localStorage.getItem(TL_KEY) || '[]'); if (Array.isArray(a)) { a.slice(0, 500).forEach(function (e) { if (e && e.mid && e.ms && e.text) { statusSeen[e.mid] = true; statusSince = e.mid; statusLines.push({ mid: String(e.mid), ok: e.ok === true, id: cleanText(e.id, 40), name: cleanText(e.name, 40), text: FREE_TEXT_OK ? (publicText(cleanText(e.text, 160)) || NOJOB) : (jobSafe(e.job, 40) || NOJOB), state: e.state === 'done' ? 'done' : (e.state === 'blocked' ? 'blocked' : 'start'), next: '', ver: (e.ver === true ? true : (e.ver === false ? false : null)), done: (isFinite(+e.done) && +e.done >= 0 ? Math.min(9999, Math.floor(+e.done)) : -1), pending: (isFinite(+e.pending) && +e.pending >= 0 ? Math.min(9999, Math.floor(+e.pending)) : -1), job: jobSafe(e.job, 40), result: '', ms: +e.ms, ask: (cleanText(e.ask, 140) === PRIV_PH ? '' : (FREE_TEXT_OK ? cleanText(e.ask, 140) : (cleanText(e.ask, 140) ? 'في قرار مستني' : ''))), options: FREE_TEXT_OK ? cleanOpts(e.options) : [] }); } }); statusLines.sort(function (x, y) { return y.ms - x.ms; }); } } catch (e) { console.warn('restoreTL', String(e)); statusLines = []; } }
   var PRIV_PH = 'نشاط على حساب، التفاصيل مخفية';
   function cleanOpts(a) { var o = []; if (Array.isArray(a)) { a.slice(0, 3).forEach(function (x) { var t = cleanText(typeof x === 'string' ? x : '', 50); if (t && t !== PRIV_PH) { o.push(t); } }); } return o; }
+  /* STATUSHANDOFF-BEGIN. A status line that says done and names a recipient ("to") becomes a handoff event from the sender's desk to the recipient's desk, only if the line is under 3 minutes old. Unknown sender or recipient: nothing happens. */
+  function agentDesk(id) {
+    var k = cleanText(id, 40);
+    if (!k) { return ''; }
+    if (k === 'mgr' || k === 'owner') { return k; }
+    if (Object.prototype.hasOwnProperty.call(AGENT_AL, k)) { return AGENT_AL[k]; }
+    return staffById.has(k) ? k : '';
+  }
+  function statusHandoff(b, aid, ms) {
+    if (!b || typeof b !== 'object' || b.state !== 'done' || !b.to || !ms) { return false; }
+    if (Math.abs(Date.now() - ms) > HANDOFF_WINDOW_MS) { return false; }
+    var from = agentDesk(aid), to = agentDesk(b.to);
+    if (!from || !to || from === to || from === 'owner') { return false; }
+    liveEvents.push({ t: 'h', from: from, to: to, label: jobSafe(b.job, 40), time: new Date(ms).toISOString() });
+    return true;
+  }
+  /* STATUSHANDOFF-END */
   function pollStatus(done) {
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tmo = ctl ? window.setTimeout(function () { ctl.abort(); }, 25000) : 0;  /* aborts a hung request just before the 30 s watchdog, so an old request can never overlap the next one */
     fetch(STATUS_BASE + '/json?poll=1&since=' + encodeURIComponent(statusSince), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
@@ -1303,6 +1330,7 @@
           if (b && typeof b === 'object') { nm = cleanText(b.name, 40); tx = (FREE_TEXT_OK && publicText(b.text)) || jobSafe(b.job, 40) || NOJOB; stt = b.state === 'done' ? 'done' : (b.state === 'blocked' || b.state === 'error' ? 'blocked' : 'start'); okSt = (b.state === 'done' || b.state === 'blocked' || b.state === 'error' || b.state === 'work' || b.state === 'start' || b.state === 'running'); aid = cleanText(b.id, 40); jb = jobSafe(b.job, 40); rs = (b.result === 'got' || b.result === 'none' || b.result === 'pending') ? b.result : ''; vf = (b.verified === true || b.verified === 'yes') ? true : ((b.verified === false || b.verified === 'no') ? false : null); nx = FREE_TEXT_OK ? publicText(b.next) : ''; ak = cleanText(b.ask, 140); if (ak === PRIV_PH) { ak = ''; } if (ak && !FREE_TEXT_OK) { ak = 'في قرار مستني'; } op = ak && FREE_TEXT_OK ? cleanOpts(b.options) : []; dn = isFinite(+b.done) && b.done !== null && b.done !== '' ? Math.max(0, Math.min(9999, Math.floor(+b.done))) : -1; pd = isFinite(+b.pending) && b.pending !== null && b.pending !== '' ? Math.max(0, Math.min(9999, Math.floor(+b.pending))) : -1; }
           else { tx = (FREE_TEXT_OK && publicText(cleanText(m.message, 160))) || NOJOB; nm = cleanText(m.title, 40); stt = 'start'; }
           if (!tx) { return; }
+          try { if (okSt) { statusHandoff(b, aid, (m.time || 0) * 1000); } } catch (e) { /* a bad handoff line never stops the board */ }
           statusLines.push({ mid: m.id, ok: okSt, id: aid, name: nm, text: tx, state: stt, ver: vf, next: nx, done: dn, pending: pd, job: jb, result: rs, ms: (m.time || 0) * 1000, ask: ak, options: op });
           changed = true;
         });
@@ -1317,7 +1345,7 @@
 
   // ---- Per-agent card: now / next / progress, from the live status stream (text only) ----
   function agentLive(id, name) {
-    var AL = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7' };
+    var AL = AGENT_AL;
     var i; for (i = 0; i < statusLines.length; i++) { var e = statusLines[i], cid = AL[e.id] || e.id; if ((id && cid && cid === id) || (name && e.name && e.name === name)) { return e; } }
     return null;
   }
@@ -1552,12 +1580,14 @@
   }
 
   /* FEEDSTALE-BEGIN. A worker who has not posted for over 1 hour (or has no time at all) shows "unknown", never an old status. Called at the end of mergedFeed. */
+  /* Option A: a desk with no recent update shows its standing duty (the role title), never "nothing". Plain wording: it says the role, not that work is happening right now. No title: the no-update label. */
+  function dutyText(title) { var t = typeof title === 'string' ? title.trim() : ''; return t ? 'دوره: ' + t.slice(0, 26) : 'مفيش تحديث'; }
   function staleStaff(staff, now) {
     var STALE_STAFF_MS = 3600000;
     (Array.isArray(staff) ? staff : []).forEach(function (s) {
       if (!s || typeof s !== 'object') { return; }
       var t = Date.parse(s.time);
-      if (!isFinite(t) || now - t > STALE_STAFF_MS) { s.state = 'unknown'; s.step = 'مفيش تحديث'; }
+      if (!isFinite(t) || now - t > STALE_STAFF_MS) { s.state = 'unknown'; s.step = dutyText(s.title); }
     });
     return staff;
   }
@@ -1609,7 +1639,7 @@
       }
     });
     // Real activity from the status stream (ntfy): the freshest line counts as activity, and the person's latest line sets their state.
-    var AL2 = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7' };
+    var AL2 = AGENT_AL;
     var sNow = Date.now();
     var byStaff = {};
     statusLines.forEach(function (e) {
@@ -1933,7 +1963,7 @@
   function decAge(ms) { return 'من ' + ageWords(Math.max(0, Math.floor((Date.now() - ms) / 60000))); }
   /* Idea 22: pending count per staff member from the latest status line that carries real numbers. Missing = no data (never zero). */
   function publishLoad() {
-    var AL3 = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7' }, L = {}, LM = {}, seen = {}, staff = (baseFeed && baseFeed.staff) || [], cut = Date.now() - 2 * 3600000;
+    var AL3 = AGENT_AL, L = {}, LM = {}, seen = {}, staff = (baseFeed && baseFeed.staff) || [], cut = Date.now() - 2 * 3600000;
     statusLines.forEach(function (e) {
       if (!e || e.ms < cut) { return; }
       var cid = AL3[e.id] || e.id, k = e.id || e.name;
