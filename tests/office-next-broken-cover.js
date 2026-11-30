@@ -250,7 +250,7 @@
     var ids = n === 9 ? ['reem', 'owner'] : floorStaff(n).map(function (s) { return s.id; });
     ids.forEach(function (id, i) { var s = staffBy[id], slot = slotsBy[id]; if (!s || !slot) { return; } var a = makeActor(s, i); if (!a) { return; } G.add(a.grp); actors[id] = a; placeSeated(a, slot); a.el = mkPill(s, ids.length > 8); });
   }
-  function mkPill(s, compact) { var e = document.createElement('div'); e.className = 'pill ' + stCls(s) + (compact ? ' compact' : ''); e.dataset.cp = compact ? '1' : ''; var nb = document.createElement('b'); nb.textContent = s.name; var ni = document.createElement('i'); ni.textContent = s.title || ''; e.appendChild(nb); e.appendChild(ni); lab.appendChild(e); labels.push(e); return e; }
+  function mkPill(s, compact) { var e = document.createElement('div'); e.className = 'pill ' + stCls(s) + (compact ? ' compact' : ''); e.dataset.cp = compact ? '1' : ''; e.dataset.id = String(s.id); var nb = document.createElement('b'); nb.textContent = s.name; var ni = document.createElement('i'); ni.textContent = s.title || ''; e.appendChild(nb); e.appendChild(ni); lab.appendChild(e); labels.push(e); return e; }
   function stCls(s) { var v = eff(s); return v === 'done' ? 'done' : (v === 'waiting' ? 'wait' : (v === 'running' || v === 'working' ? 'run' : '')); }
   function rm(e) { if (e && e.parentNode) { e.parentNode.removeChild(e); } }
   function removeActorLabel(a) { rm(a.el); }
@@ -287,6 +287,8 @@
     var objs = G.children.filter(function (c) { return !Object.keys(actors).some(function (k) { return actors[k].grp === c; }); });
     var h = ray.intersectObjects(objs, true); for (var i = 0; i < h.length; i++) { if (h[i].object.visible && h[i].object.material && !(h[i].object.material.transparent && h[i].object.material.opacity < 0.5)) { return h[i].distance < dist - 0.4; } } return false;
   }
+  function scrOf(a) { var p = a.grp.position, d = p.distanceTo(cam.position), H = 1.7 / (2 * d * Math.tan(cam.fov * Math.PI / 360)) * innerHeight; function pt(y) { var v = new THREE.Vector3(p.x, p.y + y, p.z).project(cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; } return { d: d, H: H, pts: [pt(1.35), pt(0.95), pt(0.55)] }; }
+  function coveredBy(i, j) { return j.d < i.d - 0.3 && i.pts.every(function (q, k) { return Math.abs(j.pts[0].x - q.x) < j.H * 0.2 && q.y > j.pts[0].y - j.H * 0.1 && q.y < j.pts[0].y + j.H * 0.95; }); }
   function declutter() {
     Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.visitor && a.el && a.el.style.display !== 'none' && occluded(a)) { a.el.style.display = 'none'; a.hidden = true; } else { a.hidden = false; } });
     var rs = []; Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el && a.el.style.display !== 'none') { rs.push(a.el); } });
@@ -303,16 +305,18 @@
       return null;
     }
     walks.forEach(function (x) { [x.bubble, x.tagEl].forEach(function (e) { if (e && e.style.display !== 'none' && e.offsetWidth) { placed.push({ l: parseFloat(e.style.left), t: parseFloat(e.style.top), w: e.offsetWidth }); } }); });
-    var cover = []; Object.keys(actors).forEach(function (k) { var q = actors[k]; if (q.el && q.el.style.display !== 'none') { var v = new THREE.Vector3(q.grp.position.x, q.grp.position.y + 1.1, q.grp.position.z).project(cam), d = q.grp.position.distanceTo(cam.position), H = 1.7 / (2 * d * Math.tan(cam.fov * Math.PI / 360)) * innerHeight; cover.push({ q: q, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, d: d, H: H }); } });
-    var hid = [];
-    cover.forEach(function (i) { cover.forEach(function (j) { if (j !== i && j.d < i.d - 0.3 && Math.abs(j.x - i.x) < j.H * 0.22 && i.y > j.y - j.H * 0.45 && i.y < j.y + j.H * 0.45) { hid.push(i.q.el); } }); });
-    rs = rs.filter(function (e) { if (false) { e.style.display = 'none'; return false; } return true; });
+    var cover = []; Object.keys(actors).forEach(function (k) { var q = actors[k]; if (q.el && q.el.style.display !== 'none') { var sc = scrOf(q); sc.q = q; cover.push(sc); } });
+    var hid = []; cover.forEach(function (i) { cover.forEach(function (j) { if (j !== i && coveredBy(i, j)) { hid.push(i.q.el); i.q.el.dataset.why = 'occluded'; } }); });
+    var frontEl = null, fd = 1e9; cover.forEach(function (c) { var sx = c.pts[0].x, sy = c.pts[0].y; if (sx > 0 && sx < innerWidth && sy > 0 && sy < innerHeight && c.d < fd && hid.indexOf(c.q.el) < 0) { fd = c.d; frontEl = c.q.el; } });
+    rs = rs.filter(function (e) { if (false) { e.style.display = 'none'; return false; } if (e.dataset.why === 'occluded') { delete e.dataset.why; } return true; });
     rs.forEach(function (e) {
       var cx = parseFloat(e.style.left), t0 = parseFloat(e.style.top), off = cx < -20 || cx > innerWidth + 20 || t0 < -20 || t0 > innerHeight + 20;
-      if (off) { e.style.display = 'none'; return; }
+      if (off) { e.style.display = 'none'; e.dataset.why = 'offscreen'; return; }
       if (!e.dataset.cp) { e.classList.remove('compact'); } var r = fit(e, cx, t0);
       if (!r) { e.classList.add('compact'); r = fit(e, cx, t0); }
-      if (!r) { e.style.display = 'none'; return; }
+      if (!r) { r = fit(e, cx, t0 + e.offsetHeight + 6); }
+      if (!r && e === frontEl) { var w0 = e.offsetWidth, h0 = e.offsetHeight + 2; r = { l: Math.max(w0 / 2 + M6, Math.min(innerWidth - w0 / 2 - M6, cx)), t: Math.max(h0 + M6, Math.min(innerHeight - M6, t0)), w: w0 }; }
+      if (!r) { e.style.display = 'none'; e.dataset.why = 'noroom'; return; }
       e.style.left = r.l + 'px'; e.style.top = r.t + 'px'; placed.push(r);
     });
     walks.forEach(function (x) { var a = x.actor; if (a && a.hidden) { if (x.bubble) { x.bubble.style.display = 'none'; } if (x.tagEl) { x.tagEl.style.display = 'none'; } } });
@@ -452,7 +456,7 @@
     });
     chains = chains.filter(function (C) { return C.st !== 'done'; });
   }
-  window.Office3D = { _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
+  window.Office3D = { _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _scr: function (id) { var a = actors[id]; return a ? scrOf(a) : null; }, _pills: function () { var out = {}; Object.keys(actors).forEach(function (k) { var a = actors[k]; out[k] = { pill: a.el ? (a.el.style.display === 'none' ? 'hidden' : 'visible') : 'none', why: a.el ? (a.el.dataset.why || '') : '' }; }); return out; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
   document.getElementById('bTop').onclick = function () { applyPreset('top'); }; document.getElementById('bWork').onclick = function () { applyPreset('work'); };
   document.getElementById('bLounge').onclick = function () { applyPreset('lounge'); }; document.getElementById('bStairs').onclick = function () { applyPreset('stairs'); };
   if (DEMO) { document.getElementById('test').style.display = 'block'; }
@@ -460,7 +464,7 @@
   var clock = new THREE.Clock(), vv = new THREE.Vector3(), tAll = 0;
   function pin(el, x, y, z) { vv.set(x, y, z).project(cam); var vis = vv.z < 1 && Math.abs(vv.x) < 1.1 && Math.abs(vv.y) < 1.1; el.style.display = vis ? '' : 'none'; var px = (vv.x + 1) / 2 * innerWidth, hw = (el.offsetWidth || 0) / 2 + 6; px = Math.max(hw, Math.min(innerWidth - hw, px)); el.style.left = px + 'px'; el.style.top = ((1 - vv.y) / 2 * innerHeight) + 'px'; }
   function labelsPass() {
-    Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el) { if (!a.grp.visible) { a.el.style.display = 'none'; } else { pin(a.el, a.grp.position.x, a.grp.position.y + (a.mode === 'sit' ? 1.36 : 1.86), a.grp.position.z); } } });
+    Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el) { if (!a.grp.visible) { a.el.style.display = 'none'; } else { pin(a.el, a.grp.position.x, a.grp.position.y + (a.mode === 'sit' ? 1.42 : 1.92), a.grp.position.z); } } });
     declutter(); frameN++;
   }
   function frame() {
