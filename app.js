@@ -1177,7 +1177,7 @@
       if (!time) {
         return;
       }
-      if (Math.abs(updated.getTime() - time.getTime()) > HANDOFF_WINDOW_MS) {
+      if (Math.abs((handoff.live === true ? Date.now() : updated.getTime()) - time.getTime()) > HANDOFF_WINDOW_MS) {
         return;
       }
       var key = fromId + '|' + toId + '|' + String(handoff.time);
@@ -1603,6 +1603,11 @@
     f.handoffs = Array.isArray(f.handoffs) ? f.handoffs : [];
     liveEvents.forEach(function (ev) {
       var ms = Date.parse(ev.time) || 0;
+      /* A live handoff is judged by its own age (3 minutes against now), not against feed.updated: a page opened just after a bot commit must still see it. queueHandoffs keeps the played/queued dedupe. */
+      if (ev.t === 'h') {
+        if (ms && Math.abs(Date.now() - ms) <= HANDOFF_WINDOW_MS) { f.handoffs.push({ from: ev.from, to: ev.to, label: ev.label, time: ev.time, live: true }); }
+        return;
+      }
       if (ev.t === 'p') {
         var known = staff.some(function (x) { return x.id === ev.id; });
         if (!known) {
@@ -1619,10 +1624,6 @@
         newest = ms;
       }
       if (ev.t === 'r') { return; }
-      if (ev.t === 'h') {
-        f.handoffs.push({ from: ev.from, to: ev.to, label: ev.label, time: ev.time });
-        return;
-      }
       if (ev.id === 'mgr') {
         f.assistant = f.assistant || {};
         if (ev.state) { f.assistant.state = ev.state; }
