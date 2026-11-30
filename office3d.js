@@ -749,6 +749,7 @@
       r.walkTok = (r.walkTok || 0) + 1;
       var g = r.person.group; if (r.xwalk.grp) { r.xwalk.grp.add(g); }
       g.position.set(r.seat.x, 0, r.seat.z); g.rotation.y = 0;
+      if (r.xwalk.to) { r.xwalk.to.received = 0; }
       r.xwalk = null; r.carry = false; r.received = 0; sitPose(r); r.away = false;
       if (bubbleFor === r || bubbleFor) { bubbleEl.hidden = true; bubbleFor = null; }
       if (walkRing) { walkRing.visible = false; }
@@ -1116,7 +1117,7 @@
     g.position.set(from.seat.x, 0, from.seat.z);
     var crossFloor = buildOn && FLOOR[from.dept] && FLOOR[to.dept] && FLOOR[from.dept] !== FLOOR[to.dept] && floorGroups[FLOOR[to.dept]];
     var sr = crossFloor ? stairRoute(from, to) : null, pts = sr ? sr.pts : routeTo(from, to);
-    var homeGrp = g.parent; if (sr) { from.xwalk = { grp: homeGrp }; }
+    var homeGrp = g.parent; if (sr) { from.xwalk = { grp: homeGrp, to: to }; }
     bubbleFor = from; bubbleEl.textContent = 'خلّصت ' + String(item.label || 'الشغل') + '، رايح أسلّمها لـ' + (to.nameText || 'زميلي'); bubbleEl.hidden = false;
     from.carry = true;
     var cineOn = crossFloor ? false : cineGo(new THREE.Vector3((from.seat.x + to.seat.x) / 2, 0, (from.seat.z + to.seat.z) / 2), Math.max(1.1, Math.min(2.2, 34 / (from.seat.distanceTo(to.seat) + 10))), 3);
@@ -1127,7 +1128,7 @@
         g.rotation.y = Math.atan2(0, -1);
         var pa = from.person.parts; pa.legL.rotation.x = 0; pa.legR.rotation.x = 0; pa.armL.rotation.x = -1.2; pa.armR.rotation.x = -1.2;
         to.received = 1;
-        bubbleEl.textContent = 'اتفضل يا ' + (to.nameText || 'زميلي'); return wait(900).then(function () { bubbleFor = to; bubbleEl.textContent = 'استلمت منك يا ' + (from.nameText || 'زميلي') + '، تمام'; return wait(1100); });
+        bubbleEl.textContent = 'اتفضل يا ' + (to.nameText || 'زميلي'); return wait(900).then(function () { if (!alive()) { return Promise.reject('walk-cancelled'); } bubbleFor = to; bubbleEl.textContent = 'استلمت منك يا ' + (from.nameText || 'زميلي') + '، تمام'; return wait(1100); });
       })
       .then(function () {
         if (!alive()) { return Promise.reject('walk-cancelled'); }
