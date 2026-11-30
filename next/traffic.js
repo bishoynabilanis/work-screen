@@ -44,13 +44,13 @@
             // Floor markings only, never draw through stair holes, steps or lift car.
             if (Math.abs(a.y || 0) > 0.01 || Math.abs(b.y || 0) > 0.01) { continue; }
             var len = Math.hypot(b.x - a.x, b.z - a.z); if (len < 0.05) { continue; }
-            var width = Math.min(0.26, 0.12 + 0.045 * Math.log2(1 + r.weight));
+            var width = Math.min(0.52, 0.36 + 0.06 * Math.log2(1 + r.weight));
             var dx=(b.x-a.x)/len*width/2, dz=(b.z-a.z)/len*width/2, y=0.018;
             vertices.push(a.x-dz,y,a.z+dx, b.x-dz,y,b.z+dx, b.x+dz,y,b.z-dx, a.x-dz,y,a.z+dx, b.x+dz,y,b.z-dx, a.x+dz,y,a.z-dx); used = true;
           }
         }); if (used) {
           var geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-          var m=new T.Mesh(geo,new T.MeshBasicMaterial({color:0xf08b35,side:T.DoubleSide,transparent:true,opacity:Math.min(0.84,0.62*Math.sqrt(r.weight)),depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+          var m=new T.Mesh(geo,new T.MeshBasicMaterial({color:0xff6b00,side:T.DoubleSide,transparent:true,opacity:Math.min(0.96,0.94*Math.sqrt(r.weight)),depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
           m.userData.traffic=true;group.add(m);routes++;
         }
       }); }
