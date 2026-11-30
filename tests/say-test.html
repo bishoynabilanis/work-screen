@@ -1,0 +1,75 @@
+<!doctype html><meta charset="utf-8"><body style="font:14px monospace"><pre id="o">running</pre>
+<script>
+/* The owner's own words above his avatar (floor 9). Local only: they are stored in this browser's localStorage and never sent anywhere.
+   Checks at 390x844, 360x640, 844x390: the caption shows above his name pill and fully on screen; HTML in the words is shown as plain text;
+   nothing goes out on the network (fetch, XHR, beacon, WebSocket) when the words are saved; the words are cut at 140 characters; clearing removes them.
+   ?brk=1 is the deliberate failure: setSay also sends the words out and the caption uses innerHTML. The checks must fail. */
+var brk = /brk=1/.test(location.search), sizes = [[390, 844], [360, 640], [844, 390]], res = [], bad = 0, ran = 0, i = 0;
+var WORDS = 'مرحبا ريم، خلصي الموافقات النهاردة', EVIL = '<img src=x onerror="window.__x=1"><b>x</b>';
+function no(m) { bad++; res.push(m); }
+var dres = [], dI = 0;
+function defView() {
+  /* default floor-9 view (no focus call): in portrait the owner pill and his caption must be in frame */
+  if (dI >= sizes.length) { next(); return; }
+  var s = sizes[dI], f = document.createElement('iframe'); f.style.cssText = 'width:' + s[0] + 'px;height:' + s[1] + 'px;border:0'; f.src = '../next/combined.html?f=9'; document.body.appendChild(f);
+  setTimeout(function () {
+    try {
+      var d = f.contentDocument, w = f.contentWindow, O = w.Office3D, tag = 'default ' + s.join('x'); ran++;
+      O.follow(false); O.focusFloor(9); if (brk) { O.focusPerson('reem'); } O.setSay(WORDS); for (var k = 0; k < 700; k++) { O._labels(); }
+      if (brk) { setTimeout(function () { for (var k = 0; k < 700; k++) { O._labels(); } }, 0); }
+      var e = d.querySelector('.say'), p = d.querySelector('.pill[data-id="owner"]');
+      if (s[0] < s[1]) {
+        if (!p || getComputedStyle(p).display === 'none') { no(tag + ': owner pill not in frame'); }
+        else if (!e || getComputedStyle(e).display === 'none') { no(tag + ': caption not in frame'); }
+        else { var r = e.getBoundingClientRect(); if (r.left < 0 || r.right > s[0] || r.top < 0 || r.bottom > s[1]) { no(tag + ': caption partly outside'); } }
+      }
+      w.localStorage.removeItem('ws.owner.say');
+    } catch (er) { no('default error ' + er.message); }
+    f.remove(); dI++; defView();
+  }, 3500);
+}
+function next() {
+  if (i >= sizes.length) { done(); return; }
+  var s = sizes[i], f = document.createElement('iframe'); f.style.cssText = 'width:' + s[0] + 'px;height:' + s[1] + 'px;border:0'; f.src = '../next/combined.html?f=9'; document.body.appendChild(f);
+  setTimeout(function () {
+    try {
+      var d = f.contentDocument, w = f.contentWindow, O = w.Office3D, sent = [], tag = s.join('x');
+      w.fetch = function (u, o) { sent.push(String(u) + (o && o.body ? o.body : '')); return Promise.reject(new Error('blocked')); };
+      var xo = w.XMLHttpRequest.prototype.open; w.XMLHttpRequest.prototype.open = function (m, u) { sent.push(String(u)); return xo.apply(this, arguments); };
+      if (w.navigator.sendBeacon) { w.navigator.sendBeacon = function (u, b) { sent.push(String(u) + b); return true; }; }
+      w.WebSocket = function (u) { sent.push(String(u)); throw new Error('blocked'); };
+      if (brk) { var real = O.setSay; O.setSay = function (t) { w.fetch('/leak?t=' + encodeURIComponent(t)); var r = real(t); var e = d.querySelector('.say'); if (e) { e.innerHTML = t; } return r; }; }
+      O.focusFloor(9); O.follow(false); O.focusPerson('owner'); ran++;
+      O.setSay(WORDS);
+      setTimeout(function () {
+        try {
+          ran++; for (var k = 0; k < 600; k++) { O._labels(); }
+          var e = d.querySelector('.say'), p = d.querySelector('.pill[data-id="owner"]');
+          if (!e || !p) { no(tag + ': caption or name pill missing'); }
+          else {
+            var r = e.getBoundingClientRect(), q = p.getBoundingClientRect();
+            if (e.textContent !== WORDS) { no(tag + ': caption text is "' + e.textContent + '"'); }
+            if (getComputedStyle(e).display === 'none') { no(tag + ': caption hidden'); }
+            if (r.bottom > q.top + 2 && r.top < q.bottom - 2 && r.left < q.right && r.right > q.left) { no(tag + ': caption covers the name pill'); }
+            [].forEach.call(d.querySelectorAll('#nx-ui .nx-bar,#nx-ui .nx-sheet'), function (b) { var z = b.getBoundingClientRect(); if (z.height > 0 && r.bottom > z.top && r.top < z.bottom && r.right > z.left && r.left < z.right) { no(tag + ': caption is covered by the top bar'); } });
+            if (r.left < 0 || r.right > s[0] || r.top < 0) { no(tag + ': caption outside the screen ' + [r.left, r.top, r.right].map(Math.round)); }
+            if (parseFloat(getComputedStyle(e).fontSize) < 14) { no(tag + ': caption font under 14px'); }
+            if (w.localStorage.getItem('ws.owner.say') !== WORDS) { no(tag + ': words not kept in localStorage'); }
+          }
+          ran++; O.setSay(EVIL); O._labels(); e = d.querySelector('.say');
+          if (e && (e.querySelector('img') || e.querySelector('b') || w.__x)) { no(tag + ': HTML in the words was run'); }
+          if (e && e.textContent !== EVIL) { no(tag + ': HTML words not shown as plain text'); }
+          ran++; O.setSay(new Array(300).join('ا')); if (O.getSay().length > 140) { no(tag + ': words not cut at 140 (' + O.getSay().length + ')'); }
+          ran++; if (sent.length) { no(tag + ': something went out on the network: ' + sent.join(' | ').slice(0, 80)); }
+          ran++; O.setSay(''); O._labels(); e = d.querySelector('.say');
+          if (w.localStorage.getItem('ws.owner.say') !== null) { no(tag + ': clear left the words in localStorage'); }
+          if (e && getComputedStyle(e).display !== 'none') { no(tag + ': caption still shown after clear'); }
+        } catch (er) { no(tag + ' error ' + er.message); }
+        f.remove(); i++; next();
+      }, 1500);
+    } catch (er) { no('error ' + er.message); f.remove(); i++; next(); }
+  }, 3500);
+}
+function done() { document.getElementById('o').textContent = (bad === 0 && ran >= 21 ? 'SAY PASS ' : 'SAY FAIL ') + ran + ' checks, ' + bad + ' wrong\n' + res.slice(0, 30).join('\n'); }
+defView();
+</script>
