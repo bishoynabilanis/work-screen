@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/update-feed.js']
 concurrency:
   group: feed
   cancel-in-progress: false
