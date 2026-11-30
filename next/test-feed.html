@@ -28,13 +28,12 @@ html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:sy
 <div id="wait" hidden></div><div id="fl"></div><div id="log"></div><div id="chain" hidden></div><div id="test">TEST DATA</div>
 <pre id=o style="position:fixed;bottom:0;z-index:99;background:#fff;color:#000">running</pre><script src="../7-three.min.js"></script><script src="chars.js"></script><script src="office-next.js"></script><script>setTimeout(function(){var R=[],O=window.Office3D;function ck(n,ok){R.push((ok?'PASS ':'FAIL ')+n)}
 var st=[{id:'a',name:'A',dept:'content',state:'done',time:new Date().toISOString(),g:'f'},{id:'b',name:'B',dept:'content',state:'done',time:new Date().toISOString(),g:'m'},{id:'c',name:'C',dept:'content',state:'done',time:new Date().toISOString(),g:'m'}];
-function feed(done,x){var ch=[{who:'a',state:'done'},{who:'b',state:done>=2?'done':'active'},{who:'c',state:done>=3?'done':''}];if(x)ch.push({who:'ghost',state:'done'});return {departments:[{id:'content',floor:4}],staff:st,handoffs:[],tasks:[{id:'t1',title:'T',chain:ch}]};}
+function feed(done,x){var ch=[{who:'a',state:'done'},{who:'b',state:done>=2?'done':'active'},{who:'c',state:done>=3?'done':''}];if(x)ch.push({who:'ghost',state:'done'});return {departments:[{id:'content',floor:4}],staff:st,handoffs:[{from:'a',to:'b',say:'SECRETFEEDTEXT'},{from:'b',to:'c',say:'SECRETFEEDTEXT'}],tasks:[{id:'t1',title:'T',chain:ch}]};}
 O._setFeed(feed(1));ck('first load starts no hop',O._hops()===0);
 O._setFeed(feed(1));ck('same feed no hop',O._hops()===0);
 O._setFeed(feed(2));ck('one new done step starts one hop',O._hops()===1);
 O._setFeed(feed(2));ck('repeat poll no duplicate hop',O._hops()===1);
 O._setFeed(feed(3));ck('next step second hop',O._hops()===2);
-function f2(d,hs){return {departments:[{id:'content',floor:4}],staff:st,handoffs:hs,tasks:[{id:'t2',title:'T2',chain:[{who:'a',role:'maker',state:'done'},{who:'b',role:'review1',state:d>=2?'done':'active'}]}]};}
-O._setFeed(f2(1,[]));O._setFeed(f2(2,[{from:'a',to:'b',say:'ZZSAY'}]));var ws=O.walks(),w=ws[ws.length-1];ck('hop bubble ignores feed say text',!!w&&w.say.length>0&&w.say.indexOf('ZZ')<0);
 var el=document.getElementById('chain');ck('chain bar shown with text',!el.hidden&&el.textContent.indexOf('T')>=0);
+var sy=O._says();ck('feed handoff text never shown, canned phrase used',sy.length>0&&sy.every(function(s){return s&&s.indexOf('SECRET')<0}));
 document.getElementById('o').textContent=R.join('\n')},4000);</script></body></html>
