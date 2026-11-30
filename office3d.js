@@ -1746,14 +1746,14 @@
   // ---------- live roster panel ----------
   var rosterBtn = document.createElement('button'); rosterBtn.type = 'button'; rosterBtn.className = 'o3-sound'; rosterBtn.textContent = '👥'; rosterBtn.setAttribute('aria-label', 'مين شغال دلوقتي'); rosterBtn.style.cssText = 'position:absolute;top:60px;left:12px;z-index:6;';
   var rosterPanel = document.createElement('div'); rosterPanel.style.cssText = 'position:absolute;top:100px;left:12px;z-index:7;width:230px;max-height:55%;overflow:auto;background:rgba(14,20,34,.92);color:#fff;border-radius:12px;padding:8px;font-size:12px;direction:rtl;display:none;box-shadow:0 6px 24px rgba(0,0,0,.4)';
-  var STAT = { running: ['شغال', '#3aa0ff'], waiting: ['مستني', '#f6c453'], done: ['خلّص', '#4ade80'], blocked: ['واقف', '#f87171'], unknown: ['مش شغال', '#9aa0aa'] };
+  var STAT = { running: ['شغال', '#3aa0ff'], waiting: ['مستني', '#f6c453'], done: ['خلّص', '#4ade80'], blocked: ['واقف', '#f87171'], unknown: ['مفيش تحديث', '#9aa0aa'] };
   function renderRoster() {
     var ids = Object.keys(people).filter(function (i) { return people[i].nameText; });
     var cnt = { running: 0, waiting: 0, done: 0, blocked: 0, unknown: 0 };
     var rows = ids.map(function (i) { var r = people[i], st = STAT[r.state] ? r.state : 'unknown'; cnt[st]++; return { st: st, n: r.nameText, role: r.roleText || '' }; });
     var ord = { running: 0, waiting: 1, blocked: 2, done: 3, unknown: 4 };
     rows.sort(function (a, b) { return ord[a.st] - ord[b.st]; });
-    var h = '<div style="font-weight:700;margin-bottom:6px">الموظفين: شغال ' + cnt.running + '، مستني ' + cnt.waiting + '، مش شغال ' + (cnt.unknown + cnt.done) + '</div>';
+    var h = '<div style="font-weight:700;margin-bottom:6px">الموظفين: شغال ' + cnt.running + '، مستني ' + cnt.waiting + '، خلّص ' + cnt.done + '، مفيش تحديث ' + cnt.unknown + '</div>';
     rows.forEach(function (x) { h += '<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid rgba(255,255,255,.08)"><span style="width:8px;height:8px;border-radius:50%;background:' + STAT[x.st][1] + ';flex:none"></span><b>' + x.n.replace(/</g, '') + '</b><span style="opacity:.65;flex:1">' + x.role.replace(/</g, '') + '</span><span style="color:' + STAT[x.st][1] + '">' + STAT[x.st][0] + '</span></div>'; });
     rosterPanel.innerHTML = h;
   }

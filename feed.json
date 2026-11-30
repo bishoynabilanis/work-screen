@@ -453,6 +453,14 @@
       "level": "member",
       "state": "running",
       "time": "2026-11-26T18:34:00+04:00"
+    },
+    {
+      "id": "t6",
+      "name": "تامر",
+      "title": "مطوّر الشاشة",
+      "dept": "tools",
+      "level": "member",
+      "state": "unknown"
     }
   ],
   "handoffs": []

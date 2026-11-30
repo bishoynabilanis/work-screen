@@ -149,7 +149,7 @@
     waiting: 'مستني',
     done: 'خلص',
     blocked: 'واقف',
-    unknown: 'غير معروف'
+    unknown: 'مفيش تحديث'
   };
 
   var ROOM_ACCENTS = ['#f4511e', '#e8893a', '#d9a441', '#c46b8a', '#8a7bd8', '#35c6b4'];
@@ -257,7 +257,7 @@
     if (key !== 'unknown') {
       return STATE_LABEL[key];
     }
-    return typeof raw === 'string' && raw.trim() ? raw : STATE_LABEL.unknown;
+    return typeof raw === 'string' && raw.trim() && raw.trim().toLowerCase() !== 'unknown' ? raw : STATE_LABEL.unknown; /* the plain word unknown is never shown */
   }
 
   function arN(n, a) { return n === 1 ? a[0] : (n === 2 ? a[1] : n + ' ' + (n <= 10 ? a[2] : a[3])); }  /* Arabic counted nouns (Rule 110) */
@@ -1557,7 +1557,7 @@
     (Array.isArray(staff) ? staff : []).forEach(function (s) {
       if (!s || typeof s !== 'object') { return; }
       var t = Date.parse(s.time);
-      if (!isFinite(t) || now - t > STALE_STAFF_MS) { s.state = 'unknown'; if ('step' in s) { s.step = ''; } }
+      if (!isFinite(t) || now - t > STALE_STAFF_MS) { s.state = 'unknown'; s.step = 'مفيش تحديث'; }
     });
     return staff;
   }

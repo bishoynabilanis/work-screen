@@ -80,7 +80,7 @@ if (blk) {
   var ctx = {}; vm.createContext(ctx); vm.runInContext(blk[0] + '\nthis.S = staleStaff;', ctx);
   var T = Date.parse('2026-11-30T10:00:00Z'), st = [{ id: 'a', state: 'running', step: 's', time: '2026-11-30T08:59:59Z' }, { id: 'b', state: 'done', time: '2026-11-30T09:30:00Z' }, { id: 'c', state: 'done', time: '2026-11-30T09:00:00Z' }, { id: 'd', state: 'running' }, { id: 'e', state: 'blocked', time: 'garbage' }];
   ctx.S(st, T);
-  chk(st[0].state === 'unknown' && st[0].step === '', 'no post for just over 1 hour: unknown, old step text cleared');
+  chk(st[0].state === 'unknown' && st[0].step === 'مفيش تحديث', 'no post for just over 1 hour: unknown, old step text replaced by the plain no-update label');
   chk(st[1].state === 'done', 'a post 30 minutes ago keeps its status');
   chk(st[2].state === 'done', 'exactly 1 hour is still fresh');
   chk(st[3].state === 'unknown' && st[4].state === 'unknown', 'a worker with no time or a broken time is unknown, never a made-up status');
