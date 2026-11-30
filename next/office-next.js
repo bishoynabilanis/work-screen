@@ -183,8 +183,8 @@
     var zw = cols * PXc + 1.0, zd = F.v === 'pods' ? (rows / 2) * 5.8 : rows * PZ - 0.2;
     var zone = new THREE.Mesh(new THREE.PlaneGeometry(zw, zd), new THREE.MeshStandardMaterial({ color: acc, transparent: true, opacity: 0.85, roughness: 0.9 })); zone.rotation.x = -Math.PI / 2; zone.position.set(zx0 - 0.4 + zw / 2, 0.012, zz0 - 0.4 + zd / 2); G.add(zone);
     var title = (feed && feed.departments || []).filter(function (d) { return d.id === dept; })[0];
-    var ztx = cv(768, 128, function (x) { x.fillStyle = 'rgba(255,255,255,.88)'; x.font = '700 60px system-ui,"Noto Kufi Arabic"'; x.textAlign = 'left'; x.fillText(((title && title.name) || '').replace(/^قسم /, ''), 14, 88); });
-    var zt = new THREE.Mesh(new THREE.PlaneGeometry(6, 1), new THREE.MeshBasicMaterial({ map: ztx, transparent: true })); zt.rotation.x = -Math.PI / 2; zt.position.set(zx0 + 2.4, 0.02, zz0 + zd - 1.0); G.add(zt);
+    var ztx = cv(768, 128, function (x) { var tt = ((title && title.name) || '').replace(/^قسم /, ''), fs = 60; x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.9)'; do { x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; fs -= 4; } while (x.measureText(tt).width > 720 && fs > 20); x.fillText(tt, 384, 88); });
+    var zt = new THREE.Mesh(new THREE.PlaneGeometry(6, 1), new THREE.MeshBasicMaterial({ map: ztx, transparent: true })); zt.rotation.x = -Math.PI / 2; zt.position.set(zx0 + 3.2, 0.02, zz0 + zd - 1.0); G.add(zt);
     var slots = [];
     if (F.v === 'rows') { for (var j = 0; j < rows; j++) { for (var i = 0; i < cols; i++) { slots.push({ x: zx0 + 1.2 + i * PXc + 0.7, z: zz0 + 0.8 + j * PZ, yaw: 0 }); } } }
     else { for (var pj = 0; pj < rows / 2; pj++) { for (var pi = 0; pi < cols; pi++) { var bx = zx0 + 1.2 + pi * PXc + 0.7, bz = zz0 + 1.1 + pj * 5.8; slots.push({ x: bx, z: bz, yaw: 0 }); slots.push({ x: bx, z: bz + 3.3, yaw: Math.PI }); } } }
@@ -262,7 +262,7 @@
 
   /* ---------- camera ---------- */
   function applyPreset(name, snap) {
-    var F = FL; if (!F) { return; } var W = F.W, D = F.D, T;
+    curPreset = name; var F = FL; if (!F) { return; } var W = F.W, D = F.D, T;
     if (name === 'top') { T = { tx: W / 2 + 1, ty: 0, tz: D / 2, yaw: 0, pitch: 1.5, dist: Math.max(W * 0.66, D * 1.1), fov: 45 }; }
     else if (name === 'stairs') { T = { tx: 2.0, ty: 1.8, tz: ST.cz, yaw: 1.1, pitch: 0.32, dist: 9, fov: 55 }; }
     else if (name === 'lounge') { T = { tx: F.lounge.x, ty: 0.8, tz: F.lounge.z, yaw: 0.5, pitch: 0.38, dist: 9, fov: 55 }; }
@@ -271,10 +271,17 @@
   }
   function workView(F) {
     var W = F.W, D = F.D, tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
-    if (F.v === 'exec') { tx = W * 0.5; tz = D * 0.3; px = ST.x1 + 3; pz = D + 3; py = 3.6; }
+    if (F.v === 'exec') { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; }
     var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: 48 };
+    return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? 58 : 48, base: true };
   }
+  function trackWalker() {
+    var w = null; walks.forEach(function (x) { if (!w && x.li === 0 && x.actor && x.follow !== false && x.pts) { w = x; } });
+    var base = FL ? workView(FL) : null, T = camT || camS; if (!base) { return; }
+    if (w && w.actor.grp.position.y > 0.3) { var p = w.actor.grp.position; T.ty = Math.max(1.0, p.y + 0.8); T.tx = base.tx * 0.5 + p.x * 0.5; if (!camT) { return; } }
+    else if (!camT && camS.base !== false && Math.abs(camS.ty - base.ty) > 0.01 && FL && curPreset === 'work') { camS.ty += (base.ty - camS.ty) * 0.08; camS.tx += (base.tx - camS.tx) * 0.08; }
+  }
+  var curPreset = 'work';
   function stepCam(dt) {
     if (camT) { var k = 1 - Math.pow(0.0015, dt); ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'].forEach(function (p) { camS[p] += (camT[p] - camS[p]) * k; }); if (Math.abs(camT.dist - camS.dist) < 0.02 && Math.abs(camT.tx - camS.tx) < 0.02 && Math.abs(camT.yaw - camS.yaw) < 0.002) { camT = null; } }
     var cp = Math.cos(camS.pitch); cam.position.set(camS.tx + Math.sin(camS.yaw) * cp * camS.dist, camS.ty + Math.sin(camS.pitch) * camS.dist, camS.tz + Math.cos(camS.yaw) * cp * camS.dist);
@@ -413,6 +420,7 @@
   function frame() {
     var dt = Math.min(clock.getDelta(), 0.1); tAll += dt;
     var w = innerWidth, h = innerHeight; if (renderer.domElement.width !== Math.floor(w * renderer.getPixelRatio())) { renderer.setSize(w, h, false); cam.aspect = w / h; }
+    trackWalker();
     stepCam(dt);
     if (!Q.get('adv')) { chainStep(dt); walks.forEach(function (x) { stepWalk(x, dt); }); walks = walks.filter(function (x) { return !x.done; }); }
     Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); });
