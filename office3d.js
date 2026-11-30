@@ -351,6 +351,25 @@
     FLOORT = { map: lt(window.__TEX.floor, 10, 9.5, true), rmap: lt(window.__TEX.floorR, 10, 9.5, false) };
     carpet.material.map = FLOORT.map; carpet.material.roughnessMap = FLOORT.rmap; carpet.material.roughness = 1; carpet.material.metalness = 0.04; carpet.material.envMapIntensity = 0.4; carpet.material.color.setRGB(2.3, 2.3, 2.4); carpet.material.needsUpdate = true; WOODM.color.setRGB(1.7, 1.55, 1.4);
   })();
+  /* R2b: surface detail on desktop only, loaded after the scene: ambientCG (CC0) Concrete031 normal on the floor, Painted Plaster 017 color + normal on the two back walls. About 100 KB total. Eligibility is rechecked when the timer fires; phones, low-power and q=low keep the flat materials. */
+  (function () {
+    try {
+      if (!deskGrade()) { return; }
+      setTimeout(function () {
+        if (!deskGrade()) { return; }
+        var TL = new THREE.TextureLoader();
+        function ld(src, rx, ry, srgb) { var t = TL.load(src); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; if (srgb && THREE.SRGBColorSpace) { t.colorSpace = THREE.SRGBColorSpace; } return t; }
+        try {
+          if (carpet && carpet.material && carpet.material.map) { var fr = carpet.material.map.repeat; carpet.material.normalMap = ld('tex/concrete_n.jpg', fr.x, fr.y, false); carpet.material.normalScale.set(0.7, 0.7); carpet.material.needsUpdate = true; }
+          [wallBack, wallLeft].forEach(function (w) {
+            var m = w && w.children[0]; if (!m || !m.material || !m.geometry || !m.geometry.parameters) { return; }
+            var L = m.geometry.parameters.width, rx = Math.max(1, L / 3.2), ry = 5.2 / 3.2;
+            m.material = m.material.clone(); m.material.map = ld('tex/plaster_c.jpg', rx, ry, true); m.material.normalMap = ld('tex/plaster_n.jpg', rx, ry, false); m.material.normalScale.set(0.5, 0.5); m.material.color.setRGB(1.5, 1.5, 1.48); m.material.needsUpdate = true;
+          });
+        } catch (e) { /* flat materials stay */ }
+      }, 2000);
+    } catch (e) { /* flat materials stay */ }
+  })();
   /* IDEA70-BEGIN. Draw-call cut: the plain solid parts of one desk (or chair) are baked into one mesh with vertex colours, so a desk costs a handful of draw calls instead of fifteen. Parts that are looked up later (monitor, screens, lamp glow) and textured parts stay separate. Positions are baked in the group's own space, so the desk bounce and visibility still work. */
   var BAKE_MAT = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.35 });
   function bakeStatic(group, keep) {
