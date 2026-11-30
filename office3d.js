@@ -705,6 +705,25 @@
     Object.keys(floorGroups || {}).forEach(function (k) { floorGroups[k].visible = !floorSel || +k === floorSel; });
   }
   var FLOOR_DY = { 1: 0, 2: 6.5, 3: 13, 4: 19.5 }, floorGroups = {}, buildOn = false, glassObjs = [];
+  /* R5: one straight flight per floor gap at the west edge, alternating direction so the next flight starts where the last one ended */
+  var STAIR_X = -3.0, STAIR_Z0 = 2.0, STAIR_Z1 = 11.0, STAIR_RISE = 6.5;
+  function stairStartZ(f) { return f % 2 === 1 ? STAIR_Z0 : STAIR_Z1; }
+  function stairEndZ(f) { return f % 2 === 1 ? STAIR_Z1 : STAIR_Z0; }
+  function buildStairs(f) {
+    var g = new THREE.Group(), N = 20, dz = (STAIR_Z1 - STAIR_Z0) / N, dir = f % 2 === 1 ? 1 : -1, rh = STAIR_RISE / N;
+    var wood = new THREE.MeshStandardMaterial({ color: 0x9a7650, roughness: 0.7, metalness: 0.02 }), dark = new THREE.MeshStandardMaterial({ color: 0x2b303a, roughness: 0.5, metalness: 0.4 });
+    for (var i = 0; i < N; i++) {
+      var h = (i + 1) * rh, zc = stairStartZ(f) + dir * (i + 0.5) * dz;
+      var b = new THREE.Mesh(new THREE.BoxGeometry(1.7, h, dz + 0.01), wood); b.position.set(STAIR_X, h / 2, zc); b.castShadow = true; b.receiveShadow = true; g.add(b);
+    }
+    [-0.85, 0.85].forEach(function (ox) {
+      var len = Math.hypot(STAIR_Z1 - STAIR_Z0, STAIR_RISE);
+      var rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, len), dark);
+      rail.position.set(STAIR_X + ox, STAIR_RISE / 2 + 1.0, (STAIR_Z0 + STAIR_Z1) / 2); rail.rotation.x = Math.atan2(STAIR_RISE, STAIR_Z1 - STAIR_Z0) * dir * -1; g.add(rail);
+      [0, 0.5, 1].forEach(function (u) { var post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, 0.05), dark); post.position.set(STAIR_X + ox, u * STAIR_RISE + 0.5, stairStartZ(f) + dir * u * (STAIR_Z1 - STAIR_Z0)); g.add(post); });
+    });
+    return g;
+  }
   function groupFloors() {
     [1, 2, 3, 4].forEach(function (f) {
       var g = floorGroups[f] = new THREE.Group(); scene.add(g);
@@ -716,14 +735,29 @@
       edges.position.set(11.5, 2.2, 8.5); g.add(edges);
       g.userData.glass = [slab, shell, edges]; glassObjs.push(slab, shell, edges);
       slab.visible = shell.visible = edges.visible = false;
+      if (f < 4) { var st = buildStairs(f); g.add(st); g.userData.glass.push(st); st.visible = false; }
     });
     Object.keys(deptObjs).forEach(function (id) {
       var f = FLOOR[id]; var g = floorGroups[f]; if (!g) { return; }
       deptObjs[id].forEach(function (ob) { if (ob.parent === scene) { scene.remove(ob); g.add(ob); } });
     });
   }
+  /* R5: a view change mid stair-walk cancels the walk and puts the person back at the desk (floor parent heights change with the view, so a started route would go stale). */
+  function abortCrossWalks() {
+    Object.keys(people).forEach(function (id) {
+      var r = people[id]; if (!r.xwalk) { return; }
+      r.walkTok = (r.walkTok || 0) + 1;
+      var g = r.person.group; if (r.xwalk.grp) { r.xwalk.grp.add(g); }
+      g.position.set(r.seat.x, 0, r.seat.z); g.rotation.y = 0;
+      if (r.xwalk.to) { r.xwalk.to.received = 0; }
+      r.xwalk = null; r.carry = false; r.received = 0; sitPose(r); r.away = false;
+      if (bubbleFor === r || bubbleFor) { bubbleEl.hidden = true; bubbleFor = null; }
+      if (walkRing) { walkRing.visible = false; }
+    });
+  }
   function setBuilding(on) {
     if (buildOn === on || !floorGroups[1]) { buildOn = on; return; }
+    abortCrossWalks();
     buildOn = on;
     [1, 2, 3, 4].forEach(function (f) { var g = floorGroups[f]; g.position.y = on ? FLOOR_DY[f] : 0; g.userData.glass.forEach(function (o) { o.visible = on; }); });
     if (typeof carpet !== 'undefined') { carpet.visible = !on; }
@@ -854,18 +888,29 @@
     return pts;
   }
 
-  function followPath(rec, pts, speed) {
+  /* R5: route between floors through the stairs (building view only; other views keep the flat route). y is relative to the walker's own floor group. */
+  function stairRoute(from, to) {
+    var f0 = FLOOR[from.dept], f1 = FLOOR[to.dept], X = STAIR_X, y = 0, nodes = [], f;
+    if (f1 > f0) { for (f = f0; f < f1; f++) { nodes.push([stairStartZ(f), y]); y += STAIR_RISE; nodes.push([stairEndZ(f), y]); } }
+    else { for (f = f0 - 1; f >= f1; f--) { nodes.push([stairEndZ(f), y]); y -= STAIR_RISE; nodes.push([stairStartZ(f), y]); } }
+    var corrA = from.front.z + 0.3, corrB = to.front.z + 0.3, V = THREE.Vector3;
+    var pts = [new V(from.seat.x, 0, from.seat.z), new V(from.seat.x + 1.2, 0, from.seat.z), new V(from.seat.x + 1.2, 0, corrA), new V(X, 0, corrA)];
+    nodes.forEach(function (n) { pts.push(new V(X, n[1], n[0])); });
+    pts.push(new V(X, y, corrB), new V(to.seat.x + 1.2, y, corrB), new V(to.seat.x + 0.6, y, corrB), new V(to.seat.x + 0.6, y, to.desk.group.position.z + 0.75));
+    return { pts: pts, rel: y };
+  }
+  function followPath(rec, pts, speed, alive) {
     return new Promise(function (resolve) {
       var seg = 0, t = 0, lastT = performance.now();
       var g = rec.person.group;
       function step() {
         var nowT = performance.now(); var dt = Math.min(0.1, (nowT - lastT) / 1000); lastT = nowT;
-        if (seg >= pts.length - 1) { resolve(); return; }
+        if (seg >= pts.length - 1 || (alive && !alive())) { resolve(); return; }
         var a = pts[seg], b = pts[seg + 1];
         var len = a.distanceTo(b) || 0.0001;
         t += (speed * dt) / len;
-        if (t >= 1) { t = 0; seg++; g.position.set(b.x, 0, b.z); }
-        else { g.position.set(a.x + (b.x - a.x) * t, 0, a.z + (b.z - a.z) * t); }
+        if (t >= 1) { t = 0; seg++; g.position.set(b.x, b.y, b.z); }
+        else { g.position.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t); }
         // face direction (camera sees +x/+z side): rotate group about y
         var dx = b.x - a.x, dz = b.z - a.z;
         g.rotation.y = Math.atan2(dx, dz);
@@ -1064,38 +1109,50 @@
     var from = people[String(item.from)], to = people[String(item.to)];
     if (from && to && from !== to) { sendEnvelope(from, to); }
     if (!from || !to || from === to || from.away) { return Promise.resolve(); }
+    var myTok = from.walkTok = (from.walkTok || 0) + 1, alive = function () { return from.walkTok === myTok; };
     from.away = true; walkFor = from;
     if (!walkRing) { walkRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 40), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false })); walkRing.rotation.x = -Math.PI / 2; walkRing.renderOrder = 50; scene.add(walkRing); }
     var g = from.person.group;
     standPose(from);
     g.position.set(from.seat.x, 0, from.seat.z);
-    var pts = routeTo(from, to);
+    var crossFloor = buildOn && FLOOR[from.dept] && FLOOR[to.dept] && FLOOR[from.dept] !== FLOOR[to.dept] && floorGroups[FLOOR[to.dept]];
+    var sr = crossFloor ? stairRoute(from, to) : null, pts = sr ? sr.pts : routeTo(from, to);
+    var homeGrp = g.parent; if (sr) { from.xwalk = { grp: homeGrp, to: to }; }
     bubbleFor = from; bubbleEl.textContent = 'خلّصت ' + String(item.label || 'الشغل') + '، رايح أسلّمها لـ' + (to.nameText || 'زميلي'); bubbleEl.hidden = false;
     from.carry = true;
-    var cineOn = cineGo(new THREE.Vector3((from.seat.x + to.seat.x) / 2, 0, (from.seat.z + to.seat.z) / 2), Math.max(1.1, Math.min(2.2, 34 / (from.seat.distanceTo(to.seat) + 10))), 3);
-    return followPath(from, pts, 3.4)
+    var cineOn = crossFloor ? false : cineGo(new THREE.Vector3((from.seat.x + to.seat.x) / 2, 0, (from.seat.z + to.seat.z) / 2), Math.max(1.1, Math.min(2.2, 34 / (from.seat.distanceTo(to.seat) + 10))), 3);
+    return followPath(from, pts, 3.4, alive)
       .then(function () {
+        if (!alive()) { return Promise.reject('walk-cancelled'); }
+        if (sr) { var wp = g.position.clone(); floorGroups[FLOOR[to.dept]].add(g); g.position.set(wp.x, wp.y - sr.rel, wp.z); }
         g.rotation.y = Math.atan2(0, -1);
         var pa = from.person.parts; pa.legL.rotation.x = 0; pa.legR.rotation.x = 0; pa.armL.rotation.x = -1.2; pa.armR.rotation.x = -1.2;
         to.received = 1;
-        bubbleEl.textContent = 'اتفضل يا ' + (to.nameText || 'زميلي'); return wait(900).then(function () { bubbleFor = to; bubbleEl.textContent = 'استلمت منك يا ' + (from.nameText || 'زميلي') + '، تمام'; return wait(1100); });
+        bubbleEl.textContent = 'اتفضل يا ' + (to.nameText || 'زميلي'); return wait(900).then(function () { if (!alive()) { return Promise.reject('walk-cancelled'); } bubbleFor = to; bubbleEl.textContent = 'استلمت منك يا ' + (from.nameText || 'زميلي') + '، تمام'; return wait(1100); });
       })
       .then(function () {
+        if (!alive()) { return Promise.reject('walk-cancelled'); }
         to.received = 0; bubbleFor = from; bubbleEl.textContent = 'تمام، راجع شغلي';
         from.carry = false;
-        return followPath(from, pts.slice().reverse(), 3.4);
+        var back = pts.slice().reverse();
+        if (sr) { back = back.map(function (q) { return new THREE.Vector3(q.x, q.y - sr.rel, q.z); }); }
+        return followPath(from, back, 3.4, alive);
       })
       .then(function () {
+        if (!alive()) { return; }
+        from.xwalk = null;
+        if (sr && homeGrp) { homeGrp.add(g); }
         g.position.set(from.seat.x, 0, from.seat.z);
         g.rotation.y = 0;
         sitPose(from);
         from.away = false; bubbleEl.hidden = true; bubbleFor = null;
         if (cineOn) { cineEnd(1500); }
-      });
+      }, function (e) { if (e !== 'walk-cancelled') { throw e; } });
   }
 
   // ---------- render loop ----------
-  var vec = new THREE.Vector3();
+  var vec = new THREE.Vector3(), wtmp = new THREE.Vector3();
+  function worldOf(o) { o.updateWorldMatrix(true, false); return o.getWorldPosition(wtmp.set(0, 0, 0)); }
   function project(obj3, yOff, out) {
     vec.set(obj3.x, yOff, obj3.z);
     vec.project(camera);
@@ -1465,9 +1522,8 @@
       updateChar(r, dt, tt);
       if (r.received) { r.desk.group.position.y = Math.abs(Math.sin(time * 8)) * 0.05; } else { r.desk.group.position.y = 0; }
       // label
-      var headPos = r.away ? r.person.group.position : r.seat;
-      var fo = floorOff(r.dept); if (fo) { headPos = new THREE.Vector3(headPos.x, headPos.y + fo, headPos.z); }
-      project(headPos, 3.0 + fo, pt);
+      if (r.away) { var awp = worldOf(r.person.group); project(awp, awp.y + 3.0, pt); }
+      else { var fo = floorOff(r.dept); project(r.seat, 3.0 + fo, pt); }
       var lb = r.label;
       lb.style.display = (pt.vis && !r.hidden && (showNames || r.away)) ? '' : 'none';
       if (lb.style.display !== 'none') { placeEl(lb, pt.x, pt.y, 'b'); }
@@ -1491,8 +1547,8 @@
       if (showAl) { var okAl = false, offs = [30, 54, 8, 78]; for (var oi = 0; oi < offs.length && !okAl; oi++) { ab.style.display = 'block'; okAl = placeEl(ab, pt.x, pt.y + offs[oi], 'b'); } if (!okAl) { ab.style.display = 'none'; } }
     });
     if (bubbleFor) {
-      project(bubbleFor.person.group.position, 2.45, pt);
-      if (walkRing) { walkRing.visible = !!(walkFor && walkFor.away); if (walkFor) { walkRing.position.set(walkFor.person.group.position.x, 0.06, walkFor.person.group.position.z); walkRing.rotation.z += dt * 2; } }
+      if (bubbleFor.away) { var bwp = worldOf(bubbleFor.person.group); project(bwp, bwp.y + 2.45, pt); } else { project(bubbleFor.seat, 2.45 + floorOff(bubbleFor.dept), pt); }
+      if (walkRing) { walkRing.visible = !!(walkFor && walkFor.away); if (walkFor) { var rwp = worldOf(walkFor.person.group); walkRing.position.set(rwp.x, rwp.y + 0.06, rwp.z); walkRing.rotation.z += dt * 2; } }
       bubbleEl.style.display = ''; if (!bubbleEl.hidden) { placeEl(bubbleEl, pt.x, pt.y, 'b'); }
     }
     updateAlertBar(time);
