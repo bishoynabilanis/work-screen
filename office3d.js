@@ -65,6 +65,28 @@
       hemi.intensity = 0.58;
     }
   } catch (e) { /* lighting stays as before */ }
+  /* R2a: sharper image-based light on desktop only. env512.rgbe is studio_small_09 (Poly Haven, CC0) at 512x256 as RGBE, fetched after load; phones and low-power keep the 128x64 map above. */
+  (function () {
+    try {
+      var coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
+      if (!window.__ENV || lowGpu || coarse || !window.fetch || !THREE.DataUtils || /[?&]q=low/.test(location.search)) { return; }
+      setTimeout(function () {
+        fetch('env512.rgbe').then(function (r) { return r.ok ? r.arrayBuffer() : Promise.reject('env'); }).then(function (buf) {
+          var W = 512, H = 256, src = new Uint8Array(buf); if (src.length !== W * H * 4) { return; }
+          var half = new Uint16Array(W * H * 4), DU = THREE.DataUtils, i, sc;
+          for (i = 0; i < W * H; i++) {
+            sc = src[i * 4 + 3] ? Math.pow(2, src[i * 4 + 3] - 136) : 0;
+            half[i * 4] = DU.toHalfFloat(src[i * 4] * sc); half[i * 4 + 1] = DU.toHalfFloat(src[i * 4 + 1] * sc); half[i * 4 + 2] = DU.toHalfFloat(src[i * 4 + 2] * sc); half[i * 4 + 3] = DU.toHalfFloat(1);
+          }
+          var t2 = new THREE.DataTexture(half, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
+          t2.mapping = THREE.EquirectangularReflectionMapping; t2.magFilter = THREE.LinearFilter; t2.minFilter = THREE.LinearFilter; t2.needsUpdate = true;
+          var pm2 = new THREE.PMREMGenerator(renderer), old = scene.environment;
+          scene.environment = pm2.fromEquirectangular(t2).texture; t2.dispose(); pm2.dispose();
+          if (old && old.dispose) { old.dispose(); }
+        }).catch(function () { /* keep the 128x64 map */ });
+      }, 2500);
+    } catch (e) { /* keep the 128x64 map */ }
+  })();
   var winMats = [], cityLights = [], lampGlows = [];
   /* Idea 61: weather overlays. All hidden until a valid, fresh weather.json is read from our own site. */
   var rainPlanes = [], tempShown = null, cloudSprites = [], rainMat = null;
@@ -1127,7 +1149,7 @@
       POST.mats = {
         bright: mk('uniform sampler2D t; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.75, 1.5, l), 1.0); }', { t: { value: null } }),
         blur: mk('uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227; c += (texture2D(t, vUv + d * 1.38).rgb + texture2D(t, vUv - d * 1.38).rgb) * 0.316; c += (texture2D(t, vUv + d * 3.23).rgb + texture2D(t, vUv - d * 3.23).rgb) * 0.070; gl_FragColor = vec4(c, 1.0); }', { t: { value: null }, d: { value: new THREE.Vector2() } }),
-        comp: mk('uniform sampler2D t; uniform sampler2D bl; uniform float bs; varying vec2 vUv;\nvoid main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(bl, vUv).rgb * bs; vec2 q = vUv - 0.5; float v = smoothstep(0.95, 0.30, length(q * vec2(1.0, 1.0))); c *= mix(0.88, 1.0, v); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { t: { value: null }, bl: { value: null }, bs: { value: 0.55 } }, true)
+        comp: mk('uniform sampler2D t; uniform sampler2D bl; uniform float bs; varying vec2 vUv;\nvoid main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(bl, vUv).rgb * bs; vec2 q = vUv - 0.5; float v = smoothstep(0.95, 0.30, length(q * vec2(1.0, 1.0))); c *= mix(0.88, 1.0, v); c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.93); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { t: { value: null }, bl: { value: null }, bs: { value: 0.55 } }, true)
       };
       POST.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), POST.mats.bright); POST.quad.frustumCulled = false;
       POST.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
