@@ -24,6 +24,6 @@ var o = fs.readFileSync(path.join(__dirname, '..', 'next', 'office-next.js'), 'u
 if (bad === '5') { o = o.replace('glowScreens(dt);', ''); }
 if (bad === '6') { h = h.replace('screenglow.js', 'x.js'); }
 chk(/s\.glowM = scr\.material/.test(o) && /lid\.add\(bg\)/.test(o) && /lid\.add\(be\)/.test(o) && /glowScreens\(dt\);\s*\n\s*tvAnimate/.test(o), 'office-next.js keeps the screen material and updates it each frame');
-chk(/chars\.js"><\/script><script src="screenglow\.js"><\/script><script src="traffic\.js"/.test(h) && h.indexOf("screenglow.js") < h.indexOf("office-next.js"), 'combined.html loads screenglow.js before the scene');
+chk(/chars\.js"><\/script>(?:<script src="[^"]*(?:o3loaders|chars-rb)\.js"><\/script>){0,2}<script src="screenglow\.js"><\/script><script src="traffic\.js"/.test(h) && h.indexOf("screenglow.js") < h.indexOf("office-next.js"), 'combined.html loads screenglow.js before the scene');
 chk(!/fetch|XMLHttpRequest|sendBeacon/.test(fs.readFileSync(path.join(__dirname, '..', 'next', 'screenglow.js'), 'utf8')), 'no network in screenglow.js');
 console.log(fails ? 'next-screenglow-test FAIL ' + fails + ' of ' + n : 'next-screenglow-test PASS ' + n + ' checks'); process.exitCode = fails ? 1 : 0;
