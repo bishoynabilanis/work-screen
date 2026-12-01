@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T08:09:32Z",
+  "updated": "2026-12-01T08:56:36Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -86,7 +86,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T08:07:45Z",
+      "time": "2026-12-01T08:38:24Z",
       "g": "m"
     },
     {
@@ -126,7 +126,7 @@
       "dept": "trend",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T07:48:32Z",
+      "time": "2026-12-01T08:31:06Z",
       "g": "m"
     },
     {
@@ -196,7 +196,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T08:07:17Z",
+      "time": "2026-12-01T08:37:31Z",
       "g": "m"
     },
     {
@@ -246,7 +246,7 @@
       "dept": "seo",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T07:44:50Z",
+      "time": "2026-12-01T08:46:26Z",
       "g": "f"
     },
     {
@@ -306,7 +306,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-01T07:42:01Z",
+      "time": "2026-12-01T08:43:35Z",
       "g": "f"
     },
     {
@@ -326,7 +326,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T07:32:02Z",
+      "time": "2026-12-01T08:32:36Z",
       "g": "m"
     },
     {
@@ -336,7 +336,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T07:34:22Z",
+      "time": "2026-12-01T08:35:14Z",
       "g": "f"
     },
     {
@@ -495,8 +495,8 @@
       "title": "مراجعة الكود والـPR",
       "dept": "qa",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T07:59:01Z",
+      "state": "running",
+      "time": "2026-12-01T08:56:36Z",
       "g": "m"
     },
     {
@@ -506,7 +506,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-01T08:01:06Z",
+      "time": "2026-12-01T08:41:05Z",
       "g": "m"
     },
     {
