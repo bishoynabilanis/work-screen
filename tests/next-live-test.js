@@ -25,4 +25,6 @@ chk(/live\.js/.test(html) && /if\(!r\.ok\)/.test(html) && /مش قادر أحم�
 var scene = fs.readFileSync(path.join(__dirname, '../next/office-next.js'), 'utf8');
 if (bad === '5') { scene = scene.replace('7200000', '86400000'); }
 chk(/function eff\(s\)[^\n]*s\.state === 'running' \|\| s\.state === 'waiting' \? 7200000 : 86400000/.test(scene), 'the 3D scene uses the same 2h rule for running and waiting');
+if (bad === '6') { scene = scene.replace('if (TVR) { OB.push(TVR); }', ''); }
+chk(/function tvRect\(\)/.test(scene) && /if \(TVR\) \{ OB\.push\(TVR\); \}/.test(scene) && /ob\.tv\) \{ var nt = ob\.bottom/.test(scene), 'worker labels treat the TV board as an obstacle and move below it');
 console.log(fails ? 'next-live-test FAIL ' + fails + ' of ' + n : 'next-live-test PASS ' + n + ' checks'); process.exit(fails ? 1 : 0);
