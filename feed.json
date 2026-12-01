@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T04:40:38Z",
+  "updated": "2026-12-01T04:56:00Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -86,7 +86,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00",
+      "time": "2026-12-01T04:55:33Z",
       "g": "m"
     },
     {
@@ -126,7 +126,7 @@
       "dept": "trend",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-30T12:46:15Z",
+      "time": "2026-12-01T04:55:31Z",
       "g": "m"
     },
     {
@@ -145,8 +145,8 @@
       "title": "تيك توك",
       "dept": "video",
       "level": "lead",
-      "state": "running",
-      "time": "2026-11-26T17:56:00+04:00",
+      "state": "done",
+      "time": "2026-12-01T04:55:29Z",
       "g": "f"
     },
     {
@@ -176,7 +176,7 @@
       "dept": "jessica",
       "level": "lead",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00",
+      "time": "2026-12-01T04:55:29Z",
       "g": "f"
     },
     {
@@ -196,7 +196,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00",
+      "time": "2026-12-01T04:55:44Z",
       "g": "m"
     },
     {
@@ -245,8 +245,8 @@
       "title": "تقارير القنوات",
       "dept": "seo",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T03:42:41Z",
+      "state": "running",
+      "time": "2026-12-01T04:55:29Z",
       "g": "f"
     },
     {
@@ -296,7 +296,7 @@
       "dept": "tools",
       "level": "specialist",
       "state": "running",
-      "time": "2026-11-26T17:56:00+04:00",
+      "time": "2026-12-01T04:55:59Z",
       "g": "f"
     },
     {
@@ -305,8 +305,8 @@
       "title": "Gmail",
       "dept": "mail",
       "level": "lead",
-      "state": "waiting",
-      "time": "2026-11-26T17:56:00+04:00",
+      "state": "running",
+      "time": "2026-12-01T04:55:33Z",
       "g": "f"
     },
     {
@@ -315,8 +315,8 @@
       "title": "أخبار مصر",
       "dept": "mail",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-11-26T17:56:00+04:00",
+      "state": "done",
+      "time": "2026-12-01T04:56:00Z",
       "g": "m"
     },
     {
@@ -346,7 +346,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T02:56:46Z",
+      "time": "2026-12-01T04:55:48Z",
       "g": "m"
     },
     {
@@ -495,8 +495,8 @@
       "title": "مراجعة الكود والـPR",
       "dept": "qa",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T04:34:37Z",
+      "state": "running",
+      "time": "2026-12-01T04:55:30Z",
       "g": "m"
     },
     {
@@ -506,7 +506,7 @@
       "dept": "tools",
       "level": "member",
       "state": "running",
-      "time": "2026-11-26T18:34:00+04:00",
+      "time": "2026-12-01T04:55:28Z",
       "g": "m"
     },
     {
@@ -524,8 +524,8 @@
       "title": "أفكار الشاشة",
       "dept": "tools",
       "level": "member",
-      "state": "done",
-      "time": "2026-12-01T04:40:38Z",
+      "state": "running",
+      "time": "2026-12-01T04:55:26Z",
       "g": "m"
     },
     {
