@@ -22,4 +22,7 @@ chk(L.parseLine(line({ id: 'c1', state: 'work' }, 60 * 30), feed.staff, NOW) ===
 var html = fs.readFileSync(path.join(__dirname, '../next/combined.html'), 'utf8');
 if (bad === '4') { html = html.replace('if(!r.ok)', 'if(false)'); }
 chk(/live\.js/.test(html) && /if\(!r\.ok\)/.test(html) && /مش قادر أحمّل/.test(html), 'page loads the live overlay, checks r.ok and shows an Arabic error line');
+var scene = fs.readFileSync(path.join(__dirname, '../next/office-next.js'), 'utf8');
+if (bad === '5') { scene = scene.replace('7200000', '86400000'); }
+chk(/function eff\(s\)[^\n]*s\.state === 'running' \|\| s\.state === 'waiting' \? 7200000 : 86400000/.test(scene), 'the 3D scene uses the same 2h rule for running and waiting');
 console.log(fails ? 'next-live-test FAIL ' + fails + ' of ' + n : 'next-live-test PASS ' + n + ' checks'); process.exit(fails ? 1 : 0);
