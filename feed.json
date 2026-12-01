@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T05:14:41Z",
+  "updated": "2026-12-01T05:18:01Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -205,8 +205,8 @@
       "title": "الفهرسة",
       "dept": "jessica",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T05:09:13Z",
+      "state": "running",
+      "time": "2026-12-01T05:18:01Z",
       "g": "f"
     },
     {
