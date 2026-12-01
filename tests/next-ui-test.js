@@ -8,13 +8,14 @@ function chk(c, m) { n++; if (!c) { fails++; console.log('FAIL: ' + m); } }
 var src = fs.readFileSync(path.join(root, 'next/ui-core.js'), 'utf8');
 if (bad === '1') { src = src.replace("text: phrase(e.role, c[i + 1].who)", "text: e.say || phrase(e.role, c[i + 1].who)"); }
 if (bad === '2') { src = src.replace("return l && l.who === 'owner' && l.state === 'active'; });", "return l && l.who === 'owner'; });"); }
-if (bad === '3') { src = src.replace("|| nowMs - t > STALE_MS) {", "|| false) {"); }
+if (bad === '20') { src = src.replace("(s.state === 'running' || s.state === 'waiting' ? LIVE_MS : STALE_MS)", 'STALE_MS'); }
+if (bad === '3') { src = src.replace("|| nowMs - t > (s.state === 'running' || s.state === 'waiting' ? LIVE_MS : STALE_MS)) {", "|| false) {"); }
 if (bad === '4') { src = src.replace("reviewer: hasReviewer(t) ? '' : 'لسه مفيش مراجع'", "reviewer: ''"); }
 if (bad === '5') { src = src.replace(".sort(function (a, b) { return (a.floor || 99) - (b.floor || 99); })", ""); }
 if (bad === '6') { src = src.replace("if (!from || !to) { return; }", ""); }
 if (bad === '7') { src = src.replace("return 'راجعت وسلّمت للي بعدي';", "return 'راجعت واعتمدت وسلّمت للي بعدي';"); }
 if (bad === '8') { src = src.replace("if (result === false) { return 'اتبعت للمشهد'; }", "if (result === false) { return 'الاجتماع شغّال'; }"); }
-if (bad === '9') { src = src.replace("|| nowMs - t > STALE_MS) {", "|| nowMs - t > STALE_MS && s.state === 'running') {"); }
+if (bad === '9') { src = src.replace("|| nowMs - t > (s.state === 'running' || s.state === 'waiting' ? LIVE_MS : STALE_MS)) {", "|| nowMs - t > STALE_MS && s.state === 'running') {"); }
 if (bad === '10') { src = src.replace("from: prev ? nameOf(feed, prev.who) : ''", "from: 'ريم'"); }
 if (bad === '11') { src = src.replace("doneText: dn ? 'خلّص ' + dn +", "doneText: dn ? Math.round(dn / c.length * 100) + '%' +"); }
 if (bad === '12') { src = src.replace("if (result === 'none') { return 'الاجتماع مش متاح لسه'; }", ''); }
@@ -54,8 +55,8 @@ chk(o.departments.map(function (d) { return d.floor; }).join() === '1,8', 'depar
 chk(o.departments[0].people[0].name === 'ليلى', 'lead first in a department');
 var by = {}; o.departments.forEach(function (d) { d.people.forEach(function (p) { by[p.id] = p; }); });
 chk(by.a.stateText === 'شغّال' && by.c.stateText === 'خلّص', 'fresh states in plain words');
-chk(by.b.stateText === 'مفيش تحديث' && by.b.state === 'unknown', 'a person who said running two days ago shows no update, not running');
-chk(by.d.stateText === 'مفيش تحديث', 'a person with no state shows no update');
+chk(by.b.stateText === 'فاضي' && by.b.state === 'unknown', 'a person who said running two days ago shows no update, not running');
+chk(by.d.stateText === 'فاضي', 'a person with no state shows no update');
 chk(C.phrase('review1', 'x') === 'راجعت وسلّمت للي بعدي' && C.phrase('review1', 'reem') === 'راجعت وسلّمت لريم' && !/اعتمد/.test(JSON.stringify(C.chatLines(feed))), 'review hops say راجعت وسلّمت, never اعتمدت');
 chk(C.meetingWord('none', 3) === 'الاجتماع مش متاح لسه' && !/شغّال|اتبعت/.test(C.meetingWord('none', 3)), 'no scene hook: its own word, never running or sent');
 chk(C.meetingWord(true, 3) === 'الاجتماع شغّال' && C.meetingWord(false, 3) === 'اتبعت للمشهد' && C.meetingWord(null, 3) === 'ابدأ الاجتماع (3)', 'the meeting button says running only when the hook worked');
@@ -79,4 +80,12 @@ chk(hl[1].holderId === 'a', 'no one active: the log row falls back to the maker'
 var lab = { trend: 'تريند', video: 'فيديو', seo: 'SEO', content: 'محتوى', jessica: 'جيسيكا', mail: 'إيميل', tools: 'أدوات', qa: 'مراجعة' };
 var ot = C.orgTree({ staff: [], departments: Object.keys(lab).map(function (k, i) { return { id: k, name: 'قسم طويل ' + k, floor: i + 1 }; }) }, NOW);
 chk(ot.departments.every(function (d) { return d.name === lab[d.id]; }) && C.deptLabels.exec === 'الإدارة', 'department names match the scene floor labels');
+(function () {
+  var f = { departments: [{ id: 'd', floor: 1 }], staff: [{ id: 'a', name: 'أ', dept: 'd', state: 'running', time: new Date(NOW - 3 * 3600000).toISOString() }, { id: 'b', name: 'ب', dept: 'd', state: 'done', time: new Date(NOW - 5 * 3600000).toISOString() }, { id: 'e', name: 'هـ', dept: 'd', state: 'blocked', time: new Date(NOW - 10 * 3600000).toISOString() }, { id: 'c', name: 'ج', dept: 'd', state: 'running', time: new Date(NOW - 600000).toISOString() }],
+    tasks: [{ id: 't', title: 'مهمة', chain: [{ who: 'c', role: 'maker', state: 'active' }] }] };
+  var q = {}; C.orgTree(f, NOW).departments[0].people.forEach(function (p) { q[p.id] = p; });
+  chk(q.a.state === 'unknown' && q.a.stateText === 'فاضي', 'running with no sign for 3 hours shows idle');
+  chk(q.b.state === 'done' && q.e.state === 'blocked', 'done and blocked from hours ago keep showing for 24h');
+  chk(q.c.state === 'running' && q.c.doing === 'مهمة' && q.a.doing === '' && q.b.doing === '', 'a working person shows their task, others show none');
+}());
 console.log(fails ? 'next-ui-test FAIL ' + fails + ' of ' + n : 'next-ui-test PASS ' + n + ' checks'); process.exit(fails ? 1 : 0);

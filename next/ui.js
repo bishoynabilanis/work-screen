@@ -16,12 +16,13 @@
     var PANELS = [['org', 'الهيكل'], ['chat', 'شات الفريق'], ['log', 'سجل الشغل'], ['meet', 'ابدأ اجتماع']], btns = {};
     PANELS.forEach(function (p) { var b = h('button', 'nx-pill', p[1], { type: 'button', 'data-panel': p[0], 'aria-pressed': 'false' }); b.addEventListener('click', function () { toggle(p[0]); }); btns[p[0]] = b; bar.appendChild(b); });
     var wait = h('button', 'nx-wait', '', { type: 'button', 'data-panel': 'wait' }); wait.addEventListener('click', function () { toggle('wait'); }); bar.appendChild(wait);
-    host.textContent = ''; kids(host, [bar, sheet]);
+    var strip = h('div', 'nx-also', '', { 'aria-live': 'polite' });
+    host.textContent = ''; kids(host, [bar, strip, sheet]);
     function toggle(k) { open = open === k ? '' : k; note = ''; render(); }
     function head(title, sub) { var x = h('button', 'nx-x', '×', { type: 'button', 'aria-label': 'قفل' }); x.addEventListener('click', function () { open = ''; render(); }); return kids(h('div', 'nx-head'), [kids(h('div'), [h('h2', '', title), sub ? h('p', 'nx-sub', sub) : null]), x]); }
     function person(p, extra) {
       var b = h('button', 'nx-card' + (p.id === selected ? ' sel' : ''), null, { type: 'button', 'data-id': p.id });
-      kids(b, [h('strong', '', p.name), h('span', 'nx-role', p.role || ''), p.state ? kids(h('span', 'nx-st ' + p.state), [h('i', 'dot', '', { 'aria-hidden': 'true' }), h('span', '', p.stateText)]) : null]);
+      kids(b, [h('strong', '', p.name), h('span', 'nx-role', p.role || ''), p.state ? kids(h('span', 'nx-st ' + p.state), [h('i', 'dot', '', { 'aria-hidden': 'true' }), h('span', '', p.stateText)]) : null, p.doing ? h('span', 'nx-doing', 'شغّال على: ' + p.doing) : null]);
       if (extra) { b.addEventListener('click', extra); }
       return b;
     }
@@ -62,6 +63,8 @@
       var ul = h('ul', 'nx-list'); ls.forEach(function (t) { ul.appendChild(kids(h('li', 'nx-job'), [h('strong', '', t.title || 'شغلة'), h('p', '', t.from ? 'جاي من ' + t.from : 'مستني قرارك'), (t.reviewer ? null : h('span', 'nx-flag', 'لسه مفيش مراجع'))])); }); box.appendChild(ul); return box;
     }
     function render() {
+      var cnt = { running: 0, waiting: 0, done: 0, idle: 0 }; C.orgTree(feed, now === opts.now ? now : Date.now()).departments.forEach(function (d) { d.people.forEach(function (p) { cnt[p.state === 'unknown' ? 'idle' : p.state] = (cnt[p.state === 'unknown' ? 'idle' : p.state] || 0) + 1; }); });
+      strip.textContent = 'شغّال ' + cnt.running + ' · مستني ' + cnt.waiting + ' · خلّص ' + cnt.done + ' · فاضي ' + cnt.idle + (feed.also && feed.also.length ? ' · كمان شغّالين: ' + feed.also.slice(0, 3).join('، ') + (feed.also.length > 3 ? ' +' + (feed.also.length - 3) : '') : '');
       var n = C.waitingForOwner(feed).length; wait.textContent = n ? n + ' مستنيّنك' : 'مفيش مستنّيك'; wait.className = 'nx-wait' + (n ? ' has' : ''); wait.setAttribute('aria-pressed', open === 'wait' ? 'true' : 'false');
       Object.keys(btns).forEach(function (k) { btns[k].setAttribute('aria-pressed', open === k ? 'true' : 'false'); btns[k].className = 'nx-pill' + (open === k ? ' on' : ''); });
       sheet.textContent = '';

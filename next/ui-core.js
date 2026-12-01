@@ -3,10 +3,10 @@
 (function (root) {
   'use strict';
   var STATE = { running: 'شغّال', done: 'خلّص', waiting: 'مستني', blocked: 'واقف' };
-  var STALE_MS = 24 * 3600 * 1000;
+  var STALE_MS = 24 * 3600 * 1000, LIVE_MS = 2 * 3600 * 1000; /* done and blocked stay all day; running and waiting need a sign in the last 2 hours */
   function stateWord(s, nowMs) {
     var t = Date.parse(s && s.time);
-    if (!s || !STATE[s.state] || !(t > 0) || nowMs - t > STALE_MS) { return { key: 'unknown', text: 'مفيش تحديث' }; }
+    if (!s || !STATE[s.state] || !(t > 0) || nowMs - t > (s.state === 'running' || s.state === 'waiting' ? LIVE_MS : STALE_MS)) { return { key: 'unknown', text: 'فاضي' }; }
     return { key: s.state, text: STATE[s.state] };
   }
   function nameOf(feed, id) {
@@ -78,6 +78,12 @@
     });
   }
   /* Org chart: owner, Reem, then each department (in floor order) with its people. Leads first. */
+  /* What a working or waiting person holds: the title of the open task whose active step is theirs. Nothing is guessed when there is none. */
+  function doingOf(feed, id, key) {
+    if (key !== 'running' && key !== 'waiting') { return ''; }
+    var t = (feed.tasks || []).filter(function (x) { var c = x.chain || [], a = c.filter(function (e) { return e.state === 'active'; })[0]; return a && String(a.who) === String(id); })[0];
+    return t ? (t.title || '') : '';
+  }
   function orgTree(feed, nowMs) {
     var deps = (feed.departments || []).slice().sort(function (a, b) { return (a.floor || 99) - (b.floor || 99); });
     return {
@@ -85,7 +91,7 @@
       reem: { id: 'reem', name: (feed.assistant && feed.assistant.name) || 'ريم', role: (feed.assistant && feed.assistant.title) || 'المديرة' },
       departments: deps.map(function (d) {
         var people = (feed.staff || []).filter(function (s) { return s.dept === d.id; }).sort(function (a, b) { return (a.level === 'lead' ? 0 : 1) - (b.level === 'lead' ? 0 : 1); });
-        return { id: d.id, name: DEPT_LABEL[d.id] || d.name, floor: d.floor, people: people.map(function (s) { var w = stateWord(s, nowMs); return { id: String(s.id), name: s.name, role: s.title, lead: s.level === 'lead', state: w.key, stateText: w.text }; }) };
+        return { id: d.id, name: DEPT_LABEL[d.id] || d.name, floor: d.floor, people: people.map(function (s) { var w = stateWord(s, nowMs); return { id: String(s.id), name: s.name, role: s.title, lead: s.level === 'lead', state: w.key, stateText: w.text, doing: doingOf(feed, s.id, w.key) }; }) };
       })
     };
   }

@@ -195,7 +195,7 @@
   }
   /* ---------- data ---------- */
   var feed = null, floorOf = {}, staffBy = {};
-  function loadFeed(cb) { fetch('../feed.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (f) { setFeed(f); if (cb) { cb(); } }).catch(function () { if (cb) { cb(); } }); }
+  function loadFeed(cb) { fetch('../feed.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (f) { if (window.NextLive) { NextLive.apply(f); } setFeed(f); if (cb) { cb(); } }).catch(function () { if (cb) { cb(); } }); }
   function isFem(s) { if (s.g) { return s.g === 'f'; } var n = String(s.name || '').replace(/\s*\(.*$/, ''); return FEMALE.indexOf(' ' + n + ' ') >= 0; }
   function setFeed(f) {
     feed = f; staffBy = {}; floorOf = {};
@@ -206,7 +206,7 @@
     trafficInit(); buildPicker(); if (curFloor) { updateStates(); }
     if (!DEMO) { feedTasks(f); }
   }
-  function eff(s) { if (!s.state) { return ''; } var t = Date.parse(s.time || ''); if (!t || Date.now() - t > 86400000) { return ''; } return s.state; }
+  function eff(s) { if (!s.state) { return ''; } var t = Date.parse(s.time || ''); if (!t || Date.now() - t > (s.state === 'running' || s.state === 'waiting' ? 7200000 : 86400000)) { return ''; } return s.state; } /* same rule as ui-core: running and waiting need a sign in the last 2h; done and blocked last 24h */
   var seenDone = null, hopCount = 0;
   function doneOf(t) { var n = 0; (t.chain || []).forEach(function (c) { if (c && c.state === 'done') { n++; } }); return n; }
   function hopPhrase(role) { var r = String(role || ''); return r === 'manager' ? 'الشغل خلص، سلّمته للمديرة' : (/^review/.test(r) ? 'خلصت، راجعه لو سمحت' : 'خلصت، خد الشغل'); }
