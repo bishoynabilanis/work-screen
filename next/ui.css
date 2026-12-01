@@ -1,11 +1,11 @@
 /* New screen panels. Dark cards on the reference look, with the work-screen identity: navy, orange, cyan. Min text 14px, min tap 44px. */
-.nx-bar, .nx-sheet { direction: rtl; font-family: "Noto Kufi", system-ui, sans-serif; color: #f3f6fb; }
+.nx-bar, .nx-sheet { direction: rtl; font-family: "IBM Plex Sans Arabic", "Noto Kufi", system-ui, sans-serif; color: #f3f6fb; }
 .nx-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
-.nx-pill, .nx-wait { min-height: 48px; padding: 0 16px; border-radius: 99px; border: 1px solid #2b3a5c; background: rgba(14, 22, 40, .92); color: #f3f6fb; font: 700 14px/1 inherit; font-family: inherit; cursor: pointer; }
+.nx-pill, .nx-wait { min-height: 48px; padding: 0 16px; border-radius: 99px; border: 1px solid #2b3a5c; background: rgba(14, 22, 40, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #f3f6fb; font: 700 14px/1 inherit; font-family: inherit; cursor: pointer; }
 .nx-pill.on { background: #f4511e; border-color: #f4511e; color: #1a0a04; }
 .nx-wait { border-color: #3a4560; color: #c3cee2; }
 .nx-wait.has { background: #fbbf24; border-color: #fbbf24; color: #1c1300; }
-.nx-sheet { margin: 0 12px 12px; max-height: 70vh; overflow: auto; background: rgba(10, 15, 28, .96); border: 1px solid #24365a; border-radius: 22px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
+.nx-sheet { margin: 0 12px 12px; max-height: 70vh; overflow: auto; background: rgba(10, 15, 28, .78); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid #24365a; border-radius: 22px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
 .nx-sheet[hidden] { display: none; }
 .nx-body { padding: 14px 16px 18px; }
 .nx-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }

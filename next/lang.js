@@ -14,6 +14,8 @@
     'ابدأ اجتماع': 'Start a meeting', 'مستنيّنك': 'Waiting for you', 'شغل خلّص مراجعته ومحتاج قرارك': 'Reviewed work that needs your decision',
     'قفل': 'Close', 'إغلاق': 'Close', 'إخفاء': 'Dismiss', '×': '×',
     'مفيش مستنّيك': 'Nothing waiting', 'لسه مفيش تسليمات': 'No handoffs yet', 'لسه مفيش شغل متسجّل': 'No work logged yet',
+    'آخر حركة في الشغل، لحد ما التسليمات تتوصّل': 'Latest activity, until real handoffs arrive', 'لسه مفيش حركة من ساعة ما فتحت الصفحة': 'No activity since you opened the page',
+    'مين شغّال على إيه دلوقتي، من حالة الصفحة': 'Who is working on what, from the live status', 'مفيش حد شغّال دلوقتي': 'Nobody working right now',
     'مفيش حاجة مستنياك دلوقتي': 'Nothing is waiting for you right now', 'مستني قرارك': 'Waiting for your decision', 'لسه مفيش مراجع': 'No reviewer yet',
     'شغلة': 'Task', 'الدور': 'Floor', 'الدور 9': 'Floor 9',
     /* states and roles */
