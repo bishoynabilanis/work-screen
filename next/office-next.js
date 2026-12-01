@@ -206,7 +206,7 @@
     trafficInit(); buildPicker(); if (curFloor) { updateStates(); }
     if (!DEMO) { feedTasks(f); }
   }
-  function eff(s) { if (!s.state) { return ''; } var t = Date.parse(s.time || ''); if (!t || Date.now() - t > 86400000) { return ''; } return s.state; }
+  function eff(s) { if (!s.state) { return ''; } var t = Date.parse(s.time || ''); if (!t || Date.now() - t > (s.state === 'done' || s.state === 'blocked' ? 86400000 : 7200000)) { return ''; } return s.state; }
   var seenDone = null, hopCount = 0;
   function doneOf(t) { var n = 0; (t.chain || []).forEach(function (c) { if (c && c.state === 'done') { n++; } }); return n; }
   function hopPhrase(role) { var r = String(role || ''); return r === 'manager' ? 'الشغل خلص، سلّمته للمديرة' : (/^review/.test(r) ? 'خلصت، راجعه لو سمحت' : 'خلصت، خد الشغل'); }
