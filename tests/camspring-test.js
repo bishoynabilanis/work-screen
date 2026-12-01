@@ -12,7 +12,7 @@ function mk(o) { var c = { tx: 0, ty: 1, tz: 0, yaw: 0, pitch: 0.4, dist: 10, fo
 var cur = mk({}), tgt = mk({ tx: 6, dist: 5.5, pitch: 0.32 }), V = S.newV(), prev = cur.tx, maxv = 0, over = false, mono = true, fr = 0, pv = 0, accelJump = 0;
 while (fr < 600 && !S.step(cur, tgt, V, 1 / 60)) { if (cur.tx > tgt.tx + 1e-6) { over = true; } if (cur.tx < prev - 1e-9) { mono = false; } prev = cur.tx;  if (fr === 0) { accelJump = Math.abs(V.v.tx); } pv = V.v.tx; fr++; }
 chk(!over && mono, 'moves one way and never overshoots the target');
-chk(fr > 60 && fr < 400, 'takes a cinematic 1 to 6 seconds, not a cut (' + fr + ' frames)');
+chk(fr > 120 && fr < 480, 'takes a slow cinematic 2 to 8 seconds, not a cut (' + fr + ' frames)');
 chk(accelJump < 0.02, 'eases in: speed after the first frame is almost zero, no push (' + accelJump.toFixed(3) + ')');
 var c2 = mk({ yaw: 3.0 }), t2 = mk({ yaw: -3.0 }), V2 = S.newV(), f2 = 0, maxd = 0;
 while (f2 < 600 && !S.step(c2, t2, V2, 1 / 60)) { maxd = Math.max(maxd, Math.abs(c2.yaw - 3.0)); f2++; }

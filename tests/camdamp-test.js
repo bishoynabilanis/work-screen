@@ -14,12 +14,12 @@ ck('preset clears camU', /camT = T; camU = null;/.test(src));
 ck('focus clears camU', /dist: 5, fov: 48 \}; camU = null;/.test(src));
 ck('_camSet clears camU', /_camSet: function \(o\) \{ camT = null; camU = null;/.test(src));
 ck('base-drift yields to user control', /!camT && !camU && camS\.base !== false/.test(src));
-ck('stepCam has the camU damp branch', /else if \(camU\) \{ var k2 = 1 - Math\.pow\(0\.0015, dt\)/.test(src));
+ck('stepCam has the camU damp branch', /else if \(camU\) \{ var k2 = 1 - Math\.pow\(0\.02, dt\)/.test(src));
 /* behavioral: k = 1 - pow(0.02, dt) at 60fps -> per-frame k ~ 0.0606; distance shrinks monotonically, 99% settled within 1s */
 var camS = 0, camU = 1, dt = 1 / 60, prev = Infinity, frames = 0, mono = true;
-while (Math.abs(camU - camS) > 0.0004 && frames < 600) { var k2 = 1 - Math.pow(0.0015, dt); camS += (camU - camS) * k2; var d = Math.abs(camU - camS); if (d > prev) { mono = false; } prev = d; frames++; }
+while (Math.abs(camU - camS) > 0.0004 && frames < 600) { var k2 = 1 - Math.pow(0.02, dt); camS += (camU - camS) * k2; var d = Math.abs(camU - camS); if (d > prev) { mono = false; } prev = d; frames++; }
 ck('damping converges', Math.abs(camU - camS) <= 0.0004);
 ck('damping is monotonic (no overshoot)', mono);
-ck('settles within 1.5s at 60fps (matches preset-transition feel)', frames <= 90);
+ck('settles within 2.5s at 60fps (slow, soft release)', frames <= 150);
 ck('settles slower than instant (smoothing exists)', frames > 10);
 if (bad) { console.error(bad + ' FAIL'); process.exit(1); } console.log('PASS');

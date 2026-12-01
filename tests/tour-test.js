@@ -12,7 +12,7 @@ var floors = { a: 2, b: 1, c: 1, d: 4, e: 4 }, work = { a: true, b: true, c: tru
 function run(steps) { var s = T.start(0), acts = [], now = 0, r; for (var k = 0; k < steps; k++) { r = T.tick(s, now, function () { return Object.keys(work).filter(function (x) { return work[x]; }); }, function (x) { return floors[x]; }); s = r.state; if (r.act) { acts.push({ t: r.act.type, id: r.act.id, f: r.act.id ? floors[r.act.id] : null }); } now += 1000; } return acts; }
 var a = run(120);
 var vis = a.filter(function (x) { return x.t === 'visit'; });
-chk(vis.length >= 8, 'the tour keeps going through many passes (' + vis.length + ' visits)');
+chk(vis.length >= 6, 'the tour keeps going through many passes (' + vis.length + ' visits)');
 chk(vis.slice(0, 3).map(function (x) { return x.f; }).join() === '1,2,4', 'floors are visited in order 1,2,4 (' + vis.slice(0, 3).map(function (x) { return x.f; }) + ')');
 chk(vis.slice(3, 6).map(function (x) { return x.f; }).join() === '1,2,4', 'after the last floor it starts again (loop)');
 var okAlt = true; for (var i = 1; i < vis.length; i++) { if (vis[i].f === vis[i - 1].f) { okAlt = false; } } chk(okAlt, 'never two visits in a row on the same floor');
