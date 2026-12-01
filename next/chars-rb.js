@@ -69,6 +69,16 @@
     var la = by['l:upperarm'].userData.rb.bp, ra = by['r:upperarm'].userData.rb.bp, sx = la.x > ra.x ? 1 : -1;
     var hipBind = by.root.userData.rb.bp.y, footY = by['l:foot'].userData.rb.bp.y, calfLen = by['l:calf'].userData.rb.bp.distanceTo(by['l:foot'].userData.rb.bp);
     var sitY = footY + calfLen + 0.02, cur = {}, dq = new T.Quaternion(), wq = new T.Quaternion(), iq = new T.Quaternion(), tmp = new T.Vector3();
+    /* idle life: the model has eyelid bones (EyeBlinkTop / EyeBlinkBottom) and a chest bone; CharLife (chars.js) gives the blink and breath amounts */
+    var CL = root.CharLife, lidB = [], chest = null, seed = o.seed | 0, ZA = new T.Vector3(0, 0, 1), lq = new T.Quaternion();
+    bones.forEach(function (n) { var nn = norm(n.name); if (/eyeblinktop$/.test(nn)) { lidB.push({ n: n, top: true, sd: 1 }); } else if (/eyeblinkbottom$/.test(nn)) { lidB.push({ n: n, top: false, sd: 1 }); } else if (/^bip01spine2$/.test(nn)) { chest = n; } });
+    /* The two sides (and the models) have mirrored lid-bone axes, so the turn direction is found per bone: the top lid has to move down in front of the eye, the bottom lid up. */
+    lidB.forEach(function (l) { rel(l.n).decompose(P, Q, S); var zx = new T.Vector3(0, 0, 1).applyQuaternion(Q).x, sg = zx < 0 ? -1 : 1; l.sd = l.top ? sg : -sg; });
+    function life(t) {
+      var c = CL ? CL.blink(t, seed) : 0, b = CL ? CL.breath(t, seed) : 0;
+      lidB.forEach(function (l) { if (c > 0) { l.n.quaternion.multiply(lq.setFromAxisAngle(ZA, (l.top ? CL.LID_TOP : CL.LID_BOT) * l.sd * c)); } });
+      if (chest) { chest.scale.setScalar(1 + b); }
+    }
     var info = { key: key, height: HEIGHT, hip: hipBind, sitHip: sitY, sx: sx };
     function pose(name, t) {
       var tg = targets(name, t || 0, sx), dy = 0, dz = 0;
@@ -82,6 +92,7 @@
         if (kk === 'root') { tmp.copy(r.bp); tmp.y += dy; tmp.z += dz; tmp.applyMatrix4(r.pinv); n.position.copy(tmp); }
         cur[n.id] = (cur[n.id] || new T.Quaternion()).copy(pq).multiply(n.quaternion);
       });
+      life(t || 0);
     }
     return { pose: pose, info: info, by: by, m: m, scene: scene };
   }

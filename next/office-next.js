@@ -1078,7 +1078,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     var basePR = renderer.getPixelRatio();
     QG = window.Quality.create({ steps: ['post', 'pr', 'pr1', 'shadows'], onStep: function (nm) {
       if (nm === 'post') { PP = false; postFree(); if (scene.background && scene.background.setHex) { skyApply(); } }
-      else if (nm === 'pr') { renderer.setPixelRatio(Math.min(basePR, 1.25)); }
+      else if (nm === 'pr') { renderer.setPixelRatio(Math.min(basePR, 1.25)); if (window.CharLife) { window.CharLife.on = false; } }   /* idle blink and breath go off on the low tier */
       else if (nm === 'pr1') { renderer.setPixelRatio(1); }
       else if (nm === 'shadows') { renderer.shadowMap.enabled = false; if (skySun) { skySun.castShadow = false; } scene.traverse(function (o) { if (o.isMesh && o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { m.needsUpdate = true; }); } }); }
     } });
