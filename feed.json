@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T05:26:38Z",
+  "updated": "2026-12-01T05:32:13Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -295,8 +295,8 @@
       "title": "شاشة الشغل",
       "dept": "tools",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-01T04:55:59Z",
+      "state": "done",
+      "time": "2026-12-01T05:27:51Z",
       "g": "f"
     },
     {
@@ -336,7 +336,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T04:31:29Z",
+      "time": "2026-12-01T05:32:13Z",
       "g": "f"
     },
     {
@@ -495,8 +495,8 @@
       "title": "مراجعة الكود والـPR",
       "dept": "qa",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-01T05:26:38Z",
+      "state": "done",
+      "time": "2026-12-01T05:29:47Z",
       "g": "m"
     },
     {
