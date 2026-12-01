@@ -19,6 +19,9 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
   var fails = 0; function chk(c, m) { if (!c) { fails++; console.log('FAIL: ' + m); } }
   chk(ready, 'the scene is ready'); if (!ready) { done(1, 'next-screenglow-browser FAIL: not ready'); }
   await sleep(3000);
+  /* the live feed.json goes stale when agents stop posting, so pin the states instead of relying on them: c2 running with a fresh time, c1 with no state */
+  await ev("fetch('../feed.json').then(function(r){return r.json();}).then(function(f){var t=new Date().toISOString();f.staff.forEach(function(s){if(s.id==='c2'){s.state='running';s.time=t;}if(s.id==='c1'){s.state='';}});Office3D._setFeed(f);return 1;})");
+  await sleep(1500);
   var out = await ev('(function(){var ids=JSON.parse(Office3D._ids(4));return JSON.stringify({ids:ids,glow:ids.map(function(i){return Office3D._glow(i);})});})()');
   var j = JSON.parse(out || '{"ids":[],"glow":[]}');
   console.log('floor 4 glows: ' + JSON.stringify(j));
