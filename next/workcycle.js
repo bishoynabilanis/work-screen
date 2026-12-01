@@ -13,12 +13,15 @@
     if (now < s.next) { return null; }
     var rnd = ctx.rnd || Math.random; s.next = now + MIN_GAP + rnd() * (MAX_GAP - MIN_GAP);
     if (ctx.active >= MAX_ACTIVE || !ctx.curFloor) { return null; }
-    var here = ctx.staff.filter(function (p) { return p.floor === ctx.curFloor && !ctx.busy[p.id]; });
-    var from = pick(here.filter(function (p) { return p.running; }), rnd); if (!from) { return null; }
-    var others = here.filter(function (p) { return p.id !== from.id; });
-    var to = pick(others.filter(function (p) { return p.dept && p.dept === from.dept; }), rnd) || pick(others, rnd);
-    if (!to) { return null; }
-    return { from: from.id, to: to.id };
+    /* A real chain, not random pairs: the working people of the floor are put in a fixed order (by id). The person who just received the work does it at his own desk and hands it to the NEXT one in the order;
+       the chain starts again at the first person after the last. s.last is the one who holds the work now. */
+    var order = ctx.staff.filter(function (p) { return p.floor === ctx.curFloor && p.running; }).sort(function (x, y) { return String(x.id) < String(y.id) ? -1 : (String(x.id) > String(y.id) ? 1 : 0); });
+    if (order.length < 2) { s.last = null; s.giver = null; return null; }
+    var at = -1; order.forEach(function (p, i) { if (p.id === s.last) { at = i; } });
+    var prev = at >= 0 ? order[at] : null, from = prev || order[0], to = order[((at >= 0 ? at : 0) + 1) % order.length];
+    if (ctx.busy[from.id] || ctx.busy[to.id] || from.id === to.id) { s.next = now + 1500; return null; }
+    var giver = prev ? s.giver || null : null; s.last = to.id; s.giver = from.id;
+    return { from: from.id, to: to.id, prev: giver, head: order[0].id };
   }
   var api = { start: start, tick: tick, STEPS: STEPS, MIN_GAP: MIN_GAP, MAX_GAP: MAX_GAP, MAX_ACTIVE: MAX_ACTIVE };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; } else { root.NextWork = api; }
