@@ -17,6 +17,7 @@
   var WH = 4.2, PXc = 3.0, PZ = 4.8;
   /* ---------- building: all floors stacked, shell, garden, street, big TV, camera views ---------- */
   var pend = [], ext = [], curGlass = null, shellLevels = [], shellUp = null, tvS = null, followOn = true, wasFollow = false;
+  var EN = window.NextEn || { name: function (i, a) { return a || ''; }, title: function (a) { return a || ''; }, deptByName: function (a) { return String(a || '').replace(/^قسم /, ''); }, short: function (k, a) { return a || ''; }, status: function (a) { return a; }, floor: function (n) { return 'الدور ' + n; } };
   function statusOf(s) { var v = eff(s); return v === 'running' || v === 'working' ? ['شغّال دلوقتي', '#f4a340'] : (v === 'done' ? ['خلّص', '#4cc38a'] : (v === 'waiting' ? ['مستني', '#8aa4d6'] : (v === 'blocked' ? ['واقف', '#f87171'] : ['مفيش مستجدّ', '#7b8aa3']))); }
   /* Board motion: shapes only, no text. running = pulsing ring + bouncing dots (typing), waiting = turning arc + slow dots, blocked = blinking ring, done = check. tvPhase 0 draws everything still. */
   var tvPhase = 0, tvLast = 0, tvReduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -38,18 +39,18 @@
     var list = n === 9 ? [staffBy.reem, staffBy.owner].filter(Boolean) : floorStaff(n);
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0b1426'; x.fillRect(0, 0, w, h); x.fillStyle = '#22d3ee'; x.fillRect(0, 0, w, 10);
     x.direction = 'rtl'; x.textBaseline = 'middle'; x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = '700 64px system-ui,"Noto Kufi Arabic"';
-    x.fillText('الدور ' + n + ' · ' + (SHORT[floorDept(n)] || ''), w - 40, 66);
+    x.fillText(EN.floor(n) + ' · ' + EN.short(floorDept(n), SHORT[floorDept(n)]), w - 40, 66);
     var run = list.filter(function (s) { var v = eff(s); return v === 'running' || v === 'working'; }).length;
-    x.textAlign = 'left'; x.fillStyle = '#22d3ee'; x.fillText(run ? 'شغّال ' + run + ' من ' + list.length : list.length + ' على الدور', 40, 66);
+    x.textAlign = 'left'; x.fillStyle = '#22d3ee'; x.fillText(run ? 'Working ' + run + ' of ' + list.length : list.length + ' on this floor', 40, 66);
     var cols = list.length > 8 ? 2 : 1, per = Math.max(1, Math.ceil(list.length / cols)), top = 132, rh = Math.min(78, (h - top - 16) / per), cw = w / cols, fs = Math.floor(Math.min(56, rh * 0.74));
     x.fillStyle = '#1c2a45'; x.fillRect(40, top - 8, w - 80, 3);
     t.rows = [];
     list.forEach(function (s, i) {
-      t.rows.push({ name: s.name, status: statusOf(s)[0] });
-      var c = Math.floor(i / per), r = i % per, rx = w - c * cw - 40, lx = w - (c + 1) * cw + 40, y = top + r * rh + rh / 2, st = statusOf(s);
+      t.rows.push({ name: s.name, status: statusOf(s)[0] }); var enN = EN.name(s.id, s.name), enT = EN.title(s.title), stE = statusOf(s); stE = [EN.status(stE[0]), stE[1]];
+      var c = Math.floor(i / per), r = i % per, rx = w - c * cw - 40, lx = w - (c + 1) * cw + 40, y = top + r * rh + rh / 2, st = stE;
       x.fillStyle = st[1]; x.beginPath(); x.arc(rx - fs * 0.3, y, fs * 0.28, 0, 7); x.fill(); tvMotion(x, eff(s), rx - fs * 0.3, y, fs, tvPhase, st[1]);
-      x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(s.name || '', rx - fs * 0.85, y);
-      if (cols === 1 && s.title) { var nw = x.measureText(s.name || '').width; x.fillStyle = '#9fb0c8'; x.font = '400 ' + Math.floor(fs * 0.72) + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(s.title, rx - fs * 0.85 - nw - 28, y); }
+      x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(enN, rx - fs * 0.85, y);
+      if (cols === 1 && s.title) { var nw = x.measureText(enN).width; x.fillStyle = '#9fb0c8'; x.font = '400 ' + Math.floor(fs * 0.72) + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(enT, rx - fs * 0.85 - nw - 28, y); }
       x.textAlign = 'left'; x.fillStyle = st[1]; x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(st[0], lx, y); tvDots(x, eff(s), lx + x.measureText(st[0]).width + fs * 0.45, y, fs, tvPhase, st[1]);
     });
     t.tex.needsUpdate = true;
@@ -383,7 +384,7 @@
     if (k > 1) { var H = holeOf(k), far = endB(k - 1) > ST.cz ? H.z0 : H.z1;
       B(g, H.x1 - H.x0 + 0.2, 0.05, 0.05, rail, (H.x0 + H.x1) / 2, 0.95, far); B(g, 0.05, 0.05, H.z1 - H.z0, rail, H.x0 - 0.05, 0.95, (H.z0 + H.z1) / 2); B(g, 0.05, 0.05, H.z1 - H.z0, rail, H.x1 + 0.05, 0.95, (H.z0 + H.z1) / 2);
       B(g, 0.04, 0.95, 0.04, rail, H.x0 - 0.05, 0.48, far); B(g, 0.04, 0.95, 0.04, rail, H.x1 + 0.05, 0.48, far); }
-    var sign = cv(256, 64, function (x) { x.fillStyle = '#23262c'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff'; x.font = '600 34px system-ui'; x.textAlign = 'center'; x.fillText('Stairs  الدرج', 128, 44); });
+    var sign = cv(256, 64, function (x) { x.fillStyle = '#23262c'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff'; x.font = '600 34px system-ui'; x.textAlign = 'center'; x.fillText('Stairs', 128, 44); });
     var sp = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.45), new THREE.MeshBasicMaterial({ map: sign })); sp.position.set(ST.x1 + 0.13, 2.2, cz); sp.rotation.y = Math.PI / 2; g.add(sp);
   }
   function elevBuild(g, k) {
@@ -412,7 +413,7 @@
     var zone = new THREE.Mesh(new THREE.PlaneGeometry(zw, zd), new THREE.MeshStandardMaterial({ color: 0xbfb5a2, transparent: true, opacity: 0.92, roughness: 0.92 })); zone.rotation.x = -Math.PI / 2; zone.position.set(zx0 - 0.4 + zw / 2, 0.012, zz0 - 0.4 + zd / 2); G.add(zone);
     var edge = new THREE.Mesh(new THREE.PlaneGeometry(zw, 0.14), new THREE.MeshStandardMaterial({ color: 0x3a7bd5, roughness: 0.7 })); edge.rotation.x = -Math.PI / 2; edge.position.set(zx0 - 0.4 + zw / 2, 0.014, zz0 - 0.4 + zd - 0.07); G.add(edge);   /* palette: walnut, warm stone, one blue accent */
     var title = (feed && feed.departments || []).filter(function (d) { return d.id === dept; })[0];
-    var ztx = cv(768, 128, function (x) { var tt = ((title && title.name) || '').replace(/^قسم /, ''), fs = 60; x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.9)'; do { x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; fs -= 4; } while (x.measureText(tt).width > 720 && fs > 20); x.fillText(tt, 384, 88); });
+    var ztx = cv(768, 128, function (x) { var tt = EN.deptByName((title && title.name) || ''), fs = 60; x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.9)'; do { x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; fs -= 4; } while (x.measureText(tt).width > 720 && fs > 20); x.fillText(tt, 384, 88); });
     /* floor name: a sign on the glass above the TV, centred (not on the floor) */
     var zt = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.4), new THREE.MeshBasicMaterial({ map: ztx, transparent: true, toneMapped: false })); zt.position.set(tvX(F), 3.74, 0.27); B(G, 2.6, 0.44, 0.05, M(0x15181e, 0.5), tvX(F), 3.74, 0.22); zt.userData.floorSign = true; G.add(zt);
     var slots = [];
@@ -497,7 +498,7 @@
     var ids = n === 9 ? ['reem', 'owner'] : floorStaff(n).map(function (s) { return s.id; });
     ids.forEach(function (id, i) { var s = staffBy[id], slot = slotsBy[id]; if (!s || !slot) { return; } var a = makeActor(s, i); if (!a) { return; } G.add(a.grp); actors[id] = a; placeSeated(a, slot); a.el = mkPill(s, ids.length > 8); if (id === 'owner') { a.say = mkSay(); } });
   }
-  function mkPill(s, compact) { var e = document.createElement('div'); e.className = 'pill ' + stCls(s) + (compact ? ' compact' : ''); e.dataset.cp = compact ? '1' : ''; e.dataset.id = String(s.id); var nb = document.createElement('b'); nb.textContent = s.name; var ni = document.createElement('i'); ni.textContent = s.title || ''; e.appendChild(nb); e.appendChild(ni); lab.appendChild(e); labels.push(e); return e; }
+  function mkPill(s, compact) { var e = document.createElement('div'); e.className = 'pill ' + stCls(s) + (compact ? ' compact' : ''); e.dataset.cp = compact ? '1' : ''; e.dataset.id = String(s.id); var nb = document.createElement('b'); nb.textContent = EN.name(s.id, s.name); var ni = document.createElement('i'); ni.textContent = EN.title(s.title); e.appendChild(nb); e.appendChild(ni); lab.appendChild(e); labels.push(e); return e; }
   /* The owner's own words above his avatar. They live only in this browser's localStorage. Nothing here sends, saves or commits them anywhere. Shown with textContent only. */
   var SAY_KEY = 'ws.owner.say', SAY_MAX = 140;
   function getSay() { try { return String(localStorage.getItem(SAY_KEY) || '').replace(/\s+/g, ' ').trim().slice(0, SAY_MAX); } catch (e) { return ''; } }
