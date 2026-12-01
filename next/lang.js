@@ -52,6 +52,17 @@
     'في نسخة جديدة - دوس هنا للتحديث': 'New version available - tap here to update'
   };
   var SHORTS = { 'تريند': 'Trend', 'فيديو': 'Video', 'SEO': 'SEO', 'محتوى': 'Content', 'جيسيكا': 'Jessica', 'إيميل': 'Email', 'أدوات': 'Tools', 'مراجعة': 'Review', 'الإدارة': 'Management' };
+  /* "Also working" strip names for real agents. Order: 1) the desk table (names-en.js, learned from the feed, so strip and desk can never drift), 2) LATFIX, only for names that are not in that table, 3) a plain letter map as the last resort. */
+  var LAT = { 'ا': 'a', 'أ': 'a', 'إ': 'i', 'آ': 'a', 'ء': '', 'ؤ': 'o', 'ئ': 'e', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'g', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'z', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'ة': 'a', 'و': 'o', 'ي': 'i', 'ى': 'a' };
+  var LATFIX = { 'إبراهيم': 'Ibrahim', 'ابراهيم': 'Ibrahim', 'ياسر': 'Yasser', 'ريم': 'Reem', 'سيف': 'Seif', 'محمد': 'Mohamed', 'احمد': 'Ahmed', 'أحمد': 'Ahmed', 'عمر': 'Omar', 'علي': 'Ali', 'خالد': 'Khaled', 'تامر': 'Tamer', 'مريم': 'Maryam' };
+  function translit(w) {
+    var s = String(w || '').replace(/[\u064B-\u0652\u0640]/g, '').trim(); if (!AR.test(s)) { return s; }
+    return s.split(/\s+/).map(function (p) {
+      if (LATFIX[p]) { return LATFIX[p]; }
+      var o = ''; for (var i = 0; i < p.length; i++) { var c = p.charAt(i); o += Object.prototype.hasOwnProperty.call(LAT, c) ? LAT[c] : (AR.test(c) ? '' : c); }
+      return o.charAt(0).toUpperCase() + o.slice(1);
+    }).join(' ');
+  }
   var names = {}, lang = 'en';
   function stored() { try { return root.localStorage.getItem('ws-lang'); } catch (e) { return null; } }
   function pick() {
@@ -67,7 +78,7 @@
     [/^الدور (\d+) · (.*)$/, function (m, t) { return 'Floor ' + m[1] + ' · ' + t(m[2]); }],
     [/^شغّال (\d+) · مستني (\d+) · خلّص (\d+) · فاضي (\d+)(?: · كمان شغّالين: (.*))?$/, function (m, t) {
       var s = m[1] + ' working · ' + m[2] + ' waiting · ' + m[3] + ' done · ' + m[4] + ' idle';
-      return m[5] ? s + ' · Also working: ' + m[5].split('، ').map(t).join(', ') : s;
+      return m[5] ? s + ' · Also working: ' + m[5].split('، ').map(function (x) { var r = t(x); return AR.test(r) ? translit(r) : r; }).join(', ') : s;
     }],
     [/^(\d+) مستنيّنك$/, function (m) { return m[1] + ' waiting for you'; }],
     [/^شغّال على: (.*)$/, function (m, t) { return 'Working on: ' + t(m[1]); }],
@@ -109,7 +120,7 @@
   }
   function learn(feed) {
     var En = root.NextEn; if (!feed || !En || !En.NAMES) { return; }
-    (feed.staff || []).forEach(function (s) { if (s && s.name && En.NAMES[s.id]) { names[s.name] = En.NAMES[s.id]; } });
+    (feed.staff || []).forEach(function (s) { if (s && s.name && En.NAMES[s.id]) { names[s.name] = En.NAMES[s.id]; var b = String(s.name).replace(/\s*\(.*$/, '').trim(); if (b && !names[b]) { names[b] = En.NAMES[s.id].replace(/\s*\(.*$/, ''); } } });
     if (feed.assistant && feed.assistant.name) { names[feed.assistant.name] = En.NAMES.reem || 'Reem'; }
   }
   function set(l) {
@@ -118,7 +129,7 @@
     var loc = root.location, q = loc.search || '';
     if (/[?&]lang=/.test(q)) { loc.search = q.replace(/([?&])lang=(ar|en)/, '$1lang=' + l); } else { loc.reload(); }
   }
-  var api = { get: function () { return lang; }, set: set, tr: tr, learn: learn, EXACT: EXACT, _setLang: function (l) { lang = l; }, _names: names };
+  var api = { translit: translit, get: function () { return lang; }, set: set, tr: tr, learn: learn, EXACT: EXACT, _setLang: function (l) { lang = l; }, _names: names };
   /* DOM part: browser only */
   function watch(doc) {
     var orig = typeof WeakMap === 'function' ? new WeakMap() : null, ATTRS = ['aria-label', 'title', 'placeholder', 'alt'];
