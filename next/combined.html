@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مكتب الشغل (النسخة الجديدة)</title>
 <meta name="robots" content="noindex"><link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui.css"><script src="lang.js"></script>
 <style>
 html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:system-ui,"Noto Kufi Arabic","Noto Sans Arabic",sans-serif;-webkit-user-select:none;user-select:none}
 #c{position:fixed;inset:0;touch-action:none}#c canvas{width:100%;height:100%;display:block}
@@ -12,6 +12,9 @@ html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:sy
 .pill.run:before{background:#3bd38c}.pill.wait:before{background:#e8a33a}.pill.done:before{background:#4a90d9}
 .pill.compact i{display:none}
 .vwOpen .nx-also{display:none}
+html.lang-en .nx-bar,html.lang-en .nx-sheet,html.lang-en #fl,html.lang-en #wkBox,html.lang-en #sayD{direction:ltr}html.lang-en #vw button{direction:ltr}
+html.lang-en .nx-card,html.lang-en .nx-rowbtn{text-align:left}
+html.lang-en .nx-bar{justify-content:flex-end}html.lang-en #nx-ui .nx-sheet{align-self:flex-end;margin-left:auto}@media (min-width:900px){html.lang-en #nx-ui .nx-sheet{inset-inline-start:auto;left:auto;right:12px}}
 .bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#111;font-size:13px;padding:6px 10px;border-radius:12px;box-shadow:0 2px 8px #0004;max-width:220px;white-space:normal;text-align:center;line-height:1.35}
 .bub:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
 .tag{position:absolute;transform:translate(-50%,-100%);background:#f0b44a;color:#222;font-size:11px;padding:2px 7px;border-radius:9px;white-space:nowrap;font-weight:600}
@@ -28,7 +31,9 @@ html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:sy
 @media (max-height:700px){#fl{top:44px;flex-wrap:wrap;gap:8px;max-height:calc(100% - 210px);align-content:flex-start}}
 
 @media (max-height:500px){#wkBox{left:4px!important;bottom:4px!important}}
+@media (max-width:500px) and (max-height:700px){#fl{top:132px;max-height:calc(100% - 330px)}}
 @media (max-height:500px){#fl{max-height:calc(100% - 100px)}}
+#vwR{display:flex;gap:8px;direction:ltr;align-self:flex-end}#vw #lgT{border-color:#8fa3c4}
 @media (max-width:700px){#log{display:none}#fl button{background:#fff9;box-shadow:none;padding:3px 7px;min-height:48px}#fl small,#fl button span{display:none}#fl{left:4px}#fl button{min-width:48px;justify-content:center}}
 /* combined page: the panels sit on top of the scene; the scene's own test chrome is hidden (panels replace it). */
 #nx-ui{position:fixed;top:0;left:0;right:0;z-index:20;pointer-events:none;max-height:100%;display:flex;flex-direction:column}#nx-ui .nx-bar,#nx-ui .nx-sheet{pointer-events:auto}
@@ -42,10 +47,11 @@ html,body{margin:0;height:100%;background:#efe9df;overflow:hidden;font-family:sy
 @media (max-width:400px){#vw button{padding:0 8px;font-size:13px}}
 @media (max-height:700px){#vwL:not([hidden]){display:flex;flex-direction:column;flex-wrap:wrap-reverse;justify-content:flex-end;align-content:flex-end;gap:6px;max-height:calc(100vh - 275px);max-width:calc(100vw - 16px)}}
 @media (max-height:520px){.foot{left:auto!important;right:8px!important;bottom:8px!important}#vw{bottom:56px}#vwL:not([hidden]){display:flex;flex-direction:column;flex-wrap:wrap-reverse;justify-content:flex-end;align-content:flex-end;gap:6px;max-height:calc(100vh - 190px)}}
+@media (max-height:520px){#vw button{padding:0 8px;font-size:13px}#vwL:not([hidden]){max-width:calc(100vw - 16px)}}
 </style></head><body><div id="c"></div><div id="lab"></div>
 <div id="bar"><button class="o" id="bTop">Top view</button><button id="bWork">Work floor</button><button id="bLounge">Lounge</button><button id="bStairs">Stairs</button><button class="o" id="bFollow">Follow</button></div>
 <div id="wait" hidden></div><div id="fl"></div><div id="log"></div><div id="chain" hidden></div><div id="test">TEST DATA</div>
-<div id="vw"><div id="vwL" hidden><button data-v="building">المبنى</button><button data-v="work">الدور</button><button data-v="tv">الشاشة</button><button data-v="top">من فوق</button><button data-v="stairs">السلّم</button><button data-v="lounge">الصالة</button><button data-v="entrance">من المدخل</button><button data-v="tvside">من ناحية الشاشة</button><button data-v="corner">من الركن</button><button data-v="desk">قرّب على مكتب</button><button data-v="lift">الأسانسير</button><button id="vwF" class="on">تابع اللي شغّال</button><button id="vwF2">متابعة الفريق كله</button><button id="vwF3">جولة الشغالين</button><button id="vwFS" type="button" hidden>ملء الشاشة</button></div><button id="vwT">الكاميرا</button></div>
+<div id="vw"><div id="vwL" hidden><button data-v="building">المبنى</button><button data-v="work">الدور</button><button data-v="tv">الشاشة</button><button data-v="top">من فوق</button><button data-v="stairs">السلّم</button><button data-v="lounge">الصالة</button><button data-v="entrance">من المدخل</button><button data-v="tvside">من ناحية الشاشة</button><button data-v="corner">من الركن</button><button data-v="desk">قرّب على مكتب</button><button data-v="lift">الأسانسير</button><button id="vwF" class="on">تابع اللي شغّال</button><button id="vwF2">متابعة الفريق كله</button><button id="vwF3">جولة الشغالين</button><button id="vwFS" type="button" hidden>ملء الشاشة</button></div><div id="vwR"><button id="lgT" type="button" data-nolang></button><button id="vwT">الكاميرا</button></div></div>
 <script>(function(){var L=document.getElementById('vwL');if(L&&window.MutationObserver){new MutationObserver(function(){document.body.classList.toggle('vwOpen',!L.hidden);}).observe(L,{attributes:true,attributeFilter:['hidden']});}})();</script>
 <script>(function(){var L=document.getElementById('vwL'),T=document.getElementById('vwT'),F=document.getElementById('vwF');T.onclick=function(){L.hidden=!L.hidden;T.classList.toggle('on',!L.hidden);};[].forEach.call(L.querySelectorAll('button[data-v]'),function(b){b.onclick=function(){if(window.Office3D){Office3D.followMode('off');Office3D.preset(b.dataset.v);try{sync();}catch(e){}}L.hidden=true;T.classList.remove('on');};});var F2=document.getElementById('vwF2');function sync(){if(!window.Office3D){return;}var m=Office3D.followMode();F.classList.toggle('on',m==='active');F2.classList.toggle('on',m==='team');var F3=document.getElementById('vwF3');if(F3){F3.classList.toggle('on',m==='tour');}}setInterval(sync,1000);F.onclick=function(){Office3D.followMode(Office3D.followMode()==='active'?'off':'active');sync();};var F3b=document.getElementById('vwF3');if(F3b){F3b.onclick=function(){Office3D.followMode('tour');sync();L.hidden=true;T.classList.remove('on');};}F2.onclick=function(){Office3D.followMode(Office3D.followMode()==='team'?'off':'team');sync();};})();</script>
 <div id="sayD" hidden><div role="dialog" aria-label="كلامي"><p>اكتب كلامك. بيظهر فوق شخصيتك في مكتبك. بيتحفظ على جهازك بس، ومبيتبعتش لأي مكان.</p><textarea id="sayT" maxlength="140" aria-label="كلامي"></textarea><div class="r"><button class="p" id="sayOk">حفظ</button><button id="sayClr">مسح</button><button id="sayX">إغلاق</button></div></div></div>
