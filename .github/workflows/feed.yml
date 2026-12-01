@@ -19,7 +19,10 @@ jobs:
       - run: node tests/feed-test.js
       - run: node tests/feed-time-test.js
       - run: node tests/chain-test.js
+      - run: node tests/feed-sig-test.js
       - run: node scripts/update-feed.js
+        env:
+          STATUS_HMAC_KEY: ${{ secrets.STATUS_HMAC_KEY }}
       - run: node scripts/update-weather.js
         continue-on-error: true
       - run: |

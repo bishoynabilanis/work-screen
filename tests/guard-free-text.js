@@ -7,6 +7,9 @@ var app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 var bad = [];
 if (/FREE_TEXT_OK\s*=\s*true/.test(app)) { bad.push('FREE_TEXT_OK is switched on in app.js'); }
 if (!/var FREE_TEXT_OK = false;/.test(app)) { bad.push('FREE_TEXT_OK default line is missing from app.js'); }
+var uf = fs.readFileSync(path.join(root, 'scripts', 'update-feed.js'), 'utf8');
+if (!/var REQUIRE_SIG = (true|false),/.test(uf)) { bad.push('update-feed.js must keep the REQUIRE_SIG flag (true = enforce signed status lines)'); }
+if (!/process\.env\.STATUS_HMAC_KEY/.test(uf) || /STATUS_HMAC_KEY\s*=\s*['"]/.test(uf)) { bad.push('update-feed.js must read the HMAC key only from the environment'); }
 var feed = JSON.parse(fs.readFileSync(path.join(root, 'feed.json'), 'utf8'));
 var banned = ['text', 'step', 'last', 'doing', 'next', 'msg', 'ask', 'options'];
 (feed.staff || []).forEach(function (s) { banned.forEach(function (k) { if (k in s) { bad.push('feed.json staff ' + s.id + ' has field ' + k); } }); });
