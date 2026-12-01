@@ -12,7 +12,7 @@
   var WH = 4.2, PXc = 4.0, PZ = 4.8;
   /* ---------- building: all floors stacked, shell, garden, street, big TV, camera views ---------- */
   var pend = [], ext = [], curGlass = null, shellLevels = [], shellUp = null, tvS = null, followOn = true, wasFollow = false;
-  function statusOf(s) { var v = eff(s); return v === 'running' || v === 'working' ? ['شغّال دلوقتي', '#f4a340'] : (v === 'done' ? ['خلّص', '#4cc38a'] : (v === 'waiting' ? ['مستني', '#8aa4d6'] : ['مفيش مستجدّ', '#7b8aa3'])); }
+  function statusOf(s) { var v = eff(s); return v === 'running' || v === 'working' ? ['شغّال دلوقتي', '#f4a340'] : (v === 'done' ? ['خلّص', '#4cc38a'] : (v === 'waiting' ? ['مستني', '#8aa4d6'] : (v === 'blocked' ? ['واقف', '#f87171'] : ['مفيش مستجدّ', '#7b8aa3']))); }
   /* Board motion: shapes only, no text. running = pulsing ring + bouncing dots (typing), waiting = turning arc + slow dots, blocked = blinking ring, done = check. tvPhase 0 draws everything still. */
   var tvPhase = 0, tvLast = 0, tvReduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   function tvMotion(x, v, cx, cy, fs, ph, col) {
