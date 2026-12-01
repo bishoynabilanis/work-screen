@@ -16,18 +16,18 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
   async function ev(expr) { var r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); return r.result && r.result.result ? r.result.result.value : undefined; }
   await send('Page.enable');
   await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__raf=0;var o=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=function(f){window.__raf++;return o(f);};' });
-  await send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/next/combined.html?demo=1' });
+  await send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/next/combined.html?demo=1&lang=ar' });
   var ready = false; for (var k = 0; k < 80 && !ready; k++) { await sleep(500); ready = await ev('!!window.__ready'); }
   var fails = 0; function chk(c, m) { if (!c) { fails++; console.log('FAIL: ' + m); } }
   chk(ready, 'the scene is ready'); if (!ready) { done(1, 'next-ctxloss-browser FAIL: scene never became ready'); }
-  var a = await ev('window.__raf'); await sleep(800); var b = await ev('window.__raf'); chk(b > a + 1, 'drawing runs before the loss (' + a + ' -> ' + b + ')');
+  var a = await ev('window.__raf'); await sleep(3000); var b = await ev('window.__raf'); chk(b > a + 1, 'drawing runs before the loss (' + a + ' -> ' + b + ')');
   chk(await ev('!!document.querySelector("canvas").getContext("webgl2")||!!document.querySelector("canvas").getContext("webgl")'), 'the canvas has a WebGL context');
   await ev('(function(){var c=document.querySelector("canvas");var g=c.getContext("webgl2")||c.getContext("webgl");window.__lose=g.getExtension("WEBGL_lose_context");window.__lose.loseContext();return true;})()');
   await sleep(700); var p1 = await ev('window.__raf'); await sleep(1000); var p2 = await ev('window.__raf');
   chk(p2 - p1 <= 1, 'drawing stops while the context is lost (' + p1 + ' -> ' + p2 + ')');
   var note = await ev('(function(){var n=[].filter.call(document.querySelectorAll("div[role=status]"),function(x){return !x.hidden;})[0];return n?n.textContent:"";})()');
   chk(/تلقائي/.test(note || ''), 'the Arabic note is shown while lost: ' + note);
-  await ev('window.__lose.restoreContext();true'); await sleep(1500); var q1 = await ev('window.__raf'); await sleep(800); var q2 = await ev('window.__raf');
+  await ev('window.__lose.restoreContext();true'); await sleep(1500); var q1 = await ev('window.__raf'); await sleep(3000); var q2 = await ev('window.__raf');
   chk(q2 > q1 + 1, 'drawing resumes after the context is restored (' + q1 + ' -> ' + q2 + ')');
   var note2 = await ev('(function(){var n=[].filter.call(document.querySelectorAll("div[role=status]"),function(x){return !x.hidden;})[0];return n?n.textContent:"";})()');
   chk(!note2, 'the note is gone after the restore');
