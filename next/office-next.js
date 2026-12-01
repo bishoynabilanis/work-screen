@@ -245,7 +245,7 @@
     var f = isFem(s), lk = lookOf(s, idx || 0), h = hs(s.id), P = window.CharPalette;
     var suit = s.id === 'reem' ? 0x3a2342 : (s.id === 'owner' ? 0x14161b : P.SU[((idx || 0) * 3 + (h >> 3)) % P.SU.length]);
     var root = window.makeChar({ g: f ? 'f' : 'm', seed: (idx || 0) + (h % 3), fv: h % 7, skin: lk.skin, hair: lk.hair, suit: suit, hairStyle: (f ? ['long', 'bob', 'bun', 'pony'] : ['short', 'side', 'crop', 'wave'])[((idx || 0) + (h >> 2)) % 4] });
-    var sc = (lk.height / 1.76) * 1.0; root.scale.set(sc * (0.94 + ((h >> 7) % 6) * 0.025), sc, sc * (0.94 + ((h >> 7) % 6) * 0.025));
+    var sc = (lk.height / 1.76) * 1.12; root.scale.set(sc * (0.94 + ((h >> 7) % 6) * 0.025), sc, sc * (0.94 + ((h >> 7) % 6) * 0.025));
     var grp = new THREE.Group(); grp.add(root); blob(grp, 0, 0, 1.15, 1.15, 0.55, 0.016); var a = { s: s, grp: grp, inst: root, own: true, acts: {}, mode: '', look: lk, el: null, t: 0, pm: 'stand' };
     a.mixer = { update: function (dt) { a.t += dt; root.pose(a.pm, a.t); }, stopAllAction: function () {} }; root.pose('stand', 0);
     return a;
@@ -259,7 +259,8 @@
   }
 
   /* ---------- floor scene ---------- */
-  var tvAsp = 0, curFloor = 0, G = null, actors = {}, slotsBy = {}, FL = null, ST = null, camS = { tx: 0, ty: 1, tz: 0, yaw: 0, pitch: 0.4, dist: 20, fov: 55 }, camT = null, userT = -1e9, labels = [];
+  var tvAsp = 0, curFloor = 0, G = null, actors = {}, slotsBy = {}, FL = null, ST = null, camS = { tx: 0, ty: 1, tz: 0, yaw: 0, pitch: 0.4, dist: 20, fov: 55 }, camT = null, camU = null, userT = -1e9, labels = [];
+  function grabCam() { if (!camU) { camU = {}; for (var p in camS) { camU[p] = camS[p]; } } }
   var OFS = { y: -0.02, z: 0 };
   function B(par, w, h, d, mat, x, y, z) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = !COARSE; m.receiveShadow = true; par.add(m); return m; }
   function disposeG(g) { g.traverse(function (o) { if (o.geometry) { o.geometry.dispose(); } }); }
@@ -504,15 +505,59 @@
     else if (name === 'stairs') { T = { tx: 1.8, ty: 2.2, tz: ST.cz + 3.0, yaw: 0.85, pitch: 0.28, dist: 17, fov: 55 }; }
     else if (name === 'lift' && ST) { var ee = ST.el; T = { tx: 1.8, ty: 1.5, tz: ee.cz, yaw: Math.PI / 2 - 0.35, pitch: 0.2, dist: 9, fov: 55 }; if (!EL.res && !EL.ride) { EL.goal = EL.f === F.n ? (F.n < 9 ? F.n + 1 : F.n - 1) : F.n; } }
     else if (name === 'lounge') { T = { tx: F.lounge.x, ty: 0.8, tz: F.lounge.z, yaw: 0.5, pitch: 0.38, dist: 9, fov: 55 }; }
+    else if (name === 'entrance') { T = { tx: W * 0.62, ty: 1.2, tz: D * 0.45, yaw: -1.3, pitch: 0.2, dist: Math.min(W * 0.55, 15), fov: 62 }; }
+    else if (name === 'tvside') { T = { tx: W * 0.5, ty: 1.1, tz: D * 0.68, yaw: Math.PI, pitch: 0.2, dist: D * 0.6, fov: 64 }; }
+    else if (name === 'corner') { var cpx = W - 1.2, cpz = D - 1.4, ctx = W * 0.38, ctz = D * 0.32, cdx = cpx - ctx, cdz = cpz - ctz, cdy = 2.4 - 1.0, cdd = Math.sqrt(cdx * cdx + cdy * cdy + cdz * cdz); T = { tx: ctx, ty: 1.0, tz: ctz, yaw: Math.atan2(cdx, cdz), pitch: Math.asin(cdy / cdd), dist: cdd, fov: 66 }; }
+    else if (name === 'desk') { var dsl = null; Object.keys(slotsBy).forEach(function (k) { if (!dsl) { dsl = slotsBy[k]; } }); dsl = dsl || { x: W / 2, z: D / 2 }; T = { tx: dsl.x, ty: 1.0, tz: dsl.z, yaw: 0.45, pitch: 0.32, dist: 4.6, fov: 52 }; }
     else { tvPlace(); T = workView(F); }
-    camT = T; if (snap || SNAP) { for (var p in T) { camS[p] = T[p]; } camT = null; } userT = -1e9;
+    camT = T; camU = null; if (snap || SNAP) { for (var p in T) { camS[p] = T[p]; } camT = null; } userT = -1e9;
   }
+function fitView(sl, port, asp, WH, D, cap) {
+  /* sl: [{x,z}] points to frame. Keep the group nearest the centroid (phone 3, desktop 6), then search fov / pitch / distance
+     for the tightest shot where every person (desk width, head + label height) is inside a safe window, the camera stays
+     inside the glass and below the slab, and the ceiling leaves the frame as far as the room allows. */
+  var pts = sl.slice(), cx = 0, i, fi, pi;
+  for (i = 0; i < pts.length; i++) { cx += pts[i].x; } cx = pts.length ? cx / pts.length : 12;
+  var lim = cap || (port ? 3 : 4);
+  if (pts.length > lim) { pts.sort(function (a, b) { return Math.abs(a.x - cx) - Math.abs(b.x - cx); }); pts = pts.slice(0, lim); }
+  var xs = 0, zs = 0; for (i = 0; i < pts.length; i++) { xs += pts[i].x; zs += pts[i].z; }
+  var tx = pts.length ? xs / pts.length : 12, tz = pts.length ? zs / pts.length : D * 0.34, ty = port ? 1.0 : 1.3;
+  var hw = 0.9, top = 0.88, bot = port ? -0.6 : -0.7, zcap = D - 0.8, ycap = WH - 0.4;
+  var fovs = port ? [52, 58, 64, 70, 76, 80] : [48, 52, 56, 60, 64], pitches = port ? [0.42, 0.36, 0.30, 0.24, 0.18] : [0.30, 0.26, 0.22, 0.18], pick = null;
+  for (pi = 0; pi < pitches.length && !pick; pi++) {
+    var pitch = pitches[pi], sp = Math.sin(pitch), cp = Math.cos(pitch);
+    for (fi = 0; fi < fovs.length && !pick; fi++) {
+      var th = Math.tan(fovs[fi] * Math.PI / 360), d;
+      for (d = 4; d <= 13.5; d += 0.1) {
+        var py = ty + d * sp, pz = tz + d * cp, ok = true;
+        if (pz > zcap || py > ycap) { break; }
+        for (i = 0; i < pts.length && ok; i++) {
+          [[-2.6, 0], [2.6, 0], [-2.0, 2.5], [2.0, 2.5], [0, 0], [0, 1.2]].forEach(function (c, j) {
+            var rz = pts[i].z + (j === 5 ? 1.0 : 0) - pz, rx = pts[i].x + c[0] - tx, ry = c[1] - py;
+            var depth = ry * -sp + rz * -cp, upv = ry * cp + rz * -sp;
+            if (depth <= 0.1) { ok = false; return; }
+            var nx = rx / (depth * th * asp), ny = upv / (depth * th);
+            if (Math.abs(nx) > hw || ny > top || ny < bot) { ok = false; }
+          });
+        }
+        if (ok) { pick = { fov: fovs[fi], dist: d, pitch: pitch }; break; }
+      }
+    }
+  }
+  if (!pick) { var pp = port ? 0.3 : 0.24, dd = Math.max(3, Math.min(13.5, (zcap - tz) / Math.cos(pp), (ycap - ty) / Math.sin(pp))); pick = { fov: port ? 78 : 62, dist: dd, pitch: pp }; }
+  return { tx: tx, ty: ty, tz: tz, yaw: 0, pitch: pick.pitch, dist: pick.dist, fov: pick.fov };
+}
   function workView(F) {
-    var W = F.W, D = F.D, tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
-    if (F.v === 'exec') { if (innerWidth / innerHeight < 1.1) { tx = 30; tz = 4.8; px = 30; pz = D - 3.8; py = 2.3; } else { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; } }
-    if (F.v !== 'exec' && innerWidth / innerHeight < 1.1) { var sx = 0, sn = 0; Object.keys(slotsBy).forEach(function (k) { sx += slotsBy[k].x; sn++; }); if (sn) { tx = sx / sn; } px = tx; pz = D + 1.2; py = 3.4; tz = D * 0.4; }
-    var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    return { tx: tx, ty: (F.v !== 'exec' && innerWidth / innerHeight < 1.1) ? 1.6 : 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (innerWidth / innerHeight < 1.1 ? 72 : 58) : (innerWidth / innerHeight < 1.1 ? 44 : 48), base: true };
+    var W = F.W, D = F.D, port = innerWidth / innerHeight < 1.1;
+    if (F.v === 'exec') {
+      var tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
+      if (port) { tx = 30; tz = 4.8; px = 30; pz = D - 3.8; py = 2.3; } else { px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; }
+      var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: port ? 72 : 58, base: true };
+    }
+    var sl = Object.keys(slotsBy).map(function (k) { return { x: slotsBy[k].x, z: slotsBy[k].z }; });
+    var fv = fitView(sl, port, innerWidth / innerHeight, WH, D);
+    fv.base = true; return fv;
   }
   var avoidSel = ['#fl button', '#bar button', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet.open', '.nx-sheet.open', '#wkBox', '.nx-also'];
   var frameN = 0, ray = new THREE.Raycaster(), vtmp = new THREE.Vector3();
@@ -565,7 +610,31 @@
     });
     walks.forEach(function (x) { var a = x.actor; if (a && a.hidden) { if (x.bubble) { x.bubble.style.display = 'none'; } if (x.tagEl) { x.tagEl.style.display = 'none'; } } });
   }
+  var followMode = 'active', fmT = 0, fmId = null;
+  function setFollowMode(m) { followMode = (m === 'team' || m === 'active') ? m : 'off'; followOn = followMode === 'active'; fmId = null; fmT = 0; if (followMode === 'off' && wasFollow) { wasFollow = false; applyPreset('work'); } return followMode; }
+  function runningOf(id) { var s = staffBy[id]; return !!s && (eff(s) === 'running' || eff(s) === 'working'); }
+  function modeTick() {
+    if (followMode === 'off' || !FL || !charsReady) { return; }
+    var now = performance.now(); if (now - fmT < 1000 || now - userT < 4000) { return; } fmT = now;
+    var ids = Object.keys(staffBy).filter(runningOf);
+    if (followMode === 'active') {
+      if (wasFollow) { return; }
+      if (fmId && !runningOf(fmId)) { fmId = null; }
+      if (!fmId && ids.length) { ids.sort(function (a, b) { return (Date.parse(staffBy[b].time) || 0) - (Date.parse(staffBy[a].time) || 0); }); fmId = ids[0]; }
+      if (!fmId) { return; }
+      var n = staffBy[fmId].floor; if (n && n !== curFloor) { buildFloor(n); return; }
+      var a = actors[fmId]; if (!a) { return; } var p = a.grp.position;
+      curPreset = 'work'; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.32, dist: 5.5, fov: 50, base: false }; return;
+    }
+    var cnt = {}; ids.forEach(function (id) { var f = staffBy[id].floor; cnt[f] = (cnt[f] || 0) + 1; });
+    var best = curFloor, bc = cnt[curFloor] || 0; Object.keys(cnt).forEach(function (f) { if (cnt[f] > bc) { bc = cnt[f]; best = +f; } });
+    if (best !== curFloor) { buildFloor(best); return; }
+    var pts = []; Object.keys(actors).forEach(function (id) { if (runningOf(id)) { var q = actors[id].grp.position; pts.push({ x: q.x, z: q.z }); } });
+    if (!pts.length) { Object.keys(slotsBy).forEach(function (k) { pts.push({ x: slotsBy[k].x, z: slotsBy[k].z }); }); }
+    var F = FL, fv = fitView(pts, innerWidth / innerHeight < 1.1, innerWidth / innerHeight, WH, F.D, 8); fv.base = false; curPreset = 'work'; camT = fv;
+  }
   function trackWalker() {
+    modeTick();
     var w = null; walks.forEach(function (x) { if (!w && x.li === 0 && x.actor && x.follow !== false && x.pts && !x.hold) { w = x; } });
     var base = FL ? workView(FL) : null; if (!base) { return; }
     if (w && followOn && performance.now() - userT > 4000) {
@@ -575,24 +644,42 @@
     if (wasFollow && !w && followOn) { wasFollow = false; applyPreset('work'); return; }
     var T = camT || camS;
     if (w && w.actor.grp.position.y > 0.3) { var p2 = w.actor.grp.position; T.ty = Math.max(1.0, p2.y + 0.8); T.tx = base.tx * 0.5 + p2.x * 0.5; if (!camT) { return; } }
-    else if (!camT && camS.base !== false && Math.abs(camS.ty - base.ty) > 0.01 && FL && curPreset === 'work') { camS.ty += (base.ty - camS.ty) * 0.08; camS.tx += (base.tx - camS.tx) * 0.08; }
+    else if (!camT && !camU && camS.base !== false && Math.abs(camS.ty - base.ty) > 0.01 && FL && curPreset === 'work') { camS.ty += (base.ty - camS.ty) * 0.08; camS.tx += (base.tx - camS.tx) * 0.08; }
   }
   var curPreset = 'work';
+  function clampCam() {
+    /* the camera can never leave the building: target and camera position stay inside the glass box (building / tower / top views are the exception) */
+    var F = FL; if (!F || curPreset === 'building' || curPreset === 'tower' || curPreset === 'top') { return; }
+    var xmin = 0.6, xmax = F.W - 0.6, zmin = 0.6, zmax = F.D - 0.8, ymin = 0.5, ymax = WH - 0.4;
+    [camS, camU, camT].forEach(function (c) { if (c) { c.tx = Math.max(xmin, Math.min(xmax, c.tx)); c.tz = Math.max(zmin, Math.min(zmax, c.tz)); c.ty = Math.max(0.3, Math.min(ymax - 0.6, c.ty)); } });
+    var cp = Math.cos(camS.pitch), px = camS.tx + Math.sin(camS.yaw) * cp * camS.dist, py = camS.ty + Math.sin(camS.pitch) * camS.dist, pz = camS.tz + Math.cos(camS.yaw) * cp * camS.dist;
+    var qx = Math.max(xmin, Math.min(xmax, px)), qy = Math.max(ymin, Math.min(ymax, py)), qz = Math.max(zmin, Math.min(zmax, pz));
+    if (Math.abs(qx - px) + Math.abs(qy - py) + Math.abs(qz - pz) > 1e-6) {
+      var wx = qx - camS.tx, wy = qy - camS.ty, wz = qz - camS.tz, dd = Math.sqrt(wx * wx + wy * wy + wz * wz);
+      if (dd < 0.05) { camS.dist = 0.05; } else {
+        var ny = Math.atan2(wx, wz), np = Math.asin(Math.max(-1, Math.min(1, wy / dd)));
+        camS.yaw = ny; camS.pitch = np; camS.dist = dd;
+        [camU, camT].forEach(function (c) { if (c) { c.yaw = ny; c.pitch = np; c.dist = Math.min(c.dist, dd); } });
+      }
+    }
+  }
   function stepCam(dt) {
     if (camT) { var k = 1 - Math.pow(0.0015, dt); ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'].forEach(function (p) { camS[p] += (camT[p] - camS[p]) * k; }); if (Math.abs(camT.dist - camS.dist) < 0.02 && Math.abs(camT.tx - camS.tx) < 0.02 && Math.abs(camT.yaw - camS.yaw) < 0.002) { camT = null; } }
+    else if (camU) { var k2 = 1 - Math.pow(0.0015, dt), done = true; ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'].forEach(function (p) { var d = camU[p] - camS[p]; if (Math.abs(d) > 0.0004) { done = false; } camS[p] += d * k2; }); if (done) { for (var pu in camU) { camS[pu] = camU[pu]; } camU = null; } }
+    clampCam();
     var cp = Math.cos(camS.pitch); cam.position.set(camS.tx + Math.sin(camS.yaw) * cp * camS.dist, camS.ty + Math.sin(camS.pitch) * camS.dist, camS.tz + Math.cos(camS.yaw) * cp * camS.dist);
     if (curPreset === 'tv' && tvAsp && Math.abs(innerWidth / innerHeight - tvAsp) > 0.01) { applyPreset('tv'); } cam.fov = camS.fov; cam.lookAt(camS.tx, camS.ty, camS.tz); cam.updateProjectionMatrix();
   }
   (function pointers() {
     var el = renderer.domElement, ps = {}, last = null;
     function cnt() { return Object.keys(ps).length; }
-    el.addEventListener('pointerdown', function (e) { ps[e.pointerId] = { x: e.clientX, y: e.clientY }; try { el.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } userT = performance.now(); camT = null; });
-    el.addEventListener('pointermove', function (e) { var p = ps[e.pointerId]; if (!p) { return; } var dx = e.clientX - p.x, dy = e.clientY - p.y, n0 = cnt(); p.x = e.clientX; p.y = e.clientY; userT = performance.now();
-      if (n0 === 1) { camS.yaw -= dx * 0.006; camS.pitch = Math.max(0.12, Math.min(1.5, camS.pitch + dy * 0.005)); }
-      else if (n0 === 2) { var ks = Object.keys(ps), a = ps[ks[0]], b = ps[ks[1]], nd = Math.hypot(a.x - b.x, a.y - b.y); if (last) { camS.dist = Math.max(4, Math.min(60, camS.dist * last / nd)); } last = nd; } });
+    el.addEventListener('pointerdown', function (e) { ps[e.pointerId] = { x: e.clientX, y: e.clientY }; try { el.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } userT = performance.now(); camT = null; grabCam(); });
+    el.addEventListener('pointermove', function (e) { var p = ps[e.pointerId]; if (!p) { return; } var dx = e.clientX - p.x, dy = e.clientY - p.y, n0 = cnt(); p.x = e.clientX; p.y = e.clientY; userT = performance.now(); grabCam();
+      if (n0 === 1) { camU.yaw -= dx * 0.006; camU.pitch = Math.max(0.12, Math.min(1.5, camU.pitch + dy * 0.005)); }
+      else if (n0 === 2) { var ks = Object.keys(ps), a = ps[ks[0]], b = ps[ks[1]], nd = Math.hypot(a.x - b.x, a.y - b.y); if (last) { camU.dist = Math.max(4, Math.min(60, camU.dist * last / nd)); } last = nd; } });
     function up(e) { delete ps[e.pointerId]; last = null; }
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    el.addEventListener('wheel', function (e) { e.preventDefault(); camS.dist = Math.max(4, Math.min(60, camS.dist * (1 + e.deltaY * 0.001))); userT = performance.now(); camT = null; }, { passive: false });
+    el.addEventListener('wheel', function (e) { e.preventDefault(); grabCam(); camU.dist = Math.max(4, Math.min(60, camU.dist * (1 + e.deltaY * 0.001))); userT = performance.now(); camT = null; }, { passive: false });
   })();
 
   /* ---------- routes: seat -> back from the chair -> own lane -> corridor -> stair door ---------- */
@@ -725,7 +812,7 @@
     });
     chains = chains.filter(function (C) { return C.st !== 'done'; });
   }
-  window.Office3D = { setSay: setSay, getSay: getSay, _sayEl: function () { var a = actors.owner; return a && a.say ? { text: a.say.textContent, shown: a.say.style.display !== 'none', html: a.say.innerHTML } : null; }, _trip: function (a, b, e) { var q = legs(a, b, e !== false); return JSON.stringify(q ? q.map(function (s) { return s.kind; }) : null); }, _ids: function (n) { return JSON.stringify(floorStaff(n).map(function (s) { return s.id; })); }, _elev: function () { return JSON.stringify({ f: EL.f, goal: EL.goal, res: !!EL.res, ride: !!EL.ride, shaft: ST.el, hole: ST.n > 1 ? holeOf(ST.n) : null }); }, _setEl: function (f, g) { EL.f = f; EL.goal = g == null ? f : g; elUpdate(0); }, _tickEl: function (sec) { var D = 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { elUpdate(D); } return EL.f; }, _doors: function (k) { return elOpen(k); }, _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _scr: function (id) { var a = actors[id]; return a ? scrOf(a) : null; }, _pills: function () { var out = {}; Object.keys(actors).forEach(function (k) { var a = actors[k]; out[k] = { pill: a.el ? (a.el.style.display === 'none' ? 'hidden' : 'visible') : 'none', why: a.el ? (a.el.dataset.why || '') : '' }; }); return out; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); if (EL.res && walks.indexOf(EL.res) < 0) { EL.res = null; EL.ride = false; } elUpdate(D); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); tvAnimate(true); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, follow: function (b) { followOn = !!b; if (!followOn && wasFollow) { wasFollow = false; applyPreset('work'); } return followOn; }, isFollow: function () { return followOn; }, _stack: function () { return JSON.stringify(shellLevels); }, _scene: function () { return scene; }, _tvSnap: function () { return tvS ? tvS.c.toDataURL() : ''; }, _tvPhase: function (v) { tvPhase = v; drawTV(); return tvS ? tvS.c.toDataURL() : ''; }, _tv: function () { return JSON.stringify(tvS ? { n: tvS.n, rows: tvS.rows } : null); }, _seg: function (sg) { var q = segPoints(sg); return JSON.stringify(q); }, _stairInfo: function () { return JSON.stringify({ n: ST.n, rise: ST.rise, cz: ST.cz, hole: ST.n > 1 ? holeOf(ST.n) : null, door: ST.door, lanes: [lane(1), lane(2)], slots: Object.keys(slotsBy) }); }, _staffCount: function (n) { return n === 9 ? 2 : floorStaff(n).length; }, _camSet: function (o) { camT = null; for (var k in o) { camS[k] = o[k]; } stepCam(0.001); }, _tvFit: function () { if (!tvS || !tvS.grp) { return null; } stepCam(0.001); cam.updateMatrixWorld(); var m = 0, g = tvS.grp.position; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { var v = new THREE.Vector3(g.x + c[0] * tvS.tw / 2, g.y + c[1] * tvS.th / 2, g.z).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); }); return m; }, _cam: function () { return JSON.stringify([camS, cam.position.toArray()]); }, tvInfo: function () { return tvS ? { n: tvS.n } : null; }, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
+  window.Office3D = { setSay: setSay, getSay: getSay, _sayEl: function () { var a = actors.owner; return a && a.say ? { text: a.say.textContent, shown: a.say.style.display !== 'none', html: a.say.innerHTML } : null; }, _trip: function (a, b, e) { var q = legs(a, b, e !== false); return JSON.stringify(q ? q.map(function (s) { return s.kind; }) : null); }, _ids: function (n) { return JSON.stringify(floorStaff(n).map(function (s) { return s.id; })); }, _elev: function () { return JSON.stringify({ f: EL.f, goal: EL.goal, res: !!EL.res, ride: !!EL.ride, shaft: ST.el, hole: ST.n > 1 ? holeOf(ST.n) : null }); }, _setEl: function (f, g) { EL.f = f; EL.goal = g == null ? f : g; elUpdate(0); }, _tickEl: function (sec) { var D = 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { elUpdate(D); } return EL.f; }, _doors: function (k) { return elOpen(k); }, _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _scr: function (id) { var a = actors[id]; return a ? scrOf(a) : null; }, _pills: function () { var out = {}; Object.keys(actors).forEach(function (k) { var a = actors[k]; out[k] = { pill: a.el ? (a.el.style.display === 'none' ? 'hidden' : 'visible') : 'none', why: a.el ? (a.el.dataset.why || '') : '' }; }); return out; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); if (EL.res && walks.indexOf(EL.res) < 0) { EL.res = null; EL.ride = false; } elUpdate(D); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); tvAnimate(true); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; camU = null; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, follow: function (b) { setFollowMode(b ? 'active' : 'off'); return followOn; }, isFollow: function () { return followOn; }, followMode: function (m) { return m === undefined ? followMode : setFollowMode(m); }, _clamp: function () { clampCam(); return [camS.tx, camS.ty, camS.tz, camS.dist]; }, _camU: function () { return camU; }, _stack: function () { return JSON.stringify(shellLevels); }, _scene: function () { return scene; }, _tvSnap: function () { return tvS ? tvS.c.toDataURL() : ''; }, _tvPhase: function (v) { tvPhase = v; drawTV(); return tvS ? tvS.c.toDataURL() : ''; }, _tv: function () { return JSON.stringify(tvS ? { n: tvS.n, rows: tvS.rows } : null); }, _seg: function (sg) { var q = segPoints(sg); return JSON.stringify(q); }, _stairInfo: function () { return JSON.stringify({ n: ST.n, rise: ST.rise, cz: ST.cz, hole: ST.n > 1 ? holeOf(ST.n) : null, door: ST.door, lanes: [lane(1), lane(2)], slots: Object.keys(slotsBy) }); }, _staffCount: function (n) { return n === 9 ? 2 : floorStaff(n).length; }, _camSet: function (o) { camT = null; camU = null; for (var k in o) { camS[k] = o[k]; } stepCam(0.001); }, _tvFit: function () { if (!tvS || !tvS.grp) { return null; } stepCam(0.001); cam.updateMatrixWorld(); var m = 0, g = tvS.grp.position; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { var v = new THREE.Vector3(g.x + c[0] * tvS.tw / 2, g.y + c[1] * tvS.th / 2, g.z).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); }); return m; }, _cam: function () { return JSON.stringify([camS, cam.position.toArray()]); }, tvInfo: function () { return tvS ? { n: tvS.n } : null; }, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
   document.getElementById('bTop').onclick = function () { applyPreset('top'); }; document.getElementById('bWork').onclick = function () { applyPreset('work'); };
   document.getElementById('bLounge').onclick = function () { applyPreset('lounge'); }; document.getElementById('bStairs').onclick = function () { applyPreset('stairs'); };
   if (DEMO) { document.getElementById('test').style.display = 'block'; }
