@@ -9,8 +9,8 @@ if (bad === '1') { s = s.replace('!x.done && x.actor && x.follow !== false && x.
 if (bad === '2') { s = s.replace('if (dt2 && w.cycle)', 'if (false)'); }
 if (bad === '3') { s = s.replace('m.position.set(0, 1.33, 0.4)', 'm.position.set(0, 1.0, 0.42)'); }
 if (bad === '4') { s = s.replace('w.turned = ta', 'w.turned = null'); }
-if (bad === '5') { s = s.replace('if (ta && lg.stwork && ta !== pa)', 'if (false)'); }
-chk(/if \(ta && lg\.stwork && ta !== pa\)/.test(s) && /w\.turned = ta/.test(s), 'at the handoff the visitor and the seated worker turn to face each other');
+if (bad === '5') { s = s.replace('if (ta && (lg.stwork || lg.deliver) && ta !== pa)', 'if (false)'); }
+chk(/if \(ta && \(lg\.stwork \|\| lg\.deliver\) && ta !== pa\)/.test(s) && /w\.turned = ta/.test(s), 'at the handoff the visitor and the seated worker turn to face each other');
 chk(/if \(w\.turned\) \{ if \(w\.turned\.slot\) \{ placeSeated\(w\.turned, w\.turned\.slot\)/.test(s), 'the seated worker is turned back to his desk when the leg ends');
 chk(/1\.05/.test(s), 'the visitor stops beside the seat, not behind it');
 chk(/walks\.forEach\(function \(x\) \{ if \(!w && !x\.done && x\.actor && x\.follow !== false && x\.pts\)/.test(s), 'the follow camera tracks the walker on every leg of the cycle, including carrying and working at the desk');
