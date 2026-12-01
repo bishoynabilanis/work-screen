@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><body style="font:14px monospace"><pre id="o">running</pre>
 <script>
-/* The Open-Meteo credit link must not cover or be covered by the floor buttons or the camera control. The camera control (#vw) must be reachable: position fixed, z-index 20 or more, fully inside the screen, buttons at least 44px,
+/* The Open-Meteo credit link must not cover or be covered by the floor buttons or the camera control. The camera control (#vw) must be reachable: position fixed, z-index 20 or more, fully inside the screen, buttons at least 48px,
    and a tap on its centre lands on it (nothing covers it), in portrait 390x844, small 360x640 and landscape 844x390, closed and open.
    ?brk=1 is the deliberate failure: it removes the control's style, so every check must fail. */
 var brk = /brk=1/.test(location.search), sizes = [[390, 844], [360, 640], [844, 390]], res = [], bad = 0, ran = 0, i = 0;
@@ -24,12 +24,13 @@ function next() {
           var fr = ft.getBoundingClientRect(), fh = d.elementFromPoint(fr.left + fr.width / 2, fr.top + fr.height / 2);
           if (fh !== ft) { no(tag + ': credit link is covered by ' + (fh ? (fh.id || fh.tagName) : 'nothing')); }
           if (fr.left < 0 || fr.right > s[0] || fr.bottom > s[1]) { no(tag + ': credit link outside the screen'); }
-          [].forEach.call(d.querySelectorAll('#fl button, #vw button'), function (b) { if (b.offsetParent === null) { return; } var q = b.getBoundingClientRect(); if (q.left < fr.right && q.right > fr.left && q.top < fr.bottom && q.bottom > fr.top) { no(tag + ': credit link overlaps button ' + (b.textContent || b.id).slice(0, 12)); } });
+          [].forEach.call(d.querySelectorAll('#fl button, #vw button'), function (b) { if (b.offsetParent === null) { return; } var q = b.getBoundingClientRect(); if (b.closest('#fl')) { var fx = d.getElementById('fl'); if (!fx._n && (fx.scrollHeight > fx.clientHeight + 1 || fx.scrollWidth > fx.clientWidth + 1)) { fx._n = 1; no(tag + ': floor column needs scrolling, not all floors visible'); } } var fc = b.closest('#fl'); if (fc) { var cr = fc.getBoundingClientRect(); if (q.top >= cr.bottom || q.bottom <= cr.top) { return; } q = {left: q.left, right: q.right, top: Math.max(q.top, cr.top), bottom: Math.min(q.bottom, cr.bottom)}; } if (q.left < fr.right && q.right > fr.left && q.top < fr.bottom && q.bottom > fr.top) { no(tag + ': credit link overlaps button ' + (b.textContent || b.id).slice(0, 12)); } });
         }
+        var wk = d.getElementById('wkBox'), fx2 = d.getElementById('fl'); if (wk && fx2) { var wr = wk.getBoundingClientRect(); [].forEach.call(fx2.querySelectorAll('button'), function (b) { var q = b.getBoundingClientRect(); if (q.left < wr.right && q.right > wr.left && q.top < wr.bottom && q.bottom > wr.top) { no(tag + ': wake-lock box overlaps floor button ' + b.textContent.slice(0, 8)); } }); }
         [].forEach.call(vw.querySelectorAll('button'), function (b) {
           if (b.offsetParent === null) { return; }
           var q = b.getBoundingClientRect(), hit = d.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
-          if (q.height < 44 || q.width < 44) { no(tag + ': button ' + b.textContent + ' is ' + Math.round(q.width) + 'x' + Math.round(q.height)); }
+          if (q.height < 48 || q.width < 48) { no(tag + ': button ' + b.textContent + ' is ' + Math.round(q.width) + 'x' + Math.round(q.height)); }
           if (hit !== b) { no(tag + ': button ' + b.textContent + ' is covered by ' + (hit ? (hit.id || hit.tagName) : 'nothing')); }
         });
       });
