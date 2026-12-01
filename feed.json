@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T11:01:16Z",
+  "updated": "2026-12-01T11:17:31Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -86,7 +86,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T10:41:17Z",
+      "time": "2026-12-01T11:12:01Z",
       "g": "m"
     },
     {
@@ -125,8 +125,8 @@
       "title": "رصد الترندات",
       "dept": "trend",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T10:03:04Z",
+      "state": "running",
+      "time": "2026-12-01T11:13:20Z",
       "g": "m"
     },
     {
@@ -196,7 +196,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T10:38:47Z",
+      "time": "2026-12-01T11:08:59Z",
       "g": "m"
     },
     {
@@ -206,7 +206,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T09:11:36Z",
+      "time": "2026-12-01T11:10:20Z",
       "g": "f"
     },
     {
@@ -245,8 +245,8 @@
       "title": "تقارير القنوات",
       "dept": "seo",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T10:46:17Z",
+      "state": "running",
+      "time": "2026-12-01T11:13:14Z",
       "g": "f"
     },
     {
@@ -306,7 +306,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-01T10:46:44Z",
+      "time": "2026-12-01T11:17:31Z",
       "g": "f"
     },
     {
@@ -315,8 +315,8 @@
       "title": "أخبار مصر",
       "dept": "mail",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-01T10:11:19Z",
+      "state": "done",
+      "time": "2026-12-01T11:12:03Z",
       "g": "m"
     },
     {
