@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T06:33:06Z",
+  "updated": "2026-12-01T06:36:29Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -86,7 +86,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T06:05:13Z",
+      "time": "2026-12-01T06:35:50Z",
       "g": "m"
     },
     {
@@ -196,7 +196,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T06:05:51Z",
+      "time": "2026-12-01T06:36:29Z",
       "g": "m"
     },
     {
@@ -245,8 +245,8 @@
       "title": "تقارير القنوات",
       "dept": "seo",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T05:43:25Z",
+      "state": "running",
+      "time": "2026-12-01T06:35:52Z",
       "g": "f"
     },
     {
