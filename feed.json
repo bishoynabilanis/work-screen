@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T04:56:00Z",
+  "updated": "2026-12-01T04:57:24Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -125,8 +125,8 @@
       "title": "رصد الترندات",
       "dept": "trend",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T04:55:31Z",
+      "state": "running",
+      "time": "2026-12-01T04:57:24Z",
       "g": "m"
     },
     {
@@ -346,7 +346,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T04:55:48Z",
+      "time": "2026-12-01T04:57:23Z",
       "g": "m"
     },
     {
