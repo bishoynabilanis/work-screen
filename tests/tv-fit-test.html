@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><body style="font:14px monospace"><pre id="o">running</pre>
+<script>
+/* The "الشاشة" camera view must show the whole TV board (all four corners inside the frame, 4% margin) at phone portrait, small phone and landscape.
+   It reads the real camera and projects the real board. ?brk=1 forces the old too-narrow framing, so the portrait sizes must fail. */
+var brk = /brk=1/.test(location.search), res = [], bad = 0, ran = 0;
+function no(m) { bad++; res.push(m); }
+var sizes = [[390, 844], [360, 640], [844, 390]], fr = [];
+sizes.forEach(function (s) { var f = document.createElement('iframe'); f.style.cssText = 'width:' + s[0] + 'px;height:' + s[1] + 'px;border:0;display:block'; f.src = '../next/combined.html?f=3'; document.body.appendChild(f); fr.push(f); });
+setTimeout(function () {
+  try {
+    fr.forEach(function (f, i) {
+      var O = f.contentWindow.Office3D; O.follow(false); O.preset('tv'); for (var k = 0; k < 400; k++) { O._labels(); }
+      if (brk) { O._camSet({ dist: 9, fov: 40 }); }
+      var m = O._tvFit(); ran++;
+      res.push(sizes[i].join('x') + ' board edge at ' + (m == null ? 'none' : m.toFixed(2)) + ' of half-frame');
+      if (m == null || !(m <= 0.96)) { no(sizes[i].join('x') + ': the TV board is cut off by the frame (' + m + ')'); }
+    });
+  } catch (e) { no('error ' + e.message); }
+  document.getElementById('o').textContent = 'TVFIT ' + (bad ? 'FAIL ' : 'PASS ') + ran + ' sizes, ' + bad + ' wrong\n' + res.join('\n');
+}, 6000);
+</script>
