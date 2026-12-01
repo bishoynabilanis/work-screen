@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T03:42:41Z",
+  "updated": "2026-12-01T04:37:19Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -336,7 +336,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T03:30:36Z",
+      "time": "2026-12-01T04:31:29Z",
       "g": "f"
     },
     {
@@ -496,7 +496,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-29T18:19:28Z",
+      "time": "2026-12-01T04:34:37Z",
       "g": "m"
     },
     {
@@ -524,8 +524,8 @@
       "title": "أفكار الشاشة",
       "dept": "tools",
       "level": "member",
-      "state": "done",
-      "time": "2026-11-30T22:42:19Z",
+      "state": "running",
+      "time": "2026-12-01T04:37:19Z",
       "g": "m"
     },
     {
