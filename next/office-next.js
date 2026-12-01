@@ -353,7 +353,7 @@
   function buildDesks(g, F, list, acc, dept) {
     var zx0 = F.zx0, zz0 = F.zz0, cols = F.cols, rows = F.rows;
     var zw = cols * PXc + 1.0, zd = F.v === 'pods' ? (rows / 2) * 5.8 : rows * PZ - 0.2;
-    var zone = new THREE.Mesh(new THREE.PlaneGeometry(zw, zd), new THREE.MeshStandardMaterial({ color: 0xd9d2c5, transparent: true, opacity: 0.92, roughness: 0.92 })); zone.rotation.x = -Math.PI / 2; zone.position.set(zx0 - 0.4 + zw / 2, 0.012, zz0 - 0.4 + zd / 2); G.add(zone);
+    var zone = new THREE.Mesh(new THREE.PlaneGeometry(zw, zd), new THREE.MeshStandardMaterial({ color: 0xbfb5a2, transparent: true, opacity: 0.92, roughness: 0.92 })); zone.rotation.x = -Math.PI / 2; zone.position.set(zx0 - 0.4 + zw / 2, 0.012, zz0 - 0.4 + zd / 2); G.add(zone);
     var edge = new THREE.Mesh(new THREE.PlaneGeometry(zw, 0.14), new THREE.MeshStandardMaterial({ color: 0x3a7bd5, roughness: 0.7 })); edge.rotation.x = -Math.PI / 2; edge.position.set(zx0 - 0.4 + zw / 2, 0.014, zz0 - 0.4 + zd - 0.07); G.add(edge);   /* palette: walnut, warm stone, one blue accent */
     var title = (feed && feed.departments || []).filter(function (d) { return d.id === dept; })[0];
     var ztx = cv(768, 128, function (x) { var tt = ((title && title.name) || '').replace(/^قسم /, ''), fs = 60; x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.9)'; do { x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; fs -= 4; } while (x.measureText(tt).width > 720 && fs > 20); x.fillText(tt, 384, 88); });
@@ -371,7 +371,7 @@
   }
   /* One soft warm light pool per desk: additive gradient plane on the floor (a lamp over each seat), free on phones. */
   var poolTex = cv(128, 128, function (x) { var g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(255,238,205,0.9)'); g.addColorStop(0.55, 'rgba(255,230,190,0.32)'); g.addColorStop(1, 'rgba(255,230,190,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
-  function lightPool(d) { var m = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.6), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.02, -0.35); m.userData.pool = true; d.add(m); }
+  function lightPool(d) { var m = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.6), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.02, -0.35); m.userData.pool = true; d.add(m); }
   function deskAt(g, s) {
     var d = new THREE.Group(); d.position.set(s.x, 0, s.deskZ); d.rotation.y = s.yaw + Math.PI; g.add(d);
     B(d, 1.6, 0.08, 0.8, deskTopM, 0, 0.76, -0.12); B(d, 0.06, 0.74, 0.75, metalM, -0.73, 0.37, -0.12); B(d, 0.06, 0.74, 0.75, metalM, 0.73, 0.37, -0.12); B(d, 1.4, 0.3, 0.03, walnutPanelM, 0, 0.57, 0.26); lightPool(d);
