@@ -814,18 +814,22 @@ function fitView(sl, port, asp, WH, D, cap) {
   var DO = { content: ['يراجعها', 'review it'], trend: ['يحلّلها', 'analyze it'], video: ['يحوّلها لفيديو', 'turn it into a video'], jessica: ['يختبرها', 'test it'], seo: ['يحسّن عناوينها', 'tune the titles'], tools: ['يجهّزها', 'prepare it'], mail: ['يبعتها', 'send it out'], qa: ['يراجعها ويعتمدها', 'check and approve it'] };
   function takeText(A, B) {
     var E = window.NextEn, ar = !E || E.isAr(), nm = E ? E.name(B.id, B.name) : B.name, ti = E ? E.title(A.title) : A.title, d = DO[B.dept] || ['يكمّلها', 'carry on with it'];
-    return ar ? 'خدت «' + (A.title || 'الشغلة') + '» من اللوحة، وهوديها لـ' + B.name + ' عشان ' + d[0] : 'Took "' + (ti || 'the task') + '" from the board. Taking it to ' + nm + ' to ' + d[1] + '.';
+    return ar ? 'خدت «' + (A.title || 'الشغلة') + '» من اللوحة، هشتغل عليها على مكتبي وبعدين أوديها لـ' + B.name + ' عشان ' + d[0] : 'Took "' + (ti || 'the task') + '" from the board. Working on it at my desk, then it goes to ' + nm + ' to ' + d[1] + '.';
   }
-  function workText(B) { var E = window.NextEn, ar = !E || E.isAr(); return ar ? 'بشتغل عليها هنا عند ' + B.name : 'Working on it here, at ' + (E ? E.name(B.id, B.name) : B.name) + "'s desk"; }
+  /* the worker works at his OWN desk; he only walks to another desk to pick work up or to hand finished work to the next person */
+  function workText() { var E = window.NextEn, ar = !E || E.isAr(); return ar ? 'بشتغل عليها على مكتبي' : 'Working on it at my desk'; }
   function startWork(h) {
     var w = startWalk(h); if (!w) { return null; }
     var A = staffBy[h.from], B = staffBy[h.to], main = w.main, onBoard = A && B && A.floor === curFloor && tvS && slotsBy[h.from] && slotsBy[h.to] && !DEMO;
+    var own = { who: h.from, to: h.from, segs: [], carry: false, handoff: false, pause: 6, sit: true, say: h.ambient ? '' : workText(), step: 'work', pstep: 'work' };
+    if (B && !h.ambient) { Object.assign(main, { step: 'carry', pstep: 'handoff', pause: 1.2, deliver: main.segs.length === 1 && main.segs[0].kind === 'direct', faceSlot: h.to, say: '' }); }
     if (onBoard && main.segs.length === 1 && main.segs[0].kind === 'direct') {
-      w.legs[0] = Object.assign({}, main, { segs: [{ floor: A.floor, kind: 'boardto', from: h.from, to: h.to }], step: 'carry', pstep: 'work', pause: 6, say: workText(B), stwork: true, faceSlot: h.to });
+      /* desk -> board (takes the task) -> back to his own desk, works there seated -> carries the finished work to the next person -> walks home */
+      w.legs.unshift({ who: h.from, to: h.from, segs: [{ floor: A.floor, kind: 'fromboard', to: h.from }], carry: true, handoff: false, pause: 6, sit: true, say: workText(), step: 'work', pstep: 'work' });
       w.legs.unshift({ who: h.from, to: h.from, segs: [{ floor: A.floor, kind: 'toboard', from: h.from }], carry: false, handoff: false, pause: 3.4, say: takeText(A, B), face: Math.PI, step: 'board', pstep: 'board' });
       w.li = 0;
-    } else if (B && main.segs.length === 1 && main.segs[0].kind === 'direct') { Object.assign(w.legs[0], { step: 'carry', pstep: 'work', pause: 6, say: workText(B), stwork: true, faceSlot: h.to }); }
-    var back = w.legs[w.legs.length - 1]; if (back.home) { back.pause = 2.4; back.say = h.ambient ? '' : 'سلّمتها ورجعت بالنتيجة'; back.sit = true; back.step = 'return'; back.pstep = 'return'; }
+    } else if (B && !h.ambient) { w.legs.unshift(own); w.li = 0; }
+    var back = w.legs[w.legs.length - 1]; if (back.home) { back.pause = 2.4; back.say = h.ambient ? '' : 'سلّمتها ورجعت'; back.sit = true; back.step = 'return'; back.pstep = 'return'; }
     w.cycle = true; return w;
   }
   function showStep(w, text) { rm(w.bubble); var e = document.createElement('div'); e.className = 'bub'; e.textContent = text; lab.appendChild(e); w.bubble = e; }
@@ -857,7 +861,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     if (sg.floor !== curFloor) { w.len = sg.kind === 'pass' ? 16 : 10; return; }
     var pts = segPoints(lg.home && sg.kind === 'direct' ? { kind: 'direct', from: lg.via, to: lg.who } : (lg.home && sg.kind === 'leave' ? { kind: 'leave', from: lg.via, dir: sg.dir } : (lg.home && sg.kind === 'arrive' ? { kind: 'arrive', to: lg.who, dir: sg.dir } : (lg.home && sg.kind === 'eleave' ? { kind: 'eleave', from: lg.via } : (lg.home && sg.kind === 'earrive' ? { kind: 'earrive', to: lg.who } : sg)))));
     if (!pts) { w.len = 8; return; }
-    if (lg.stwork && pts.length > 1) { /* stop beside the seated person (not behind his back) so the two can face each other */ var lp = pts[pts.length - 1], sdx = (FL && lp.x + 1.05 > FL.W - 0.9) ? -1.05 : 1.05; if (lp.x + sdx < 0.9) { sdx = 1.05; } pts[pts.length - 1] = Object.assign({}, lp, { x: lp.x + sdx }); }
+    if ((lg.stwork || lg.deliver) && pts.length > 1) { /* stop beside the seated person (not behind his back) so the two can face each other */ var lp = pts[pts.length - 1], sdx = (FL && lp.x + 1.05 > FL.W - 0.9) ? -1.05 : 1.05; if (lp.x + sdx < 0.9) { sdx = 1.05; } pts[pts.length - 1] = Object.assign({}, lp, { x: lp.x + sdx }); }
     w.pts = pts; w.len = 0; for (var i = 1; i < pts.length; i++) { w.len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z, (pts[i].y - pts[i - 1].y)); if (sg.kind === 'eleave' && i === pts.length - 2) { w.gate = w.len; } }
   }
   function walkerId(w) { var lg = curLeg(w); return lg.home ? lg.who : lg.who; }
@@ -870,15 +874,15 @@ function fitView(sl, port, asp, WH, D, cap) {
         if (lg.face != null) { pa.grp.rotation.y = lg.face; }
         if (lg.faceSlot && slotsBy[lg.faceSlot]) {
           var fs = slotsBy[lg.faceSlot], ta = actors[lg.faceSlot];
-          if (ta && lg.stwork && ta !== pa) { /* the seated person swivels toward the visitor and the visitor looks at him: they face each other */ pa.grp.rotation.y = Math.atan2(ta.grp.position.x - pa.grp.position.x, ta.grp.position.z - pa.grp.position.z); ta.grp.rotation.y = Math.atan2(pa.grp.position.x - ta.grp.position.x, pa.grp.position.z - ta.grp.position.z); w.turned = ta; }
+          if (ta && (lg.stwork || lg.deliver) && ta !== pa) { /* the seated person swivels toward the visitor and the visitor looks at him: they face each other */ pa.grp.rotation.y = Math.atan2(ta.grp.position.x - pa.grp.position.x, ta.grp.position.z - pa.grp.position.z); ta.grp.rotation.y = Math.atan2(pa.grp.position.x - ta.grp.position.x, pa.grp.position.z - ta.grp.position.z); w.turned = ta; }
           else { pa.grp.rotation.y = Math.atan2(fs.x - pa.grp.position.x, fs.deskZ - pa.grp.position.z); }
         }
         if (lg.stwork) { carry(pa, false); }
-        setMode(pa, lg.stwork ? 'stwork' : 'idle');
+        setMode(pa, lg.stwork ? 'stwork' : (lg.deliver ? 'walkc' : 'idle')); /* handing work over: the folder stays held at the chest */
       }
       w.hold = lg.pause; w.i--; if (lg.say) { showStep(w, lg.say); } w.holdThen = (lg.home || lg.handoff === false) ? 'next' : 'again'; return;
     }
-    if (!lg.home && lg.handoff !== false && !w.handed) { var ha = w.cycle ? actors[lg.who] : null; if (ha) { setMode(ha, 'idle'); carry(ha, true); } w.handed = true; if (!w.ambient) { trafficComplete(w); } w.hold = w.ambient ? 3.2 : 2.6; w.i--; showBubble(w); w.holdThen = 'next'; return; }
+    if (!lg.home && lg.handoff !== false && !w.handed) { var ha = w.cycle ? actors[lg.who] : null; if (ha) { setMode(ha, 'walkc'); carry(ha, true); } w.handed = true; if (!w.ambient) { trafficComplete(w); } w.hold = w.ambient ? 3.2 : 2.6; w.i--; showBubble(w); w.holdThen = 'next'; return; }
     nextLeg(w);
   }
   function nextLeg(w) { rm(w.bubble); w.bubble = null; if (w.turned) { if (w.turned.slot) { placeSeated(w.turned, w.turned.slot); } w.turned = null; } if (w.li + 1 >= w.legs.length) { w.done = true; if (EL.res === w) { EL.res = null; EL.ride = false; } dropWalker(w, false); finishSit(w); return; } w.li++; w.i = -1; dropWalker(w, false); beginSeg(w); }
