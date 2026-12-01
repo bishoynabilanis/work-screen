@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T05:05:23Z",
+  "updated": "2026-12-01T05:09:50Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -125,8 +125,8 @@
       "title": "رصد الترندات",
       "dept": "trend",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T05:05:23Z",
+      "state": "running",
+      "time": "2026-12-01T05:09:50Z",
       "g": "m"
     },
     {
@@ -206,7 +206,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-11-30T05:03:28Z",
+      "time": "2026-12-01T05:09:13Z",
       "g": "f"
     },
     {
@@ -306,7 +306,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-01T04:55:33Z",
+      "time": "2026-12-01T05:07:56Z",
       "g": "f"
     },
     {
@@ -316,7 +316,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T04:56:00Z",
+      "time": "2026-12-01T05:07:18Z",
       "g": "m"
     },
     {
