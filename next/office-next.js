@@ -514,7 +514,7 @@
     var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
     return { tx: tx, ty: (F.v !== 'exec' && innerWidth / innerHeight < 1.1) ? 1.6 : 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (innerWidth / innerHeight < 1.1 ? 72 : 58) : (innerWidth / innerHeight < 1.1 ? 44 : 48), base: true };
   }
-  var avoidSel = ['#fl button', '#bar button', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet.open', '.nx-sheet.open'];
+  var avoidSel = ['#fl button', '#bar button', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet.open', '.nx-sheet.open', '#wkBox', '.nx-also'];
   var frameN = 0, ray = new THREE.Raycaster(), vtmp = new THREE.Vector3();
   function occluded(a) {
     var tgt = vtmp.set(a.grp.position.x, a.grp.position.y + 1.2, a.grp.position.z), dir = tgt.clone().sub(cam.position), dist = dir.length(); ray.set(cam.position, dir.normalize()); ray.far = dist;
@@ -528,12 +528,22 @@
     var rs = []; Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el && a.el.style.display !== 'none') { rs.push(a.el); } });
     rs.sort(function (p, q) { return parseFloat(p.style.left) - parseFloat(q.style.left); });
     function uiRects() { var o = []; avoidSel.forEach(function (q) { [].forEach.call(document.querySelectorAll(q), function (e) { if (e.hidden) { return; } var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') { return; } var r = e.getBoundingClientRect(); if (r.width > 0) { o.push(r); } }); }); return o; }
-    var OB = uiRects();
+    /* The TV board on the glass is for reading: a worker label is never drawn over it. Its screen rectangle is projected and labels are moved just below it. */
+    function tvRect() {
+      if (!tvS || !tvS.grp || !tvS.grp.parent) { return null; }
+      tvS.grp.updateWorldMatrix(true, false); var xs = [], ys = [], ok = true;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { var v = new THREE.Vector3(c[0] * (tvS.tw / 2 + 0.15), c[1] * (tvS.th / 2 + 0.15), 0.03).applyMatrix4(tvS.grp.matrixWorld).project(cam); if (v.z > 1) { ok = false; } xs.push((v.x + 1) / 2 * innerWidth); ys.push((1 - v.y) / 2 * innerHeight); });
+      if (!ok) { return null; }
+      var r = { left: Math.min.apply(null, xs), right: Math.max.apply(null, xs), top: Math.min.apply(null, ys), bottom: Math.max.apply(null, ys), width: 1, tv: true };
+      return r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight ? null : r;
+    }
+    var OB = uiRects(), TVR = tvRect(); if (TVR) { OB.push(TVR); }
     var M6 = 6, placed = [];
     function fit(e, cx, t) {
       var w = e.offsetWidth, h = e.offsetHeight + 2, l = Math.max(w / 2 + M6, Math.min(innerWidth - w / 2 - M6, cx)); t = Math.max(h + M6, Math.min(innerHeight - M6, t));
       for (var n = 0; n < 8; n++) {
         var ob = null; for (var q = 0; q < OB.length; q++) { var R = OB[q]; if (l + w / 2 > R.left - 2 && l - w / 2 < R.right + 2 && t > R.top - 2 && t - h < R.bottom + 2) { ob = R; break; } }
+        if (ob && ob.tv) { var nt = ob.bottom + h + 3; if (nt > innerHeight - M6 || nt <= t) { return null; } t = nt; continue; }
         if (ob) { var nl = ob.right + 4 + w / 2; if (nl + w / 2 <= innerWidth - M6 && nl !== l) { l = nl; continue; } return null; }
         var hit = null; for (var k = 0; k < placed.length; k++) { var p = placed[k]; if (Math.abs(l - p.l) < (w + p.w) / 2 && Math.abs(t - p.t) < h) { hit = p; break; } } if (!hit) { return { l: l, t: t, w: w }; } t = hit.t - h; if (t < h + M6) { return null; } }
       return null;
