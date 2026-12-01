@@ -1,28 +1,36 @@
-/* Workers tour: the camera visits each working person for a few seconds, then returns to the TV board. Pure state machine, no DOM, tested in tests/tour-test.js.
-   Who counts as working is decided by the caller (same 2h rule as the panels). */
+/* Workers tour: one worker on a floor, hold, slow move to that floor's TV board, hold, then a DIFFERENT floor, and round again for ever. Pure state machine, no DOM, tested in tests/tour-test.js.
+   The caller says who is working now (same 2h rule as the panels) and which floor each person is on. Each pass over the floors picks the next worker on each floor, so the loop shows everybody in turn. */
 (function (root) {
   'use strict';
   var HOLD = 5000, TV_HOLD = 6000;
-  function order(ids, floorOf, timeOf) {
-    return ids.slice().sort(function (a, b) { return (floorOf(a) - floorOf(b)) || (timeOf(b) - timeOf(a)) || (a < b ? -1 : 1); });
+  function byFloor(ids, floorOf) {
+    var m = {}; ids.forEach(function (id) { var f = floorOf(id) || 0; (m[f] = m[f] || []).push(id); });
+    var fl = Object.keys(m).map(Number).sort(function (a, b) { return a - b; });
+    fl.forEach(function (f) { m[f].sort(); });
+    return { floors: fl, map: m };
   }
-  function start(ids, now) { return ids.length ? { phase: 'visit', list: ids.slice(), i: 0, t: now, entered: false } : { phase: 'tv', list: [], i: 0, t: now, entered: false }; }
-  /* Returns { state, act } where act is null, { type: 'visit', id }, { type: 'tv' } or { type: 'end' }. isWorking(id) is checked at each step, so someone who stopped is skipped. */
-  function tick(s, now, isWorking) {
-    if (!s || s.phase === 'idle') { return { state: s, act: null }; }
+  function start(now) { return { phase: 'pick', floor: -1, cycle: 0, id: null, t: now, entered: false }; }
+  /* Returns { state, act } where act is null, { type: 'visit', id } or { type: 'tv' }. The tour never ends: the caller stops it. */
+  function tick(s, now, working, floorOf) {
+    if (!s) { return { state: s, act: null }; }
+    if (s.phase === 'pick') {
+      var g = byFloor(working(), floorOf);
+      if (!g.floors.length) { s.phase = 'tv'; s.id = null; s.entered = false; s.t = now; return tick(s, now, working, floorOf); }
+      var nf = null; for (var i = 0; i < g.floors.length; i++) { if (g.floors[i] > s.floor) { nf = g.floors[i]; break; } }
+      if (nf === null) { nf = g.floors[0]; s.cycle++; }
+      var list = g.map[nf]; s.floor = nf; s.id = list[s.cycle % list.length]; s.phase = 'visit'; s.entered = true; s.t = now;
+      return { state: s, act: { type: 'visit', id: s.id } };
+    }
     if (s.phase === 'visit') {
-      while (s.i < s.list.length && !isWorking(s.list[s.i])) { s.i++; s.t = now; s.entered = false; }
-      if (s.i >= s.list.length) { s.phase = 'tv'; s.t = now; s.entered = false; return tick(s, now, isWorking); }
-      if (!s.entered) { s.entered = true; s.t = now; return { state: s, act: { type: 'visit', id: s.list[s.i] } }; }
-      if (now - s.t >= HOLD) { s.i++; s.entered = false; return tick(s, now, isWorking); }
+      if (now - s.t >= HOLD || !working().some(function (x) { return x === s.id; })) { s.phase = 'tv'; s.entered = false; s.t = now; return tick(s, now, working, floorOf); }
       return { state: s, act: null };
     }
     if (s.phase === 'tv') {
       if (!s.entered) { s.entered = true; s.t = now; return { state: s, act: { type: 'tv' } }; }
-      if (now - s.t >= TV_HOLD) { s.phase = 'idle'; return { state: s, act: { type: 'end' } }; }
+      if (now - s.t >= TV_HOLD) { s.phase = 'pick'; return tick(s, now, working, floorOf); }
     }
     return { state: s, act: null };
   }
-  var api = { order: order, start: start, tick: tick, HOLD: HOLD, TV_HOLD: TV_HOLD };
+  var api = { byFloor: byFloor, start: start, tick: tick, HOLD: HOLD, TV_HOLD: TV_HOLD };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; } else { root.NextTour = api; }
 })(typeof self !== 'undefined' ? self : this);
