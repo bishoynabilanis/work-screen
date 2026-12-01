@@ -29,7 +29,7 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
   left = JSON.parse(left); chk(left[0] === left[1], 'every .bub in the page belongs to a walk that is still running, none leaked by the finished cycle (.bub in DOM ' + left[0] + ', owned by running walks ' + left[1] + ')');
   var bd = R.rec.filter(function (e) { return e.st === 'board-pause'; })[0];
   chk(bd && Math.abs(bd.x - R.bx) < 1.5, 'stands at the board when taking the task (x ' + (bd && bd.x.toFixed(1)) + ' vs board ' + R.bx.toFixed(1) + ')');
-  chk(bd && /Took|خدت/.test(bd.bub) && /to |لـ/.test(bd.bub), 'the line above him says what he took and what he will do (' + (bd && bd.bub) + ')');
+  chk(bd && /Working on it at my desk|بشتغل عليها على مكتبي/.test(bd.bub) && !/Took|خدت|handing|\bto \b|لـ/.test(bd.bub), 'feed.tasks is empty, so the line above him is the fixed phrase with no task title and no names (' + (bd && bd.bub) + ')');
   var wk = R.rec.filter(function (e) { return e.st === 'work-pause'; })[0], rt = R.rec.filter(function (e) { return e.st === 'return-pause'; })[0];
   chk(wk && wk.mode === 'sit', 'he works seated (mode ' + (wk && wk.mode) + ')');
   chk(wk && /Working|بشتغل/.test(wk.bub) && /my desk|مكتبي/.test(wk.bub), 'says he is working at his own desk (' + (wk && wk.bub) + ')');
