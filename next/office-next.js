@@ -14,7 +14,7 @@
     onChange: function (s) { ctxNote.hidden = !s.text; ctxNote.textContent = s.text; }, onRepeated: function () { renderer.setPixelRatio(1); } }) : null;
   var scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe7ee);
   var cam = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
-  var WH = 4.2, PXc = 4.0, PZ = 4.8;
+  var WH = 4.2, PXc = 3.0, PZ = 4.8;
   /* ---------- building: all floors stacked, shell, garden, street, big TV, camera views ---------- */
   var pend = [], ext = [], curGlass = null, shellLevels = [], shellUp = null, tvS = null, followOn = true, wasFollow = false;
   function statusOf(s) { var v = eff(s); return v === 'running' || v === 'working' ? ['شغّال دلوقتي', '#f4a340'] : (v === 'done' ? ['خلّص', '#4cc38a'] : (v === 'waiting' ? ['مستني', '#8aa4d6'] : (v === 'blocked' ? ['واقف', '#f87171'] : ['مفيش مستجدّ', '#7b8aa3']))); }
@@ -386,7 +386,8 @@
   function buildDesks(g, F, list, acc, dept) {
     var zx0 = F.zx0, zz0 = F.zz0, cols = F.cols, rows = F.rows;
     var zw = cols * PXc + 1.0, zd = F.v === 'pods' ? (rows / 2) * 5.8 : rows * PZ - 0.2;
-    var zone = new THREE.Mesh(new THREE.PlaneGeometry(zw, zd), new THREE.MeshStandardMaterial({ color: acc, transparent: true, opacity: 0.85, roughness: 0.9 })); zone.rotation.x = -Math.PI / 2; zone.position.set(zx0 - 0.4 + zw / 2, 0.012, zz0 - 0.4 + zd / 2); G.add(zone);
+    var zone = new THREE.Mesh(new THREE.PlaneGeometry(zw, zd), new THREE.MeshStandardMaterial({ color: 0xbfb5a2, transparent: true, opacity: 0.92, roughness: 0.92 })); zone.rotation.x = -Math.PI / 2; zone.position.set(zx0 - 0.4 + zw / 2, 0.012, zz0 - 0.4 + zd / 2); G.add(zone);
+    var edge = new THREE.Mesh(new THREE.PlaneGeometry(zw, 0.14), new THREE.MeshStandardMaterial({ color: 0x3a7bd5, roughness: 0.7 })); edge.rotation.x = -Math.PI / 2; edge.position.set(zx0 - 0.4 + zw / 2, 0.014, zz0 - 0.4 + zd - 0.07); G.add(edge);   /* palette: walnut, warm stone, one blue accent */
     var title = (feed && feed.departments || []).filter(function (d) { return d.id === dept; })[0];
     var ztx = cv(768, 128, function (x) { var tt = ((title && title.name) || '').replace(/^قسم /, ''), fs = 60; x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.9)'; do { x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; fs -= 4; } while (x.measureText(tt).width > 720 && fs > 20); x.fillText(tt, 384, 88); });
     /* floor name: a sign on the glass above the TV, centred (not on the floor) */
@@ -401,10 +402,13 @@
     var ca = new THREE.Mesh(new THREE.PlaneGeometry(0.9, FL.D - 3), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12 })); ca.rotation.x = -Math.PI / 2; ca.position.set(ST.corridorX, 0.02, FL.D / 2); g.add(ca);
     slots.forEach(function (s) { if (!s.id) { return; } if (Math.abs(s.x - tvX(F)) < 1.4) { return; } pend.push(B(g, 0.02, 1.0, 0.02, M(0x222), s.x, WH - 0.5, s.deskZ)); var shd = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10, 0, Math.PI * 2, 0, Math.PI / 1.6), new THREE.MeshStandardMaterial({ color: 0xf6f2ea, emissive: 0xffe6b0, emissiveIntensity: 0.6, side: THREE.DoubleSide })); shd.position.set(s.x, WH - 1.1, s.deskZ); g.add(shd); pend.push(shd); });
   }
+  /* One soft warm light pool per desk: additive gradient plane on the floor (a lamp over each seat), free on phones. */
+  var poolTex = cv(128, 128, function (x) { var g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(255,238,205,0.9)'); g.addColorStop(0.55, 'rgba(255,230,190,0.32)'); g.addColorStop(1, 'rgba(255,230,190,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+  function lightPool(d) { var m = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.6), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.02, -0.35); m.userData.pool = true; d.add(m); }
   function deskAt(g, s) {
     var d = new THREE.Group(); d.position.set(s.x, 0, s.deskZ); d.rotation.y = s.yaw + Math.PI; g.add(d);
-    blob(d, 0, 0.1, 3.7, 2.0, 0.62);
-    B(d, 2.9, 0.08, 1.1, deskTopM, 0, 0.76, 0); B(d, 0.08, 0.74, 1.0, metalM, -1.4, 0.37, 0); B(d, 0.08, 0.74, 1.0, metalM, 1.4, 0.37, 0); B(d, 2.4, 0.3, 0.04, walnutPanelM, 0, 0.57, 0.64);
+     blob(d, 0, 0.1, 2.2, 1.3, 0.62);
+    B(d, 1.6, 0.08, 0.8, deskTopM, 0, 0.76, -0.12); B(d, 0.06, 0.74, 0.75, metalM, -0.73, 0.37, -0.12); B(d, 0.06, 0.74, 0.75, metalM, 0.73, 0.37, -0.12); B(d, 1.4, 0.3, 0.03, walnutPanelM, 0, 0.57, 0.26); lightPool(d);
     B(d, 0.62, 0.025, 0.42, M(0x2a2d33, 0.4, 0.5), 0, 0.82, 0.06);
     var lid = B(d, 0.5, 0.3, 0.02, M(0x9aa1ab), 0, 0.98, 0.2); lid.rotation.x = -0.35;
     var scr = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.36), new THREE.MeshBasicMaterial({ color: 0x4a90d9 })); scr.position.set(0, 1.04, 0.19); scr.rotation.x = -0.18; scr.rotation.y = Math.PI; d.add(scr); s.glowM = scr.material; scr.material.toneMapped = false; scr.material.color.setHex(0x23262c);
@@ -412,8 +416,8 @@
     var bg = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.17), scr.material); bg.position.set(0, -0.01, 0.0115); lid.add(bg);
     var be = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.035), scr.material); be.position.set(0, 0.1325, 0.0115); lid.add(be);
     B(d, 0.52, 0.025, 0.19, M(0x15171b), 0, 0.83, -0.38); B(d, 0.075, 0.025, 0.12, M(0x15171b), 0.5, 0.83, -0.36);
-    var lm = M(0xf0762a, 0.5); B(d, 0.1, 0.02, 0.1, lm, -1.0, 0.81, 0.15); var arm = B(d, 0.02, 0.45, 0.02, lm, -1.0, 1.02, 0.15); arm.rotation.z = 0.35; var hd = B(d, 0.22, 0.06, 0.12, lm, -0.88, 1.24, 0.15); hd.rotation.z = 0.35;
-    var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.1, 8), M(0xe8e4dc)); pot.position.set(1.0, 0.85, 0.15); d.add(pot); var lf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), M(0x3f8f4a)); lf.position.set(1.0, 0.98, 0.15); d.add(lf);
+    var lm = M(0xf0762a, 0.5); B(d, 0.1, 0.02, 0.1, lm, -0.62, 0.81, 0.15); var arm = B(d, 0.02, 0.45, 0.02, lm, -0.62, 1.02, 0.15); arm.rotation.z = 0.35; var hd = B(d, 0.22, 0.06, 0.12, lm, -0.5, 1.24, 0.15); hd.rotation.z = 0.35;
+    var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.1, 8), M(0xe8e4dc)); pot.position.set(0.62, 0.85, 0.15); d.add(pot); var lf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), M(0x3f8f4a)); lf.position.set(0.62, 0.98, 0.15); d.add(lf);
     var cg = new THREE.Group(); cg.position.set(0, 0, -0.95); d.add(cg);
     var cs = M(0x6a7a94, 0.8), cb = M(0x4b5870, 0.8), cm = M(0xaab2bf, 0.4), bk = s.yaw === 0 ? 0.27 : -0.27;
     B(cg, 0.5, 0.07, 0.5, cs, 0, 0.43, 0); B(cg, 0.44, 0.36, 0.06, cb, 0, 0.7, bk); B(cg, 0.05, 0.1, 0.05, cm, 0, 0.5, bk * 0.9);
