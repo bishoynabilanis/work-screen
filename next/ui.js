@@ -6,6 +6,7 @@
   function h(tag, cls, text, attrs) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } if (attrs) { Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); } return e; }
   function kids(p, a) { a.forEach(function (c) { if (c) { p.appendChild(c); } }); return p; }
   function mount(host, opts) {
+    function learn(f) { if (root.NextLang) { root.NextLang.learn(f); } } learn(opts.feed);
     var feed = opts.feed, hooks = opts.hooks || {}, now = opts.now || Date.now(), open = '', picked = [], meetingOn = false, meetingSent = false, selected = '', note = '';
     function O3() { return root.Office3D || {}; }  /* looked up at call time: the scene may load after the panels */
     function call(n, a) { return C.callHook(hooks, O3(), n, a) === true; }
@@ -73,7 +74,7 @@
     }
     if (root.addEventListener) { root.addEventListener('o3:select', function (e) { selected = e && e.detail && e.detail.id ? String(e.detail.id) : ''; if (open === 'org') { render(); } }); }
     render();
-    return { open: function (k) { open = k; render(); }, update: function (f) { feed = f; render(); }, state: function () { return { open: open, picked: picked.slice(), meetingOn: meetingOn }; } };
+    return { open: function (k) { open = k; render(); }, update: function (f) { feed = f; learn(f); render(); }, state: function () { return { open: open, picked: picked.slice(), meetingOn: meetingOn }; } };
   }
   root.NextUI = { mount: mount };
 })(typeof self !== 'undefined' ? self : this);

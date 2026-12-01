@@ -41,7 +41,7 @@
     x.direction = 'rtl'; x.textBaseline = 'middle'; x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = '700 64px system-ui,"Noto Kufi Arabic"';
     x.fillText(EN.floor(n) + ' · ' + EN.short(floorDept(n), SHORT[floorDept(n)]), w - 40, 66);
     var run = list.filter(function (s) { var v = eff(s); return v === 'running' || v === 'working'; }).length;
-    x.textAlign = 'left'; x.fillStyle = '#22d3ee'; x.fillText(run ? 'Working ' + run + ' of ' + list.length : list.length + ' on this floor', 40, 66);
+    x.textAlign = 'left'; x.fillStyle = '#22d3ee'; x.fillText(EN.isAr && EN.isAr() ? (run ? 'شغّال ' + run + ' من ' + list.length : list.length + ' على الدور ده') : (run ? 'Working ' + run + ' of ' + list.length : list.length + ' on this floor'), 40, 66);
     var cols = list.length > 8 ? 2 : 1, per = Math.max(1, Math.ceil(list.length / cols)), top = 132, rh = Math.min(78, (h - top - 16) / per), cw = w / cols, fs = Math.floor(Math.min(56, rh * 0.74));
     x.fillStyle = '#1c2a45'; x.fillRect(40, top - 8, w - 80, 3);
     t.rows = [];
@@ -384,7 +384,7 @@
     if (k > 1) { var H = holeOf(k), far = endB(k - 1) > ST.cz ? H.z0 : H.z1;
       B(g, H.x1 - H.x0 + 0.2, 0.05, 0.05, rail, (H.x0 + H.x1) / 2, 0.95, far); B(g, 0.05, 0.05, H.z1 - H.z0, rail, H.x0 - 0.05, 0.95, (H.z0 + H.z1) / 2); B(g, 0.05, 0.05, H.z1 - H.z0, rail, H.x1 + 0.05, 0.95, (H.z0 + H.z1) / 2);
       B(g, 0.04, 0.95, 0.04, rail, H.x0 - 0.05, 0.48, far); B(g, 0.04, 0.95, 0.04, rail, H.x1 + 0.05, 0.48, far); }
-    var sign = cv(256, 64, function (x) { x.fillStyle = '#23262c'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff'; x.font = '600 34px system-ui'; x.textAlign = 'center'; x.fillText('Stairs', 128, 44); });
+    var sign = cv(256, 64, function (x) { x.fillStyle = '#23262c'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fff'; x.font = '600 34px system-ui'; x.textAlign = 'center'; x.fillText(EN.isAr && EN.isAr() ? 'السلّم' : 'Stairs', 128, 44); });
     var sp = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.45), new THREE.MeshBasicMaterial({ map: sign })); sp.position.set(ST.x1 + 0.13, 2.2, cz); sp.rotation.y = Math.PI / 2; g.add(sp);
   }
   function elevBuild(g, k) {

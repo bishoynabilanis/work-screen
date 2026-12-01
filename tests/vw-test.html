@@ -3,18 +3,18 @@
 /* The Open-Meteo credit link must not cover or be covered by the floor buttons or the camera control. The camera control (#vw) must be reachable: position fixed, z-index 20 or more, fully inside the screen, buttons at least 48px,
    and a tap on its centre lands on it (nothing covers it), in portrait 390x844, small 360x640 and landscape 844x390, closed and open.
    ?brk=1 is the deliberate failure: it removes the control's style, so every check must fail. */
-var brk = /brk=1/.test(location.search), sizes = [[390, 844], [360, 640], [844, 390]], res = [], bad = 0, ran = 0, i = 0;
+var brk = /brk=1/.test(location.search), sizes = [[390, 844, 'ar'], [360, 640, 'ar'], [844, 390, 'ar'], [390, 844, 'en'], [360, 640, 'en'], [844, 390, 'en']], res = [], bad = 0, ran = 0, i = 0;
 function no(m) { bad++; res.push(m); }
 function next() {
   if (i >= sizes.length) { done(); return; }
-  var s = sizes[i], f = document.createElement('iframe'); f.style.cssText = 'width:' + s[0] + 'px;height:' + s[1] + 'px;border:0'; f.src = '../next/combined.html?f=4'; document.body.appendChild(f);
+  var s = sizes[i], f = document.createElement('iframe'); f.style.cssText = 'width:' + s[0] + 'px;height:' + s[1] + 'px;border:0'; f.src = '../next/combined.html?f=4&lang=' + s[2]; document.body.appendChild(f);
   setTimeout(function () {
     try {
       var d = f.contentDocument, w = f.contentWindow, vw = d.getElementById('vw'), T = d.getElementById('vwT'), L = d.getElementById('vwL');
       if (brk) { vw.style.position = 'static'; vw.style.zIndex = 'auto'; vw.style.bottom = 'auto'; }
       [false, true].forEach(function (open) {
         if (!brk) { L.hidden = !open; } ran++;
-        var cs = w.getComputedStyle(vw), r = vw.getBoundingClientRect(), tag = s.join('x') + (open ? ' open' : ' closed');
+        var cs = w.getComputedStyle(vw), r = vw.getBoundingClientRect(), tag = s[0] + 'x' + s[1] + ' ' + s[2] + (open ? ' open' : ' closed');
         if (cs.position !== 'fixed') { no(tag + ': not fixed'); }
         if ((parseInt(cs.zIndex, 10) || 0) < 20) { no(tag + ': z-index ' + cs.zIndex); }
         if (r.left < 0 || r.top < 0 || r.right > s[0] || r.bottom > s[1]) { no(tag + ': outside the screen ' + [r.left, r.top, r.right, r.bottom].map(Math.round)); }
