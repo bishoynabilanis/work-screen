@@ -651,16 +651,16 @@ function fitView(sl, port, asp, WH, D, cap) {
   }
   var followMode = 'off', fmT = 0, fmId = null;
   var tourS = null, tourWant = '';
-  function setFollowMode(m) { followMode = (m === 'team' || m === 'active' || m === 'tour') ? m : 'off'; followOn = followMode === 'active'; fmId = null; fmT = 0; tourS = null; tourWant = ''; if (followMode === 'tour') { tourS = NextTour.start(NextTour.order(Object.keys(staffBy).filter(runningOf), function (id) { return staffBy[id].floor || 0; }, function (id) { return Date.parse(staffBy[id].time) || 0; }), performance.now()); } if (followMode === 'off' && wasFollow) { wasFollow = false; applyPreset('work'); } return followMode; }
+  function setFollowMode(m) { followMode = (m === 'team' || m === 'active' || m === 'tour') ? m : 'off'; followOn = followMode === 'active'; fmId = null; fmT = 0; tourS = null; tourWant = ''; if (followMode === 'tour') { tourS = NextTour.start(performance.now()); } if (followMode === 'off' && wasFollow) { wasFollow = false; applyPreset('work'); } return followMode; }
   function runningOf(id) { var s = staffBy[id]; return !!s && (eff(s) === 'running' || eff(s) === 'working'); }
   function modeTick() {
     if (followMode === 'off' || !FL || !charsReady) { return; }
     var now = performance.now(); if (now - fmT < 1000 || now - userT < 4000) { return; } fmT = now;
     var ids = Object.keys(staffBy).filter(runningOf);
     if (followMode === 'tour') {
-      var tr = NextTour.tick(tourS, now, runningOf); tourS = tr.state;
-      if (tr.act) { if (tr.act.type === 'visit') { tourWant = tr.act.id; } else if (tr.act.type === 'tv') { tourWant = '__tv__'; } else { tourWant = ''; setFollowMode('off'); return; } }
-      if (tourWant === '__tv__') { if (curPreset !== 'tv') { applyPreset('tv'); } return; }
+      var tr = NextTour.tick(tourS, now, function () { return Object.keys(staffBy).filter(runningOf); }, function (id) { return staffBy[id] && staffBy[id].floor || 0; }); tourS = tr.state;
+      if (tr.act) { if (tr.act.type === 'visit') { tourWant = tr.act.id; } else if (tr.act.type === 'tv') { tourWant = '__tv__'; } }
+      if (tourWant === '__tv__') { if (curPreset !== 'tv') { applyPreset('tv'); if (camT) { camT.base = false; } } return; }
       if (tourWant) {
         var tn = staffBy[tourWant] && staffBy[tourWant].floor; if (tn && tn !== curFloor) { buildFloor(tn); return; }
         var ta = actors[tourWant]; if (!ta) { return; } var tp = ta.grp.position;
@@ -721,7 +721,7 @@ function fitView(sl, port, asp, WH, D, cap) {
       /* cinematic move: spring with speed, see camspring.js. A target that keeps the same numbers is the same shot; a shot that cannot be reached (walls) ends after 5 s. */
       var sig = ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist'].map(function (q) { return Math.round(camT[q] * 100); }).join(',');
       if (sig !== camSig) { camSig = sig; camShotT = performance.now(); }
-      var fin = CamSpring.step(camS, camT, camV, dt);
+      var fin = CamSpring.step(camS, camT, camV, dt, followMode === 'tour' && tourWant === '__tv__' ? 1.3 : 0);
       if (fin || (camT.base !== false && performance.now() - camShotT > 5000)) { camT = null; camSig = ''; camV = CamSpring.newV(); }
     }
     else if (camU) { var k2 = 1 - Math.pow(0.0015, dt), done = true; ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'].forEach(function (p) { var d = camU[p] - camS[p]; if (Math.abs(d) > 0.0004) { done = false; } camS[p] += d * k2; }); if (done) { for (var pu in camU) { camS[pu] = camU[pu]; } camU = null; } }
