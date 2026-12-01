@@ -31,7 +31,7 @@
   var cam = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
   var WH = 4.2, PXc = 3.0, PZ = 4.8;
   /* ---------- building: all floors stacked, shell, garden, street, big TV, camera views ---------- */
-  var pend = [], ext = [], curGlass = null, shellLevels = [], shellUp = null, tvS = null, followOn = true, wasFollow = false;
+  var pend = [], ext = [], curGlass = null, shellLevels = [], shellUp = null, tvS = null, tvS2 = null, followOn = true, wasFollow = false;
   var EN = window.NextEn || { name: function (i, a) { return a || ''; }, title: function (a) { return a || ''; }, deptByName: function (a) { return String(a || '').replace(/^قسم /, ''); }, short: function (k, a) { return a || ''; }, status: function (a) { return a; }, floor: function (n) { return 'الدور ' + n; } };
   function statusOf(s) { var v = eff(s); return v === 'running' || v === 'working' ? ['شغّال دلوقتي', '#f4a340'] : (v === 'done' ? ['خلّص', '#4cc38a'] : (v === 'waiting' ? ['مستني', '#8aa4d6'] : (v === 'blocked' ? ['واقف', '#f87171'] : ['مفيش مستجدّ', '#7b8aa3']))); }
   /* Board motion: shapes only, no text. running = pulsing ring + bouncing dots (typing), waiting = turning arc + slow dots, blocked = blinking ring, done = check. tvPhase 0 draws everything still. */
@@ -49,11 +49,38 @@
     x.save(); x.fillStyle = col; for (var i = 0; i < 3; i++) { var up = ph ? Math.max(0, Math.sin(ph * (run ? 9 : 3.5) - i * 0.9)) : 0; x.beginPath(); x.arc(dx + i * fs * 0.34, cy - up * fs * (run ? 0.22 : 0.1), fs * 0.09, 0, 7); x.fill(); } x.restore();
   }
   function tvAnimate(force) { if (tvS && !tvReduced && (force || (!document.hidden && curPreset !== 'building' && curPreset !== 'tower')) && tAll - tvLast > 0.125) { tvLast = tAll; tvPhase = tAll; drawTV(); } }
-  function drawTV() {
-    if (!tvS) { return; } var t = tvS, x = t.x, w = t.c.width, h = t.c.height, n = t.n;
-    var list = n === 9 ? [staffBy.reem, staffBy.owner].filter(Boolean) : floorStaff(n);
+  /* Floor 9 (management): two boards side by side that list everybody who is working right now (all floors) and what each one is doing. Known fields only: name, title (or the title of the open task he holds), floor. */
+  function hasAr(x) { return /[\u0600-\u06FF]/.test(x || ''); }
+  function workItem(sf) {
+    var E = window.NextEn, ar = !E || !E.isAr || E.isAr(), ti = '', ts = feed && Array.isArray(feed.tasks) ? feed.tasks : [];
+    for (var i = 0; i < ts.length && !ti; i++) { var c = ts[i].chain || []; for (var j = 0; j < c.length; j++) { if (c[j].state === 'active' && String(c[j].who) === String(sf.id) && Date.now() - Date.parse(c[j].at || '') <= 7200000) { ti = ts[i].title || ''; break; } } }
+    ti = ti || sf.title || ''; var out = E ? E.title(ti) : ti; return !ar && hasAr(out) ? '' : out;
+  }
+  /* a stale feed shows nothing: if feed.updated is older than 2 h no board lists anybody, rather than old titles */
+  function feedFresh() { var u = Date.parse(feed && feed.updated || ''); return !!u && Date.now() - u <= 7200000; }
+  function nowWorking() { var out = []; if (!feedFresh()) { return out; } Object.keys(staffBy).forEach(function (k) { var sf = staffBy[k]; if (sf.dept === 'exec' || !sf.floor) { return; } var v = eff(sf); if (v === 'running' || v === 'working') { out.push(sf); } }); return out.sort(function (a, b) { return a.floor - b.floor || String(a.id).localeCompare(String(b.id)); }); }
+  var TV_ROWS = 8;
+  function drawTV() { drawBoard(tvS); if (tvS2) { drawBoard(tvS2); } pagerSync(); }
+  function drawBoard(t) {
+    if (!t) { return; } var x = t.x, w = t.c.width, h = t.c.height, n = t.n, E9 = window.NextEn, ar9 = !E9 || !E9.isAr || E9.isAr();
+    var all = n === 9 ? nowWorking() : null, PER = n === 9 ? Math.max(5, Math.min(TV_ROWS, Math.ceil(all.length / 2))) : 0, list = n === 9 ? all.slice(t.part * PER, (t.part + 1) * PER) : floorStaff(n);
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0b1426'; x.fillRect(0, 0, w, h); x.fillStyle = '#22d3ee'; x.fillRect(0, 0, w, 10);
     x.direction = 'rtl'; x.textBaseline = 'middle'; x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = '700 64px system-ui,"Noto Kufi Arabic"';
+    if (n === 9) {
+      x.fillText(ar9 ? 'شغّالين دلوقتي' : 'Working now', w - 40, 66); x.textAlign = 'left'; x.fillStyle = '#22d3ee'; x.fillText(all.length ? (ar9 ? all.length + ' شخص' : all.length + (all.length === 1 ? ' person' : ' people')) : '', 40, 66);
+      var rh9 = Math.min(78, (h - 148) / PER), fs9 = Math.floor(rh9 * 0.72); x.fillStyle = '#1c2a45'; x.fillRect(40, 124, w - 80, 3); t.rows = [];
+      if (!list.length) { x.textAlign = 'center'; x.fillStyle = '#9fb0c8'; x.font = '400 ' + Math.floor(fs9 * 1.1) + 'px system-ui,"Noto Kufi Arabic"'; if (t.part === 0) { x.fillText(ar9 ? 'مفيش حد شغّال دلوقتي' : 'Nobody is working right now', w / 2, h / 2 + 20); } }
+      list.forEach(function (sf, i) {
+        var y = 136 + i * rh9 + rh9 / 2, rx = w - 40, nm = E9 ? E9.name(sf.id, sf.name) : sf.name, it = workItem(sf);
+        t.rows.push({ name: sf.name, item: it, floor: sf.floor });
+        x.fillStyle = '#f4a340'; x.beginPath(); x.arc(rx - fs9 * 0.3, y, fs9 * 0.28, 0, 7); x.fill(); tvMotion(x, 'running', rx - fs9 * 0.3, y, fs9, tvPhase, '#f4a340');
+        x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = '700 ' + fs9 + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(nm, rx - fs9 * 0.85, y); var nw9 = x.measureText(nm).width;
+        x.fillStyle = '#9fb0c8'; x.font = '400 ' + Math.floor(fs9 * 0.78) + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(it, rx - fs9 * 0.85 - nw9 - 24, y);
+        x.textAlign = 'left'; x.fillStyle = '#22d3ee'; x.font = '700 ' + Math.floor(fs9 * 0.78) + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(EN.floor(sf.floor), 40, y);
+      });
+      if (t.part === 1 && all.length > PER * 2) { x.textAlign = 'center'; x.fillStyle = '#9fb0c8'; x.font = '400 ' + Math.floor(fs9 * 0.8) + 'px system-ui,"Noto Kufi Arabic"'; x.fillText('+' + (all.length - PER * 2), w / 2, h - 18); }
+      t.tex.needsUpdate = true; return;
+    }
     x.fillText(EN.floor(n) + ' · ' + EN.short(floorDept(n), SHORT[floorDept(n)]), w - 40, 66);
     var run = list.filter(function (s) { var v = eff(s); return v === 'running' || v === 'working'; }).length;
     x.textAlign = 'left'; x.fillStyle = '#22d3ee'; x.fillText(EN.isAr && EN.isAr() ? (run ? 'شغّال ' + run + ' من ' + list.length : list.length + ' على الدور ده') : (run ? 'Working ' + run + ' of ' + list.length : list.length + ' on this floor'), 40, 66);
@@ -72,17 +99,22 @@
   }
   /* x of the board on the back glass: the middle of what the default camera frames (portrait centres on the desks, landscape on the floor) */
   function tvX(F) { if (F.v === 'exec') { return 21; } if (innerWidth / innerHeight < 1.1) { var sx = 0, m = Math.max(1, F.count); for (var i = 0; i < m; i++) { sx += F.zx0 + 1.9 + (i % F.cols) * PXc; } return sx / m; } return F.W * 0.5; }
-  function tvPlace() { if (tvS && tvS.grp && tvS.F) { tvS.tx = tvX(tvS.F); tvS.grp.position.x = tvS.tx; } }
+  function tvPlace() { if (tvS && tvS.grp && tvS.F) { tvS.tx = tvX(tvS.F) - (tvS2 ? TV_GAP : 0); tvS.grp.position.x = tvS.tx; if (tvS2) { tvS2.tx = tvX(tvS.F) + TV_GAP; tvS2.grp.position.x = tvS2.tx; } } }
+  var TV_GAP = 2.4;
   function buildTV(g, F) {
-    var n = F.n, tw = 4.2, th = 1.6, c = document.createElement('canvas'); c.width = 1500; c.height = 572;
-    var tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    /* the board hangs on the back window glass, centred over the desks, above the seated heads, facing the default camera */
-    var tx = tvX(F), tz = 0.2, grp = new THREE.Group(); grp.position.set(tx, 2.5, tz); g.add(grp);
-    B(grp, tw + 0.3, th + 0.3, 0.1, M(0x15181e, 0.5), 0, 0, -0.04);
-    var scr = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, 0, 0.03); grp.add(scr);
+    var n = F.n, tw = 4.2, th = 1.6, two = n === 9; tvS2 = null;
+    function mk(part, tx) {
+      var c = document.createElement('canvas'); c.width = 1500; c.height = 572;
+      var tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      /* the board hangs on the back window glass, centred over the desks, above the seated heads, facing the default camera */
+      var tz = 0.2, grp = new THREE.Group(); grp.position.set(tx, 2.5, tz); g.add(grp);
+      B(grp, tw + 0.3, th + 0.3, 0.1, M(0x15181e, 0.5), 0, 0, -0.04);
+      var scr = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, 0, 0.03); grp.add(scr);
+      return { c: c, x: c.getContext('2d'), tex: tex, n: n, tz: tz, tx: tx, grp: grp, F: F, W: F.W, tw: tw, th: th, part: part };
+    }
+    var cx = tvX(F); tvS = mk(0, two ? cx - TV_GAP : cx); if (two) { tvS2 = mk(1, cx + TV_GAP); }
     ext.push(B(g, 0.3, WH, F.D + 1.2, M(0xeceae4, 0.8), F.W + 0.2, WH / 2, F.D / 2));
-    tvS = { c: c, x: c.getContext('2d'), tex: tex, n: n, tz: tz, tx: tx, grp: grp, F: F, W: F.W, tw: tw, th: th };
-    drawTV(); if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { if (tvS && tvS.c === c) { drawTV(); } }); }
+    drawTV(); if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { if (tvS) { drawTV(); } }); }
   }
   var UW = 36;
   function uniD(F) { var d = F.D; for (var k = 1; k <= 8; k++) { d = Math.max(d, layoutFor(k, floorStaff(k).length).D); } return Math.max(d, 14); }
@@ -559,7 +591,7 @@
     if (name === 'top') { T = { tx: W / 2 + 1, ty: 0, tz: D / 2, yaw: 0, pitch: 1.5, dist: Math.max(W * 0.66, D * 1.1), fov: 45 }; }
     else if (name === 'tower') { T = { tx: 2.0, ty: (5.5 - F.n) * WH + 1, tz: ST.cz, yaw: -1.45, pitch: 0.05, dist: 70, fov: 40 }; }
     else if (name === 'building') { T = { tx: UW / 2, ty: (5.5 - F.n) * WH + 3, tz: D / 2, yaw: 0.5, pitch: 0.14, dist: 118, fov: 45 }; }
-    else if (name === 'tv' && tvS) { var asp = Math.min(innerWidth / innerHeight, 1.3), fv = 45, dd = Math.max(9, tvS.tw * 1.2 / (2 * Math.tan(fv * Math.PI / 360) * asp), tvS.th * 1.6 / (2 * Math.tan(fv * Math.PI / 360))); tvAsp = innerWidth / innerHeight; T = { tx: tvS.tx, ty: 2.7, tz: tvS.tz, yaw: 0, pitch: 0.04, dist: dd, fov: fv }; }
+    else if (name === 'tv' && tvS) { var asp = Math.min(innerWidth / innerHeight, 1.3), fv = 45, tww = tvS2 ? tvS.tw * 2.3 : tvS.tw, dd = Math.max(9, tww * 1.2 / (2 * Math.tan(fv * Math.PI / 360) * asp), tvS.th * 1.6 / (2 * Math.tan(fv * Math.PI / 360))); tvAsp = innerWidth / innerHeight; T = { tx: tvS2 ? (tvS.tx + tvS2.tx) / 2 : tvS.tx, ty: 2.7, tz: tvS.tz, yaw: 0, pitch: 0.04, dist: dd, fov: fv }; }
     else if (name === 'stairs') { T = { tx: 1.8, ty: 2.2, tz: ST.cz + 3.0, yaw: 0.85, pitch: 0.28, dist: 17, fov: 55 }; }
     else if (name === 'lift' && ST) { var ee = ST.el; T = { tx: 1.8, ty: 1.5, tz: ee.cz, yaw: Math.PI / 2 - 0.35, pitch: 0.2, dist: 9, fov: 55 }; if (!EL.res && !EL.ride) { EL.goal = EL.f === F.n ? (F.n < 9 ? F.n + 1 : F.n - 1) : F.n; } }
     else if (name === 'lounge') { T = { tx: F.lounge.x, ty: 0.8, tz: F.lounge.z, yaw: 0.5, pitch: 0.38, dist: 9, fov: 55 }; }
@@ -605,11 +637,21 @@ function fitView(sl, port, asp, WH, D, cap) {
   if (!pick) { var pp = port ? 0.3 : 0.24, dd = Math.max(3, Math.min(13.5, (zcap - tz) / Math.cos(pp), (ycap - ty) / Math.sin(pp))); pick = { fov: port ? 78 : 62, dist: dd, pitch: pp }; }
   return { tx: tx, ty: ty, tz: tz, yaw: 0, pitch: pick.pitch, dist: pick.dist, fov: pick.fov };
 }
+  var tvPage = 0, tvPg = null;
+  function pagerSync() {
+    var on = !!(FL && FL.n === 9 && tvS2 && innerWidth / innerHeight < 1.1 && curPreset === 'work' && nowWorking().length > 0);
+    if (!tvPg) { if (!on) { return; } tvPg = document.createElement('button'); tvPg.id = 'tvpg'; tvPg.type = 'button'; tvPg.style.cssText = 'position:fixed;left:50%;top:62%;transform:translateX(-50%);z-index:6;min-height:48px;min-width:140px;padding:6px 16px;border-radius:24px;border:2px solid #29d3e8;background:rgba(10,18,32,.9);color:#fff;font:600 16px system-ui,sans-serif';
+      tvPg.onclick = function () { tvPage = tvPage ? 0 : 1; applyPreset('work'); }; document.body.appendChild(tvPg); }
+    tvPg.hidden = !on; if (!on) { tvPage = 0; return; }
+    var ar = hasAr(EN.floor(9)); tvPg.textContent = ar ? (tvPage ? '‹ اللوحة 2/2' : 'اللوحة 1/2 ›') : (tvPage ? '‹ Board 2/2' : 'Board 1/2 ›'); tvPg.setAttribute('aria-label', ar ? 'اللوحة التالية' : 'Switch TV board');
+  }
+  var _ap0 = applyPreset; applyPreset = function (n, sn) { var r = _ap0(n, sn); pagerSync(); return r; };
   function workView(F) {
     var W = F.W, D = F.D, port = innerWidth / innerHeight < 1.1;
     if (F.v === 'exec') {
       var tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
       if (port) { tx = 30; tz = 4.8; px = 30; pz = D - 3.8; py = 2.3; } else { px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; }
+      if (port && tvS && tvS2) { /* phone portrait: one board fills the screen (two do not fit side by side), the first one, readable */ var bd = tvPage ? tvS2 : tvS; return { tx: bd.tx - 0.45, ty: 2.45, tz: bd.tz, yaw: 0, pitch: 0.05, dist: 9.6, fov: 62, base: true }; }
       var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
       return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: port ? 72 : 58, base: true };
     }
@@ -632,7 +674,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     rs.sort(function (p, q) { return parseFloat(p.style.left) - parseFloat(q.style.left); });
     function uiRects() { var o = []; avoidSel.forEach(function (q) { [].forEach.call(document.querySelectorAll(q), function (e) { if (e.hidden) { return; } var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') { return; } var r = e.getBoundingClientRect(); if (r.width > 0) { o.push(r); } }); }); return o; }
     /* The TV board on the glass is for reading: a worker label is never drawn over it. Its screen rectangle is projected and labels are moved just below it. */
-    function tvRect() {
+    function tvRect(tvS) {
       if (!tvS || !tvS.grp || !tvS.grp.parent) { return null; }
       tvS.grp.updateWorldMatrix(true, false); var xs = [], ys = [], ok = true;
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { var v = new THREE.Vector3(c[0] * (tvS.tw / 2 + 0.15), c[1] * (tvS.th / 2 + 0.15), 0.03).applyMatrix4(tvS.grp.matrixWorld).project(cam); if (v.z > 1) { ok = false; } xs.push((v.x + 1) / 2 * innerWidth); ys.push((1 - v.y) / 2 * innerHeight); });
@@ -640,7 +682,7 @@ function fitView(sl, port, asp, WH, D, cap) {
       var r = { left: Math.min.apply(null, xs), right: Math.max.apply(null, xs), top: Math.min.apply(null, ys), bottom: Math.max.apply(null, ys), width: 1, tv: true };
       return r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight ? null : r;
     }
-    var OB = uiRects(), TVR = tvRect(); if (TVR) { OB.push(TVR); }
+    var OB = uiRects(), TVR = tvRect(tvS), TVR2 = tvRect(tvS2); if (TVR) { OB.push(TVR); } if (TVR2) { OB.push(TVR2); }
     var M6 = 6, placed = [];
     function fit(e, cx, t) {
       var w = e.offsetWidth, h = e.offsetHeight + 2, l = Math.max(w / 2 + M6, Math.min(innerWidth - w / 2 - M6, cx)); t = Math.max(h + M6, Math.min(innerHeight - M6, t));
@@ -834,16 +876,27 @@ function fitView(sl, port, asp, WH, D, cap) {
     return ar ? 'خدت «' + (A.title || 'الشغلة') + '» من اللوحة، هشتغل عليها على مكتبي وبعدين أوديها لـ' + B.name + ' عشان ' + d[0] : 'Took "' + (ti || 'the task') + '" from the board. Working on it at my desk, then it goes to ' + nm + ' to ' + d[1] + '.';
   }
   /* the worker works at his OWN desk; he only walks to another desk to pick work up or to hand finished work to the next person */
+  /* a link in the chain: he knows what he got and from whom, and who gets it next */
+  /* honesty: a named hand-over is only claimed when feed.tasks[].chain really has a -> b as consecutive steps; the cycle order itself is only a visual rhythm */
+  function chainLink(a, b) {
+    var ts = feed && Array.isArray(feed.tasks) ? feed.tasks : [];
+    for (var i = 0; i < ts.length; i++) { var c = ts[i] && Array.isArray(ts[i].chain) ? ts[i].chain : []; for (var j = 0; j + 1 < c.length; j++) { if (c[j] && c[j + 1] && c[j].who === a && c[j + 1].who === b) { return ts[i]; } } }
+    return null;
+  }
+  function recvText(h) {
+    var E = window.NextEn, ar = !E || E.isAr(), P = staffBy[h.prev], B = staffBy[h.to], H = { title: (chainLink(h.prev, h.from) || {}).title || '' }, ti = H.title && (ar || !hasAr(H.title)) ? H.title : '', d = DO[B.dept] || ['يكمّلها', 'carry on with it'];
+    return ar ? 'استلمت «' + (H.title || 'الشغلة') + '» من ' + P.name + '، هشتغل عليها على مكتبي وبعدين أسلّمها لـ' + B.name : 'Got ' + (ti ? '"' + ti + '"' : 'the task') + ' from ' + (E ? E.name(P.id, P.name) : P.name) + '. Working on it at my desk, then handing it to ' + (E ? E.name(B.id, B.name) : B.name) + '.';
+  }
   function workText() { var E = window.NextEn, ar = !E || E.isAr(); return ar ? 'بشتغل عليها على مكتبي' : 'Working on it at my desk'; }
   function startWork(h) {
     var w = startWalk(h); if (!w) { return null; }
-    var A = staffBy[h.from], B = staffBy[h.to], main = w.main, onBoard = A && B && A.floor === curFloor && tvS && slotsBy[h.from] && slotsBy[h.to] && !DEMO;
-    var own = { who: h.from, to: h.from, segs: [], carry: false, handoff: false, pause: 6, sit: true, say: h.ambient ? '' : workText(), step: 'work', pstep: 'work' };
+    var A = staffBy[h.from], B = staffBy[h.to], main = w.main, onBoard = A && B && A.floor === curFloor && tvS && slotsBy[h.from] && slotsBy[h.to] && !DEMO && !h.prev;
+    var own = { who: h.from, to: h.from, segs: [], carry: false, handoff: false, pause: 6, sit: true, say: h.ambient ? '' : (h.prev && staffBy[h.prev] && chainLink(h.prev, h.from) && chainLink(h.from, h.to) ? recvText(h) : workText()), step: 'work', pstep: 'work' };
     if (B && !h.ambient) { Object.assign(main, { step: 'carry', pstep: 'handoff', pause: 1.2, deliver: main.segs.length === 1 && main.segs[0].kind === 'direct', faceSlot: h.to, say: '' }); }
     if (onBoard && main.segs.length === 1 && main.segs[0].kind === 'direct') {
       /* desk -> board (takes the task) -> back to his own desk, works there seated -> carries the finished work to the next person -> walks home */
       w.legs.unshift({ who: h.from, to: h.from, segs: [{ floor: A.floor, kind: 'fromboard', to: h.from }], carry: true, handoff: false, pause: 6, sit: true, say: workText(), step: 'work', pstep: 'work' });
-      w.legs.unshift({ who: h.from, to: h.from, segs: [{ floor: A.floor, kind: 'toboard', from: h.from }], carry: false, handoff: false, pause: 3.4, say: takeText(A, B), face: Math.PI, step: 'board', pstep: 'board' });
+      w.legs.unshift({ who: h.from, to: h.from, segs: [{ floor: A.floor, kind: 'toboard', from: h.from }], carry: false, handoff: false, pause: 3.4, say: chainLink(h.from, h.to) ? takeText(A, B) : workText(), face: Math.PI, step: 'board', pstep: 'board' });
       w.li = 0;
     } else if (B && !h.ambient) { w.legs.unshift(own); w.li = 0; }
     var back = w.legs[w.legs.length - 1]; if (back.home) { back.pause = 2.4; back.say = h.ambient ? '' : 'سلّمتها ورجعت'; back.sit = true; back.step = 'return'; back.pstep = 'return'; }
@@ -858,7 +911,7 @@ function fitView(sl, port, asp, WH, D, cap) {
       var bz = {}, ac = 0; walks.forEach(function (w) { if (!w.done) { bz[w.who] = true; bz[w.to] = true; ac++; } });
       var sf = Object.keys(staffBy).filter(function (id) { return id !== 'reem' && id !== 'owner' && staffBy[id].dept !== 'exec'; }).map(function (id) { var e = eff(staffBy[id]); return { id: id, floor: staffBy[id].floor, dept: staffBy[id].dept, running: e === 'running' || e === 'working' }; });
       var cr = NextWork.tick(wcyc, nw, { staff: sf, curFloor: curFloor, busy: bz, active: ac });
-      if (cr) { var cw = startWork({ from: cr.from, to: cr.to, tag: '' }); if (cw) { cw.follow = false; } }
+      if (cr) { var cw = startWork({ from: cr.from, to: cr.to, prev: cr.prev, head: cr.head, tag: '' }); if (cw) { cw.follow = false; } }
       return;
     }
     if (!window.NextWander || !charsReady || !curFloor || DEMO || Q.get('adv') || document.hidden || !staffBy) { return; }
@@ -990,7 +1043,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     renderer.render(scene, cam);
     labelsPass();
 
-    walks.forEach(function (x) { var a = x.actor; if (!a) { return; } var lg = curLeg(x); if (x.bubble) { pin(x.bubble, a.grp.position.x, a.grp.position.y + 2.75, a.grp.position.z); } if (lg && lg.carry && x.tag) { if (!x.tagEl) { x.tagEl = document.createElement('div'); x.tagEl.className = 'tag'; x.tagEl.textContent = '' + x.tag; lab.appendChild(x.tagEl); } pin(x.tagEl, a.grp.position.x, a.grp.position.y + 1.25, a.grp.position.z); } else if (x.tagEl) { rm(x.tagEl); x.tagEl = null; } if (a.hidden) { if (x.tagEl) { x.tagEl.style.display = 'none'; } if (x.bubble) { x.bubble.style.display = 'none'; } } });
+    walks.forEach(function (x) { var lg = curLeg(x), a = x.actor || (x.bubble && lg && lg.sit ? actors[lg.who] : null); if (!a) { return; } if (x.bubble) { pin(x.bubble, a.grp.position.x, a.grp.position.y + 2.75, a.grp.position.z); } if (lg && lg.carry && x.tag) { if (!x.tagEl) { x.tagEl = document.createElement('div'); x.tagEl.className = 'tag'; x.tagEl.textContent = '' + x.tag; lab.appendChild(x.tagEl); } pin(x.tagEl, a.grp.position.x, a.grp.position.y + 1.25, a.grp.position.z); } else if (x.tagEl) { rm(x.tagEl); x.tagEl = null; } if (a.hidden) { if (x.tagEl) { x.tagEl.style.display = 'none'; } if (x.bubble) { x.bubble.style.display = 'none'; } } });
     requestAnimationFrame(frame);
   }
   initChars();
