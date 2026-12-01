@@ -688,11 +688,12 @@ function fitView(sl, port, asp, WH, D, cap) {
   }
   function trackWalker() {
     modeTick();
-    var w = null; walks.forEach(function (x) { if (!w && x.li === 0 && x.actor && x.follow !== false && x.pts && !x.hold) { w = x; } });
+    var w = null; walks.forEach(function (x) { if (!w && !x.done && x.actor && x.follow !== false && x.pts) { w = x; } });
     var base = FL ? workView(FL) : null; if (!base) { return; }
     if (w && followOn && performance.now() - userT > 4000) {
       var a = w.actor, p = a.grp.position, want = a.grp.rotation.y + Math.PI + 0.45, dy = want - camS.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      camT = { tx: p.x, ty: p.y + 1.0, tz: p.z, yaw: camS.yaw + dy, pitch: 0.5, dist: 8, fov: 50, base: false }; wasFollow = true; return;
+      var lg = curLeg(w), dt2 = lg && slotsBy[lg.to], mx = p.x, mz = p.z, dd = 8; if (dt2 && w.cycle) { /* frame the walker AND the desk he is going to (or standing at), not only the walker */ mx = (p.x + dt2.x) / 2; mz = (p.z + dt2.z) / 2; dd = Math.max(6, Math.min(9.5, 5 + Math.sqrt((p.x - dt2.x) * (p.x - dt2.x) + (p.z - dt2.z) * (p.z - dt2.z)) * 0.8)); }
+      camT = { tx: mx, ty: p.y + 1.0, tz: mz, yaw: camS.yaw + dy, pitch: 0.5, dist: dd, fov: 50, base: false }; wasFollow = true; return;
     }
     if (wasFollow && !w && followOn) { wasFollow = false; applyPreset('work'); return; }
     var T = camT || camS;
@@ -856,6 +857,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     if (sg.floor !== curFloor) { w.len = sg.kind === 'pass' ? 16 : 10; return; }
     var pts = segPoints(lg.home && sg.kind === 'direct' ? { kind: 'direct', from: lg.via, to: lg.who } : (lg.home && sg.kind === 'leave' ? { kind: 'leave', from: lg.via, dir: sg.dir } : (lg.home && sg.kind === 'arrive' ? { kind: 'arrive', to: lg.who, dir: sg.dir } : (lg.home && sg.kind === 'eleave' ? { kind: 'eleave', from: lg.via } : (lg.home && sg.kind === 'earrive' ? { kind: 'earrive', to: lg.who } : sg)))));
     if (!pts) { w.len = 8; return; }
+    if (lg.stwork && pts.length > 1) { /* stop beside the seated person (not behind his back) so the two can face each other */ var lp = pts[pts.length - 1], sdx = (FL && lp.x + 1.05 > FL.W - 0.9) ? -1.05 : 1.05; if (lp.x + sdx < 0.9) { sdx = 1.05; } pts[pts.length - 1] = Object.assign({}, lp, { x: lp.x + sdx }); }
     w.pts = pts; w.len = 0; for (var i = 1; i < pts.length; i++) { w.len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z, (pts[i].y - pts[i - 1].y)); if (sg.kind === 'eleave' && i === pts.length - 2) { w.gate = w.len; } }
   }
   function walkerId(w) { var lg = curLeg(w); return lg.home ? lg.who : lg.who; }
@@ -866,7 +868,11 @@ function fitView(sl, port, asp, WH, D, cap) {
       if (lg.sit) { if (pa) { carry(pa, false); } finishSit(w); }
       else if (pa) {
         if (lg.face != null) { pa.grp.rotation.y = lg.face; }
-        if (lg.faceSlot && slotsBy[lg.faceSlot]) { var fs = slotsBy[lg.faceSlot]; pa.grp.rotation.y = Math.atan2(fs.x - pa.grp.position.x, fs.deskZ - pa.grp.position.z); }
+        if (lg.faceSlot && slotsBy[lg.faceSlot]) {
+          var fs = slotsBy[lg.faceSlot], ta = actors[lg.faceSlot];
+          if (ta && lg.stwork && ta !== pa) { /* the seated person swivels toward the visitor and the visitor looks at him: they face each other */ pa.grp.rotation.y = Math.atan2(ta.grp.position.x - pa.grp.position.x, ta.grp.position.z - pa.grp.position.z); ta.grp.rotation.y = Math.atan2(pa.grp.position.x - ta.grp.position.x, pa.grp.position.z - ta.grp.position.z); w.turned = ta; }
+          else { pa.grp.rotation.y = Math.atan2(fs.x - pa.grp.position.x, fs.deskZ - pa.grp.position.z); }
+        }
         if (lg.stwork) { carry(pa, false); }
         setMode(pa, lg.stwork ? 'stwork' : 'idle');
       }
@@ -875,7 +881,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     if (!lg.home && lg.handoff !== false && !w.handed) { var ha = w.cycle ? actors[lg.who] : null; if (ha) { setMode(ha, 'idle'); carry(ha, true); } w.handed = true; if (!w.ambient) { trafficComplete(w); } w.hold = w.ambient ? 3.2 : 2.6; w.i--; showBubble(w); w.holdThen = 'next'; return; }
     nextLeg(w);
   }
-  function nextLeg(w) { rm(w.bubble); w.bubble = null; if (w.li + 1 >= w.legs.length) { w.done = true; if (EL.res === w) { EL.res = null; EL.ride = false; } dropWalker(w, false); finishSit(w); return; } w.li++; w.i = -1; dropWalker(w, false); beginSeg(w); }
+  function nextLeg(w) { rm(w.bubble); w.bubble = null; if (w.turned) { if (w.turned.slot) { placeSeated(w.turned, w.turned.slot); } w.turned = null; } if (w.li + 1 >= w.legs.length) { w.done = true; if (EL.res === w) { EL.res = null; EL.ride = false; } dropWalker(w, false); finishSit(w); return; } w.li++; w.i = -1; dropWalker(w, false); beginSeg(w); }
   function finishSit(w) { var a = actors[w.who]; if (a && a.slot) { placeSeated(a, a.slot); } }
   function dropWalker(w, keepLabel) { var a = w.actor; if (!a) { return; } if (a.visitor) { G.remove(a.grp); rm(a.el); delete actors[a.s.id]; } w.actor = null; if (!keepLabel) { rm(w.tagEl); w.tagEl = null; } }
   function actorFor(id) { var a = actors[id]; if (a) { return a; } var s = staffBy[id], v = makeActor(s, 3); if (!v) { return null; } G.add(v.grp); actors[id] = v; v.visitor = true; v.el = mkPill(s, true); return v; }
@@ -909,7 +915,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     carry(a, lg.carry);
   }
   function beginSeg2(w) { w.i--; beginSeg(w); }
-  function carry(a, on) { if (!a.paper) { var m = new THREE.Group(); var pg = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.44), M(0xffffff, 0.5)); m.add(pg); var st = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.032, 0.09), M(0xf0762a)); st.position.z = -0.12; m.add(st); m.position.set(0, 1.0, 0.42); a.paper = m; a.grp.add(m); } a.paper.visible = on; }
+  function carry(a, on) { if (!a.paper) { var m = new THREE.Group(); /* a manila folder with a few sheets, held upright in front of the chest, a hand at each lower side edge (hands are at x +-0.16, y 1.21, z 0.39 in the carry pose) */ var fo = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.022, 0.36), M(0xd9b66c)); m.add(fo); var sh = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.012, 0.335), M(0xffffff, 0.6)); sh.position.set(0, 0.016, 0.012); m.add(sh); var tb = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.022, 0.028), M(0xd9b66c)); tb.position.set(0.07, 0, -0.194); m.add(tb); m.position.set(0, 1.33, 0.4); m.rotation.x = -1.45; a.paper = m; a.grp.add(m); } a.paper.visible = on; }
 
   /* ---------- picker + chain ---------- */
   var flEl = document.getElementById('fl');
