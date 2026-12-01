@@ -16,4 +16,5 @@ ck('desk top is a real desk size (1.6 x 0.8, not the old 2.9 x 1.1)',/B\(d, 1\.6
 ck('desk spacing is 3.0 m between desk centres',/PXc = 3\.0/.test(src));
 ck('carpet is warm stone, not the department colour; one blue edge only',/color: 0xbfb5a2/.test(src)&&!/color: acc, transparent: true, opacity: 0\.85/.test(src));
 ck('each desk has a light pool',/lightPool\(d\)/.test(src));
+ck('pendant lamps keep 3.4 m clear of the TV board centre',/Math\.abs\(s\.x - tvX\(F\)\) < 3\.4\) \{ return; \} pend\.push/.test(src));
 process.exit(bad?1:0);
