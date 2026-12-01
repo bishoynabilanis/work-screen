@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T10:46:44Z",
+  "updated": "2026-12-01T11:01:16Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -295,8 +295,8 @@
       "title": "شاشة الشغل",
       "dept": "tools",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-01T10:41:06Z",
+      "state": "done",
+      "time": "2026-12-01T10:58:31Z",
       "g": "f"
     },
     {
@@ -496,7 +496,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T10:29:02Z",
+      "time": "2026-12-01T10:59:04Z",
       "g": "m"
     },
     {
@@ -506,7 +506,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-01T10:41:11Z",
+      "time": "2026-12-01T11:01:16Z",
       "g": "m"
     },
     {
