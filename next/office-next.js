@@ -199,7 +199,7 @@
     var f = isFem(s), lk = lookOf(s, idx || 0), h = hs(s.id), P = window.CharPalette;
     var suit = s.id === 'reem' ? 0x3a2342 : (s.id === 'owner' ? 0x14161b : P.SU[((idx || 0) * 3 + (h >> 3)) % P.SU.length]);
     var root = window.makeChar({ g: f ? 'f' : 'm', seed: (idx || 0) + (h % 3), fv: h % 7, skin: lk.skin, hair: lk.hair, suit: suit, hairStyle: (f ? ['long', 'bob', 'bun', 'pony'] : ['short', 'side', 'crop', 'wave'])[((idx || 0) + (h >> 2)) % 4] });
-    var sc = (lk.height / 1.76) * 1.12; root.scale.set(sc * (0.94 + ((h >> 7) % 6) * 0.025), sc, sc * (0.94 + ((h >> 7) % 6) * 0.025));
+    var sc = (lk.height / 1.76) * 1.0; root.scale.set(sc * (0.94 + ((h >> 7) % 6) * 0.025), sc, sc * (0.94 + ((h >> 7) % 6) * 0.025));
     var grp = new THREE.Group(); grp.add(root); var a = { s: s, grp: grp, inst: root, own: true, acts: {}, mode: '', look: lk, el: null, t: 0, pm: 'stand' };
     a.mixer = { update: function (dt) { a.t += dt; root.pose(a.pm, a.t); }, stopAllAction: function () {} }; root.pose('stand', 0);
     return a;
@@ -461,21 +461,11 @@
     camT = T; camU = null; if (snap || SNAP) { for (var p in T) { camS[p] = T[p]; } camT = null; } userT = -1e9;
   }
   function workView(F) {
-    var W = F.W, D = F.D, port = innerWidth / innerHeight < 1.1;
-    if (F.v === 'exec') {
-      var tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
-      if (port) { tx = 30; tz = 4.8; px = 30; pz = D - 3.8; py = 2.3; } else { px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; }
-      var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: port ? 72 : 58, base: true };
-    }
-    /* frame the people, not the ceiling: sit the camera high inside the glass, look down at the desks.
-       dist grows with room depth but pitch is capped so the camera never crosses the slab above (WH). */
-    var tx2 = W * 0.5;
-    if (port) { var sx = 0, sn = 0; Object.keys(slotsBy).forEach(function (k) { sx += slotsBy[k].x; sn++; }); if (sn) { tx2 = sx / sn; } }
-    var tz2 = D * 0.34, ty2 = 1.0;
-    var dist2 = Math.max(4, Math.min((D - 0.8 - tz2) / Math.cos(0.30), 13.5));
-    var pitch2 = Math.min(0.30, Math.asin(Math.min(0.95, (WH - 1.3 - ty2) / dist2)));
-    return { tx: tx2, ty: ty2, tz: tz2, yaw: 0, pitch: pitch2, dist: dist2, fov: 52, base: true };
+    var W = F.W, D = F.D, tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
+    if (F.v === 'exec') { if (innerWidth / innerHeight < 1.1) { tx = 30; tz = 4.8; px = 30; pz = D - 3.8; py = 2.3; } else { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; } }
+    if (F.v !== 'exec' && innerWidth / innerHeight < 1.1) { var sx = 0, sn = 0; Object.keys(slotsBy).forEach(function (k) { sx += slotsBy[k].x; sn++; }); if (sn) { tx = sx / sn; } px = tx; pz = D + 1.2; py = 3.4; tz = D * 0.4; }
+    var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    return { tx: tx, ty: (F.v !== 'exec' && innerWidth / innerHeight < 1.1) ? 1.6 : 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (innerWidth / innerHeight < 1.1 ? 72 : 58) : (innerWidth / innerHeight < 1.1 ? 44 : 48), base: true };
   }
   var avoidSel = ['#fl button', '#bar button', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet.open', '.nx-sheet.open'];
   var frameN = 0, ray = new THREE.Raycaster(), vtmp = new THREE.Vector3();
