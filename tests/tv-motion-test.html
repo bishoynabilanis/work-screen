@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><body style="font:14px monospace"><pre id="o">running</pre>
+<script>
+/* The TV board must MOVE for live states without adding text: running = ring + bouncing dots, waiting = turning arc, blocked = blink, idle/done = still.
+   Names and status words must be identical at every phase (shapes only, privacy rule unchanged). A blocked worker reads واقف, never the idle label.
+   The real frame loop must redraw the board on its own.
+   ?brk=1 feeds every worker as idle but still expects motion and a واقف row, so the assertions must fail. */
+var brk = /brk=1/.test(location.search), res = [], bad = 0;
+function no(m) { bad++; res.push('FAIL ' + m); } function ok(m) { res.push('PASS ' + m); }
+var f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:844px;border:0'; f.src = '../next/combined.html?f=4'; document.body.appendChild(f);
+setTimeout(function () {
+  fetch('../feed.json').then(function (r) { return r.json(); }).then(function (feed) {
+    var O = f.contentWindow.Office3D, now = new Date().toISOString(), cyc = brk ? [''] : ['running', 'waiting', 'blocked', 'done', 'running', 'waiting'];
+    feed.staff.forEach(function (s, i) { s.state = cyc[i % cyc.length]; s.time = now; });
+    O._setFeed(feed);
+    var a0 = O._tvPhase(0), rows0 = O._tv(), a1 = O._tvPhase(0.3), rows1 = O._tv(), a2 = O._tvPhase(0.55);
+    if (a0 !== a1 && a1 !== a2) { ok('running/waiting board changes between phases'); } else { no('board did not move between phases'); }
+    if (rows0 === rows1) { ok('names and status words identical at every phase'); } else { no('text changed between phases'); }
+    var waqf = JSON.parse(rows0).rows.filter(function (r) { return r.status === 'واقف'; }).length;
+    if (waqf === 1) { ok('blocked worker reads واقف, not the idle label'); } else { no('blocked worker does not read واقف'); }
+    O._tvPhase(0); var still1 = O._tvPhase(0), still2 = O._tvPhase(0); if (still1 === still2) { ok('phase 0 is fully still (reduced motion draws this)'); } else { no('phase 0 not still'); }
+    setTimeout(function () {
+      var t1 = O._tvSnap();
+      setTimeout(function () { O.step(1); var t2 = O._tvSnap(); if (t1 !== t2) { ok('frame loop redraws the board by itself'); } else { no('frame loop did not redraw the board'); } fin(); }, 700);
+    }, 100);
+  }).catch(function (e) { no('error ' + e.message); fin(); });
+}, 6000);
+function fin() { document.getElementById('o').textContent = 'TVMOTION ' + (bad ? 'FAIL ' : 'PASS ') + bad + ' wrong\n' + res.join('\n'); }
+</script>
