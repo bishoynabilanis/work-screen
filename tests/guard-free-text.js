@@ -10,6 +10,10 @@ if (!/var FREE_TEXT_OK = false;/.test(app)) { bad.push('FREE_TEXT_OK default lin
 var uf = fs.readFileSync(path.join(root, 'scripts', 'update-feed.js'), 'utf8');
 if (!/var REQUIRE_SIG = (true|false),/.test(uf)) { bad.push('update-feed.js must keep the REQUIRE_SIG flag (true = enforce signed status lines)'); }
 if (!/process\.env\.STATUS_HMAC_KEY/.test(uf) || /STATUS_HMAC_KEY\s*=\s*['"]/.test(uf)) { bad.push('update-feed.js must read the HMAC key only from the environment'); }
+/* Flip together with REQUIRE_SIG in scripts/update-feed.js: true once signed lines are enforced. A mismatch in either direction fails the build. */
+var EXPECT_ENFORCED = false;
+if (new RegExp('var REQUIRE_SIG = ' + EXPECT_ENFORCED + ',').test(uf) === false) { bad.push('REQUIRE_SIG is not ' + EXPECT_ENFORCED + ' in update-feed.js (flip the flag and EXPECT_ENFORCED in this guard together)'); }
+if (!/function enforceNeedsKey/.test(uf) || !/if \(enforceNeedsKey\(REQUIRE_SIG/.test(uf)) { bad.push('update-feed.js must refuse to run when signatures are required but no key is set'); }
 var feed = JSON.parse(fs.readFileSync(path.join(root, 'feed.json'), 'utf8'));
 var banned = ['text', 'step', 'last', 'doing', 'next', 'msg', 'ask', 'options'];
 (feed.staff || []).forEach(function (s) { banned.forEach(function (k) { if (k in s) { bad.push('feed.json staff ' + s.id + ' has field ' + k); } }); });
