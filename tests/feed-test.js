@@ -119,7 +119,7 @@ chk(/updateOffline\(\);\n\s*recheckStale\(\);/.test(app), 'the failed-fetch path
 chk(/if \(!changed\) \{ recheckStale\(\); \}/.test(app) && /\.catch\(function \(\) \{ recheckStale\(\); return 'fail'; \}\)/.test(app), 'quiet and failed status polls run the recheck');
 // workflow
 chk(/cron: '\*\/15 \* \* \* \*'/.test(wf), 'workflow runs every 15 minutes');
-chk(/git add feed\.json\n/.test(wf) && !/git add (-A|\.|--all)/.test(wf), 'workflow adds only feed.json');
+chk(/git add feed\.json weather\.json\n/.test(wf) && !/git add (-A|\.|--all)/.test(wf), 'workflow adds only feed.json and weather.json');
 chk(!/secrets\./.test(wf) && /permissions:\s*\n\s*contents: write/.test(wf), 'workflow uses no stored secret, only the built-in contents permission');
 chk(/node tests\/feed-test\.js/.test(wf) && wf.indexOf('node tests/feed-test.js') < wf.indexOf('node scripts/update-feed.js'), 'workflow runs the tests before it updates anything');
 chk(/git diff --cached --quiet && exit 0/.test(wf), 'workflow commits only when something changed');
