@@ -3,10 +3,10 @@
 (function (root) {
   'use strict';
   var STATE = { running: 'شغّال', done: 'خلّص', waiting: 'مستني', blocked: 'واقف' };
-  var STALE_MS = 24 * 3600 * 1000, LIVE_MS = 2 * 3600 * 1000; /* done stays all day; running and waiting need a sign in the last 2 hours */
+  var STALE_MS = 24 * 3600 * 1000, LIVE_MS = 2 * 3600 * 1000; /* done and blocked stay all day; running and waiting need a sign in the last 2 hours */
   function stateWord(s, nowMs) {
     var t = Date.parse(s && s.time);
-    if (!s || !STATE[s.state] || !(t > 0) || nowMs - t > (s.state === 'done' || s.state === 'blocked' ? STALE_MS : LIVE_MS)) { return { key: 'unknown', text: 'فاضي' }; }
+    if (!s || !STATE[s.state] || !(t > 0) || nowMs - t > (s.state === 'running' || s.state === 'waiting' ? LIVE_MS : STALE_MS)) { return { key: 'unknown', text: 'فاضي' }; }
     return { key: s.state, text: STATE[s.state] };
   }
   function nameOf(feed, id) {
