@@ -9,6 +9,12 @@
   var SU = [0x1f2a44, 0x2c4a7a, 0x4a6384, 0x2b2f38, 0x3b4252, 0x2f4a55, 0x6b7380, 0x233a63, 0x55688a, 0x3a3f4a];
   var SH = [0xffffff, 0xc9dcf2, 0xf6d9c4, 0xe6ebf2];
   window.CharPalette = { SK: SK, HC: HC, SU: SU };
+  /* Idle life: a blink every 3 to 6 s (about 120 ms) and a 1% chest breath every 4 s. Pure functions of time, so they need no state and can be tested.
+     CharLife.on = false (low quality tier) turns both off. */
+  var CL = window.CharLife = { on: true, BLINK_S: 0.12, GAP: 4.5, SPREAD: 1.5, BREATH_S: 4, BREATH_K: 0.01, LID_TOP: 1.4, LID_BOT: 0 };
+  function clh(k, seed) { var x = Math.sin(k * 12.9898 + (seed + 1) * 78.233) * 43758.5453; return x - Math.floor(x); }
+  CL.blink = function (t, seed) { if (!CL.on) { return 0; } var tt = t + (seed || 0) * 1.37, k = Math.floor(tt / CL.GAP), st = k * CL.GAP + clh(k, seed || 0) * CL.SPREAD, u = (tt - st) / CL.BLINK_S; return u >= 0 && u <= 1 ? Math.sin(Math.PI * u) : 0; };
+  CL.breath = function (t, seed) { if (!CL.on) { return 0; } return CL.BREATH_K * Math.sin(2 * Math.PI * (t + (seed || 0) * 0.9) / CL.BREATH_S); };
   window.makeChar = function (o) {
     o = o || {}; var f = o.g === 'f', s = (o.seed || 0);
     var skin = mat(o.skin != null ? o.skin : SK[s % SK.length], 0.7), hairM = mat(o.hair != null ? o.hair : HC[(s * 3 + 1) % HC.length], 0.6);
@@ -50,10 +56,11 @@
     function surf(x, y) { var pts = prof.map(function (p) { return [p.y - 0.005, p.x]; }), r = 0.0; for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1]; if (y >= a[0] && y <= b[0]) { r = a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); break; } } var rx = r * hxs, k = Math.max(0, 1 - Math.pow(x / Math.max(rx, 1e-4), 2)); return r * hzs * Math.sqrt(k); }
     var eS = rg(2, 0.0135, 0.0185), eX = rg(3, 0.033, 0.041), eY = 0.052 + rg(4, -0.004, 0.005), bT = f ? rg(5, 0.006, 0.01) : rg(5, 0.009, 0.016), bA = rg(6, -0.22, 0.14), bY = eY + rg(7, 0.018, 0.03), arch = rg(8, 0.0, 0.012);
     var nW = rg(9, 0.011, 0.019), nL = rg(10, 0.017, 0.028), nF = rg(11, 0.012, 0.022), mW = rg(12, 0.024, 0.04), mT = rg(13, 0.0028, 0.0055), mS = rg(14, -0.18, 0.2), mY = -0.03 + rg(15, -0.006, 0.006);
+    var lids = [];
     [-1, 1].forEach(function (d) {
       head.add(mesh(new T.SphereGeometry(1, 12, 10), white, d * eX, eY, surf(d * eX, eY) - 0.001, eS, eS * 0.7, 0.01));
       head.add(mesh(new T.SphereGeometry(1, 12, 10), mat(f ? 0x3b2a22 : [0x2a1a10, 0x2f3a2a, 0x3a2a1a, 0x1a1a1a][s % 4], 0.3), d * eX, eY, surf(d * eX, eY) + 0.006, eS * 0.52, eS * 0.52, 0.006));
-      head.add(mesh(new T.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), skin, d * eX, eY + eS * 0.35, surf(d * eX, eY + eS * 0.35) - 0.001, eS * 1.1, eS * 0.62, 0.012));   // upper lid
+      var lid = mesh(new T.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), skin, d * eX, eY + eS * 0.35, surf(d * eX, eY + eS * 0.35) - 0.001, eS * 1.1, eS * 0.62, 0.012); head.add(lid); lids.push({ m: lid, y0: lid.position.y, dy: eS * 0.62 });   // upper lid
       head.add(mesh(new T.BoxGeometry(eS * 2.1, 0.0032, 0.004), dark, d * eX, eY + eS * 0.62, surf(d * eX, eY + eS * 0.62) + 0.004));                          // lash line
       var b1 = mesh(new T.BoxGeometry(0.022, bT, 0.01), hairM, d * (eX - 0.009), bY + arch * 0.4, surf(d * (eX - 0.009), bY) + 0.002), b2 = mesh(new T.BoxGeometry(0.022, bT * 0.85, 0.01), hairM, d * (eX + 0.011), bY + arch * 0.2 - bA * 0.012, surf(d * (eX + 0.011), bY) + 0.001);
       b1.rotation.z = d * -bA * 0.7; b2.rotation.z = d * (-bA * 0.7 - 0.25); head.add(b1); head.add(b2);
@@ -136,6 +143,7 @@
         [A, B].forEach(function (a, i) { a.sh.rotation.set(-0.85, 0, (i ? -1 : 1) * 0.1); a.el.rotation.x = -1.05 + Math.sin(t * 10 + i * 2.2) * 0.09; });
       } else { /* stand */ A.sh.rotation.z = 0.06; B.sh.rotation.z = -0.06; A.el.rotation.x = -0.12; B.el.rotation.x = -0.12; }
     };
+    var pose0 = root.pose; root.pose = function (name, t) { pose0(name, t); var c = CL.blink(t || 0, s), b = CL.breath(t || 0, s); lids.forEach(function (l) { l.m.position.y = l.y0 - l.dy * c; }); torso.scale.set(1 + b, 1 + b, 1 + b); };
     root.traverse(function (n) { if (n.isMesh) { n.receiveShadow = false; } });
     return root;
   };
