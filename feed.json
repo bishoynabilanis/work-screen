@@ -527,15 +527,6 @@
       "state": "done",
       "time": "2026-12-01T07:01:06Z",
       "g": "m"
-    },
-    {
-      "id": "q15",
-      "name": "عصام (أجهزة)",
-      "title": "مراجع صيانة أجهزة",
-      "dept": "qa",
-      "level": "specialist",
-      "state": "unknown",
-      "g": "m"
     }
   ],
   "handoffs": [],
