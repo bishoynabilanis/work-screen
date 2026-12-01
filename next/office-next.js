@@ -7,6 +7,11 @@
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, COARSE ? 1.5 : 2)); renderer.shadowMap.enabled = !COARSE; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   host.appendChild(renderer.domElement);
+  var ctxNote = document.createElement('div'); ctxNote.setAttribute('role', 'status'); ctxNote.hidden = true;
+  ctxNote.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:50;background:#222c;color:#fff;font:600 14px sans-serif;padding:6px 12px;border-radius:8px;direction:rtl';
+  document.body.appendChild(ctxNote);
+  var CTX = window.CtxLoss ? window.CtxLoss.create({ canvas: renderer.domElement, store: window.sessionStorage, reload: function () { location.reload(); },
+    onChange: function (s) { ctxNote.hidden = !s.text; ctxNote.textContent = s.text; }, onRepeated: function () { renderer.setPixelRatio(1); } }) : null;
   var scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe7ee);
   var cam = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
   var WH = 4.2, PXc = 4.0, PZ = 4.8;
@@ -722,6 +727,7 @@
     declutter(); sayPass(); frameN++;
   }
   function frame() {
+    if (CTX && CTX.state().paused) { setTimeout(frame, 250); return; }
     var dt = Math.min(clock.getDelta(), 0.1); tAll += dt;
     var w = innerWidth, h = innerHeight; if (renderer.domElement.width !== Math.floor(w * renderer.getPixelRatio())) { renderer.setSize(w, h, false); cam.aspect = w / h; }
     trackWalker();
