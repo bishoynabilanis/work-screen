@@ -14,10 +14,29 @@
     function tap(el, id) { if (!id) { return el; } var b = h('button', 'nx-rowbtn', null, { type: 'button' }); while (el.firstChild) { b.appendChild(el.firstChild); } b.addEventListener('click', function () { focus(id); render(); }); el.className += ' nx-hasbtn'; el.appendChild(b); return el; }
     function hasHook(n) { return typeof (hooks[n] || O3()[n]) === 'function'; }
     var bar = h('div', 'nx-bar'), sheet = h('section', 'nx-sheet', null, { hidden: '', 'aria-live': 'polite' });
-    var PANELS = [['org', 'الهيكل'], ['chat', 'شات الفريق'], ['log', 'سجل الشغل'], ['meet', 'ابدأ اجتماع']], btns = {};
+    /* Meetings are on the backlog: the pill stays hidden until a real Office3D.meeting hook exists (a dead button is worse than no button). */
+    var PANELS = [['org', 'الهيكل'], ['chat', 'شات الفريق'], ['log', 'سجل الشغل']], btns = {};
     PANELS.forEach(function (p) { var b = h('button', 'nx-pill', p[1], { type: 'button', 'data-panel': p[0], 'aria-pressed': 'false' }); b.addEventListener('click', function () { toggle(p[0]); }); btns[p[0]] = b; bar.appendChild(b); });
     var wait = h('button', 'nx-wait', '', { type: 'button', 'data-panel': 'wait' }); wait.addEventListener('click', function () { toggle('wait'); }); bar.appendChild(wait);
     var strip = h('div', 'nx-also', '', { 'aria-live': 'polite' });
+    /* INTERIM-T3 BEGIN. Until a producer fills feed.tasks/handoffs, Team chat shows real staff state changes the page itself saw
+       (fixed phrases, job titles only, nothing free), and Work log shows current per-person state from feed.staff.
+       Switch point: the moment feed.tasks/handoffs carry data, C.chatLines/C.workLog return non-empty and the interim path is skipped. */
+    var activity = [], prevStates = {};
+    function trackActivity(f) {
+      (f.staff || []).forEach(function (st) {
+        var id = String(st.id), was = prevStates[id], nowS = st.state || 'unknown';
+        if (was && was !== nowS) {
+          var word = { running: 'شغّال', done: 'خلّص', blocked: 'واقف', waiting: 'مستني', idle: 'فاضي', unknown: 'مفيش مستجدّ' }[nowS];
+          if (word) { activity.unshift({ id: id, name: st.name, title: st.title, word: word, at: st.time || '' }); }
+        }
+        prevStates[id] = nowS;
+      });
+      if (activity.length > 30) { activity = activity.slice(0, 30); }
+    }
+    trackActivity(feed);
+    var firstUpdate = true; /* the first refresh carries the initial live overlay (states as they are, not new starts) - seed it, do not log it */
+    /* INTERIM-T3 END */
     host.textContent = ''; kids(host, [bar, strip, sheet]);
     function toggle(k) { open = open === k ? '' : k; note = ''; render(); }
     function head(title, sub) { var x = h('button', 'nx-x', '×', { type: 'button', 'aria-label': 'قفل' }); x.addEventListener('click', function () { open = ''; render(); }); return kids(h('div', 'nx-head'), [kids(h('div'), [h('h2', '', title), sub ? h('p', 'nx-sub', sub) : null]), x]); }
@@ -38,12 +57,30 @@
       return box;
     }
     function chat() {
-      var box = h('div', 'nx-body'), ls = C.chatLines(feed); kids(box, [head('شات الفريق', 'تسليمات الشغل بين الناس، بجمل ثابتة')]);
+      var box = h('div', 'nx-body'), ls = C.chatLines(feed);
+      if (!ls.length) { /* INTERIM-T3: no producer handoffs yet - show observed state changes instead */
+        kids(box, [head('شات الفريق', 'آخر حركة في الشغل، لحد ما التسليمات تتوصّل')]);
+        if (!activity.length) { box.appendChild(h('p', 'nx-empty', 'لسه مفيش حركة من ساعة ما فتحت الصفحة')); }
+        var ua = h('ul', 'nx-list');
+        activity.forEach(function (a2) { ua.appendChild(tap(kids(h('li', 'nx-msg'), [kids(h('span', 'nx-who'), [h('strong', '', a2.name)]), h('span', 'nx-line', a2.word), a2.title ? h('span', 'nx-tag', a2.title) : null]), a2.id)); });
+        box.appendChild(ua); return box;
+      }
+      kids(box, [head('شات الفريق', 'تسليمات الشغل بين الناس، بجمل ثابتة')]);
       if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'لسه مفيش تسليمات')); }
       var ul = h('ul', 'nx-list'); ls.slice(0, 30).forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-msg'), [kids(h('span', 'nx-who'), [h('strong', '', l.fromName), h('span', 'nx-arrow', ' ← ', { 'aria-hidden': 'true' }), h('span', '', l.toName)]), h('span', 'nx-line', l.text), l.title ? h('span', 'nx-tag', l.title) : null]), l.from)); }); box.appendChild(ul); return box;
     }
     function log() {
-      var box = h('div', 'nx-body'), ls = C.workLog(feed); kids(box, [head('سجل الشغل', 'كل شغلة وهي واصلة لفين')]);
+      var box = h('div', 'nx-body'), ls = C.workLog(feed);
+      if (!ls.length) { /* INTERIM-T3: no producer tasks yet - show per-person state from feed.staff */
+        kids(box, [head('سجل الشغل', 'مين شغّال على إيه دلوقتي، من حالة الصفحة')]);
+        var words = { running: 'شغّال', waiting: 'مستني', done: 'خلّص', blocked: 'واقف', idle: 'فاضي', unknown: 'مفيش مستجدّ' };
+        var rows = (feed.staff || []).filter(function (st) { return st.state === 'running' || st.state === 'blocked' || st.state === 'waiting'; });
+        if (!rows.length) { box.appendChild(h('p', 'nx-empty', 'مفيش حد شغّال دلوقتي')); }
+        var ul2 = h('ul', 'nx-list');
+        rows.forEach(function (st) { ul2.appendChild(tap(kids(h('li', 'nx-job'), [h('strong', '', st.title || st.name), h('span', 'nx-line', st.name), h('span', 'nx-line', words[st.state] || words.unknown)]), st.id)); });
+        box.appendChild(ul2); return box;
+      }
+      kids(box, [head('سجل الشغل', 'كل شغلة وهي واصلة لفين')]);
       if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'لسه مفيش شغل متسجّل')); }
       var ul = h('ul', 'nx-list'); ls.forEach(function (l) { ul.appendChild(tap(kids(h('li', 'nx-job'), [h('strong', '', l.title), h('span', 'nx-line', l.status), h('span', 'nx-line nx-steps', l.doneText), l.reviewer ? h('span', 'nx-flag', l.reviewer) : null]), l.holderId)); }); box.appendChild(ul); return box;
     }
@@ -66,7 +103,7 @@
     function render() {
       var cnt = { running: 0, waiting: 0, done: 0, idle: 0 }; C.orgTree(feed, now === opts.now ? now : Date.now()).departments.forEach(function (d) { d.people.forEach(function (p) { cnt[p.state === 'unknown' ? 'idle' : p.state] = (cnt[p.state === 'unknown' ? 'idle' : p.state] || 0) + 1; }); });
       strip.textContent = 'شغّال ' + cnt.running + ' · مستني ' + cnt.waiting + ' · خلّص ' + cnt.done + ' · فاضي ' + cnt.idle + (feed.also && feed.also.length ? ' · كمان شغّالين: ' + feed.also.slice(0, 3).join('، ') + (feed.also.length > 3 ? ' +' + (feed.also.length - 3) : '') : '');
-      var n = C.waitingForOwner(feed).length; wait.textContent = n ? n + ' مستنيّنك' : 'مفيش مستنّيك'; wait.className = 'nx-wait' + (n ? ' has' : ''); wait.setAttribute('aria-pressed', open === 'wait' ? 'true' : 'false');
+      var n = C.waitingForOwner(feed).length; wait.hidden = n === 0; wait.textContent = n ? n + ' مستنيّنك' : 'مفيش مستنّيك'; wait.className = 'nx-wait' + (n ? ' has' : ''); wait.setAttribute('aria-pressed', open === 'wait' ? 'true' : 'false');
       Object.keys(btns).forEach(function (k) { btns[k].setAttribute('aria-pressed', open === k ? 'true' : 'false'); btns[k].className = 'nx-pill' + (open === k ? ' on' : ''); });
       sheet.textContent = '';
       if (!open) { sheet.setAttribute('hidden', ''); return; }
@@ -74,7 +111,7 @@
     }
     if (root.addEventListener) { root.addEventListener('o3:select', function (e) { selected = e && e.detail && e.detail.id ? String(e.detail.id) : ''; if (open === 'org') { render(); } }); }
     render();
-    return { open: function (k) { open = k; render(); }, update: function (f) { feed = f; learn(f); render(); }, state: function () { return { open: open, picked: picked.slice(), meetingOn: meetingOn }; } };
+    return { open: function (k) { open = k; render(); }, update: function (f) { if (firstUpdate) { firstUpdate = false; (f.staff || []).forEach(function (st) { prevStates[String(st.id)] = st.state || 'unknown'; }); } else { trackActivity(f); } feed = f; learn(f); render(); }, state: function () { return { open: open, picked: picked.slice(), meetingOn: meetingOn }; } };
   }
   root.NextUI = { mount: mount };
 })(typeof self !== 'undefined' ? self : this);
