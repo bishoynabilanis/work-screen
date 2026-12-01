@@ -59,7 +59,7 @@
     }
     if (parent && host.document) {
       var box = host.document.createElement('div'); box.id = 'traffic-note'; box.style.cssText = 'max-width:min(280px,80vw);box-sizing:border-box;background:#070d18f5;color:#fff;border:1px solid #f08b35;border-radius:12px;padding:4px 10px;font:12px/1.5 system-ui;direction:rtl;pointer-events:auto;text-align:center';
-      var button = host.document.createElement('button'); button.textContent = 'آثار التسليم'; button.setAttribute('aria-pressed', 'true'); button.style.cssText = 'font:700 12px system-ui;color:#ffb56f;min-height:44px;cursor:pointer';
+      var button = host.document.createElement('button'); button.textContent = 'آثار التسليم'; button.setAttribute('aria-pressed', 'true'); button.style.cssText = 'font:700 12px system-ui;color:#ffb56f;min-height:48px;cursor:pointer';
       status = host.document.createElement('span'); box.appendChild(button); box.appendChild(status); var menu=host.document.getElementById('vwL'); if(menu){box.style.cssText='display:contents';status.hidden=true;menu.appendChild(box);}else{box.style.position='fixed';box.style.left='8px';box.style.bottom='8px';parent.appendChild(box);}
       button.onclick = function () { enabled = !enabled; button.setAttribute('aria-pressed', String(enabled)); if (view.onchange) { view.onchange(); } };
       button.title = 'مسارات محلية لآخر ٤٨ ساعة، أقوى ٢٤ مسار ظاهرين. وزن الحركة بيقل للنص كل ٦ ساعات. مش سجل شامل للشغل.';
