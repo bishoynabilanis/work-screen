@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><body style="font:14px monospace"><pre id="o">running</pre>
+<script>
+/* Loading the bundled three.js must not print the build deprecation warning, and it must still be r160 with a working renderer class. ?brk=1 loads a copy that still warns, so the test must fail. */
+var brk = /brk=1/.test(location.search), warns = [], ow = console.warn; console.warn = function () { warns.push(String([].slice.call(arguments).join(' ')).slice(0, 80)); };
+var s = document.createElement('script'); s.src = brk ? 'three-warn-old.js' : '../7-three.min.js';
+s.onload = s.onerror = function () { console.warn = ow; var res = [], bad = 0, dep = warns.filter(function (w) { return /deprecated/.test(w); });
+  if (!dep.length) { res.push('PASS no deprecation warning'); } else { bad++; res.push('FAIL warning printed: ' + dep[0]); }
+  if (window.THREE && THREE.REVISION === '160') { res.push('PASS THREE r160 loaded'); } else { bad++; res.push('FAIL THREE missing or wrong revision'); }
+  try { var m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); if (m.geometry.attributes.position.count === 24) { res.push('PASS geometry works'); } else { bad++; res.push('FAIL geometry'); } } catch (e) { bad++; res.push('FAIL ' + e.message); }
+  document.getElementById('o').textContent = 'THREEWARN ' + (bad ? 'FAIL ' : 'PASS ') + bad + ' wrong\n' + res.join('\n'); };
+document.body.appendChild(s);
+</script>
