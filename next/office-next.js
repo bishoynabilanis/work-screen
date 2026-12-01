@@ -803,7 +803,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     var busy = {}, act = 0; walks.forEach(function (w) { if (!w.done) { busy[w.who] = true; busy[w.to] = true; if (w.ambient) { act++; } } });
     var staff = Object.keys(staffBy).filter(function (id) { return id !== 'reem' && id !== 'owner' && staffBy[id].dept !== 'exec'; }).map(function (id) { return { id: id, floor: staffBy[id].floor }; });
     var r = NextWander.tick(wander, now, { staff: staff, curFloor: curFloor, busy: busy, active: act });
-    if (r) { startWalk({ from: r.from, to: r.to, ambient: true, tag: '' }); }
+    if (r) { var aw = startWalk({ from: r.from, to: r.to, ambient: true, tag: '' }); if (aw) { aw.follow = false; } }  /* background walks never pull the camera or change the viewed floor */
   }
   function curLeg(w) { return w.legs[w.li]; }
   function beginSeg(w) {
