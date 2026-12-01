@@ -790,10 +790,20 @@ function fitView(sl, port, asp, WH, D, cap) {
   }
   function startWalk(h) {
     var useE = !EL.res, out = legs(h.from, h.to, useE); if (!out) { return null; }
-    var w = { id: 'w' + Math.random().toString(36).slice(2, 7), who: h.from, to: h.to, trafficReal: h.trafficReal === true, say: canned(h), tag: h.tag || '', legs: [{ who: h.from, to: h.to, segs: out, carry: true }], li: 0, i: -1, done: false, handed: false, hold: 0, d: 0, pts: null, len: 1, actor: null, bubble: null, tagEl: null, started: performance.now() };
+    var w = { id: 'w' + Math.random().toString(36).slice(2, 7), ambient: h.ambient === true, who: h.from, to: h.to, trafficReal: h.trafficReal === true, say: h.ambient === true ? '' : canned(h), tag: h.tag || '', legs: [{ who: h.from, to: h.to, segs: out, carry: h.ambient !== true }], li: 0, i: -1, done: false, handed: false, hold: 0, d: 0, pts: null, len: 1, actor: null, bubble: null, tagEl: null, started: performance.now() };
     if (useE && out.some(function (q) { return q.kind === 'ride'; })) { EL.res = w; }
     if (h.ret !== false) { var back = legs(h.to, h.from, useE); if (useE && back && back.some(function (q) { return q.kind === 'ride'; })) { EL.res = w; } w.legs.push({ who: h.from, to: h.from, segs: back, carry: false, home: true, via: h.to }); }
     walks.push(w); return w;
+  }
+  /* Ambient movement (wander.js): somebody on the viewed floor visits a colleague now and then and walks back. No paper, no bubble, not counted as traffic. */
+  var wander = null;
+  function ambientTick() {
+    if (!window.NextWander || !charsReady || !curFloor || DEMO || Q.get('adv') || document.hidden || !staffBy) { return; }
+    var now = performance.now(); if (!wander) { wander = NextWander.start(now); }
+    var busy = {}, act = 0; walks.forEach(function (w) { if (!w.done) { busy[w.who] = true; busy[w.to] = true; if (w.ambient) { act++; } } });
+    var staff = Object.keys(staffBy).filter(function (id) { return id !== 'reem' && id !== 'owner' && staffBy[id].dept !== 'exec'; }).map(function (id) { return { id: id, floor: staffBy[id].floor }; });
+    var r = NextWander.tick(wander, now, { staff: staff, curFloor: curFloor, busy: busy, active: act });
+    if (r) { startWalk({ from: r.from, to: r.to, ambient: true, tag: '' }); }
   }
   function curLeg(w) { return w.legs[w.li]; }
   function beginSeg(w) {
@@ -810,7 +820,7 @@ function fitView(sl, port, asp, WH, D, cap) {
   function walkerId(w) { var lg = curLeg(w); return lg.home ? lg.who : lg.who; }
   function endLeg(w) {
     var lg = curLeg(w);
-    if (!lg.home && !w.handed) { w.handed = true; trafficComplete(w); w.hold = 2.6; w.i--; showBubble(w); w.holdThen = 'next'; return; }
+    if (!lg.home && !w.handed) { w.handed = true; if (!w.ambient) { trafficComplete(w); } w.hold = w.ambient ? 3.2 : 2.6; w.i--; showBubble(w); w.holdThen = 'next'; return; }
     nextLeg(w);
   }
   function nextLeg(w) { rm(w.bubble); w.bubble = null; if (w.li + 1 >= w.legs.length) { w.done = true; if (EL.res === w) { EL.res = null; EL.ride = false; } dropWalker(w, false); finishSit(w); return; } w.li++; w.i = -1; dropWalker(w, false); beginSeg(w); }
@@ -891,7 +901,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     stepCam(dt);
     if (!Q.get('adv')) { chainStep(dt); walks.forEach(function (x) { stepWalk(x, dt); }); walks = walks.filter(function (x) { return !x.done; }); }
     if (EL.res && walks.indexOf(EL.res) < 0) { EL.res = null; EL.ride = false; }
-    elUpdate(dt);
+    elUpdate(dt); ambientTick();
     if (Date.now() - trafficLast > 60000) { trafficRefresh(); }
     skyRefresh(false);
     Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); });
