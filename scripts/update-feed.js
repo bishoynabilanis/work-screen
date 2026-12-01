@@ -9,8 +9,9 @@ var FUTURE_MS = 5 * 60000;
 /* Signed status lines (Sharif's scheme). sig = hex(HMAC-SHA256(key, id|name|state|ts)) for a worker line and task|from|to|role|ts for a hop, ts in unix seconds,
    within SIG_WINDOW_S of the message time. The key comes only from the STATUS_HMAC_KEY environment variable (or the opts argument in tests), never from a file.
    REQUIRE_SIG false = log-only: lines are counted as signed, unsigned or bad and all are still accepted. true = enforce: only a good signature counts.
-   With no key set nothing is checked at all (forks and tests keep working). */
-var REQUIRE_SIG = false, SIG_WINDOW_S = 600;
+   With no key set and REQUIRE_SIG false nothing is checked (forks and tests keep working). With REQUIRE_SIG true and no key the script never accepts a line and never writes feed.json (fail closed).
+   A field containing the separator "|" is always a bad signature (it would sign the same as a different split of the fields). */
+var REQUIRE_SIG = false, SIG_WINDOW_S = 300;
 function sigOf(key, parts, ts) { return crypto.createHmac('sha256', key).update(parts.concat([String(ts)]).join('|')).digest('hex'); }
 /* 'ok' good signature, 'unsigned' no sig or ts, 'bad' wrong or stale. Both sides are compared as equal-length buffers. */
 function sigCheck(key, parts, b, msgTime) {
@@ -21,11 +22,12 @@ function sigCheck(key, parts, b, msgTime) {
   return want.length === got.length && crypto.timingSafeEqual(want, got) ? 'ok' : 'bad';
 }
 /* Returns true when the line may count. opts: { key, require, counts }. */
+function enforceNeedsKey(req, key) { return !!req && !key; }
 function sigGate(opts, parts, b, msgTime) {
   var key = opts && typeof opts.key === 'string' ? opts.key : '';
-  if (!key) { return true; }
-  var v = sigCheck(key, parts, b, msgTime), c = opts.counts; if (c) { c[v === 'ok' ? 'signed' : v] = (c[v === 'ok' ? 'signed' : v] || 0) + 1; }
-  var req = opts.require === undefined ? REQUIRE_SIG : !!opts.require;
+  var req = opts && opts.require !== undefined ? !!opts.require : REQUIRE_SIG;
+  if (!key) { if (opts && opts.counts && req) { opts.counts.nokey = (opts.counts.nokey || 0) + 1; } return !req; }
+  var v = parts.some(function (x) { return typeof x === 'string' && x.indexOf('|') >= 0; }) ? 'bad' : sigCheck(key, parts, b, msgTime), c = opts.counts; if (c) { c[v === 'ok' ? 'signed' : v] = (c[v === 'ok' ? 'signed' : v] || 0) + 1; }
   return v === 'ok' || !req;
 }
 var STATES = Object.assign(Object.create(null), { work: 'running', start: 'running', running: 'running', done: 'done', blocked: 'blocked', error: 'blocked' }); /* no prototype: toString, constructor and __proto__ are not states */
@@ -147,11 +149,12 @@ function normalizeTimes(feed) {
   (Array.isArray(out.tasks) ? out.tasks : []).forEach(function (t) { (Array.isArray(t.chain) ? t.chain : []).forEach(function (e) { fix(e, 'at'); }); });
   return { feed: out, changed: changed };
 }
-module.exports = { normalizeTimes: normalizeTimes, topicUrl: topicUrl, parseStream: parseStream, apply: apply, AL: AL, parseHops: parseHops, applyChain: applyChain, sigOf: sigOf, sigCheck: sigCheck, REQUIRE_SIG: REQUIRE_SIG };
+module.exports = { normalizeTimes: normalizeTimes, topicUrl: topicUrl, parseStream: parseStream, apply: apply, AL: AL, parseHops: parseHops, applyChain: applyChain, sigOf: sigOf, sigCheck: sigCheck, REQUIRE_SIG: REQUIRE_SIG, enforceNeedsKey: enforceNeedsKey, SIG_WINDOW_S: SIG_WINDOW_S };
 
 if (require.main === module) {
   var file = path.join(ROOT, 'feed.json'), url = topicUrl(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'));
   if (!url) { console.log('feed: skipped (no status topic found)'); process.exit(0); }
+  if (enforceNeedsKey(REQUIRE_SIG, process.env.STATUS_HMAC_KEY || '')) { console.error('feed: REFUSING to run. Signatures are required (REQUIRE_SIG) but STATUS_HMAC_KEY is not set. Nothing was read or written. Set the Actions secret, or set REQUIRE_SIG back to false.'); process.exit(1); }
   var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 20000);
   fetch(url, { signal: ctl.signal }).then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.text(); }).then(function (t) {
     clearTimeout(tm);
