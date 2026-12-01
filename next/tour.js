@@ -2,7 +2,7 @@
    The caller says who is working now (same 2h rule as the panels) and which floor each person is on. Each pass over the floors picks the next worker on each floor, so the loop shows everybody in turn. */
 (function (root) {
   'use strict';
-  var HOLD = 5000, TV_HOLD = 6000;
+  var HOLD = 7000, TV_HOLD = 12000;
   function byFloor(ids, floorOf) {
     var m = {}; ids.forEach(function (id) { var f = floorOf(id) || 0; (m[f] = m[f] || []).push(id); });
     var fl = Object.keys(m).map(Number).sort(function (a, b) { return a - b; });

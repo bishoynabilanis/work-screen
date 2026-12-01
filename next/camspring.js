@@ -2,7 +2,7 @@
    takes over without a jump because the speed carries on. Pure, tested in tests/camspring-test.js. */
 (function (root) {
   'use strict';
-  var KEYS = ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'], OMEGA = 3.4, DT_MAX = 1 / 30;
+  var KEYS = ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'], OMEGA = 1.8, DT_MAX = 1 / 30;
   function wrap(d) { return Math.atan2(Math.sin(d), Math.cos(d)); }
   function newV() { var v = { v: {}, m: null, mv: {} }; KEYS.forEach(function (k) { v.v[k] = 0; v.mv[k] = 0; }); return v; }
   function sub(k, a, b) { return k === 'yaw' ? wrap(a - b) : a - b; }

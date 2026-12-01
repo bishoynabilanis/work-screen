@@ -719,13 +719,13 @@ function fitView(sl, port, asp, WH, D, cap) {
   function stepCam(dt) {
     if (!camT) { camV = CamSpring.newV(); }
     if (camT) {
-      /* cinematic move: spring with speed, see camspring.js. A target that keeps the same numbers is the same shot; a shot that cannot be reached (walls) ends after 5 s. */
+      /* cinematic move: spring with speed, see camspring.js. A target that keeps the same numbers is the same shot; a shot that cannot be reached (walls) ends after 15 s. */
       var sig = ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist'].map(function (q) { return Math.round(camT[q] * 100); }).join(',');
       if (sig !== camSig) { camSig = sig; camShotT = performance.now(); }
-      var fin = CamSpring.step(camS, camT, camV, dt, followMode === 'tour' && tourWant === '__tv__' ? 1.3 : 0);
-      if (fin || (camT.base !== false && performance.now() - camShotT > 5000)) { camT = null; camSig = ''; camV = CamSpring.newV(); }
+      var fin = CamSpring.step(camS, camT, camV, dt, followMode === 'tour' && tourWant === '__tv__' ? 1.4 : 0);
+      if (fin || (camT.base !== false && performance.now() - camShotT > 15000)) { camT = null; camSig = ''; camV = CamSpring.newV(); }
     }
-    else if (camU) { var k2 = 1 - Math.pow(0.0015, dt), done = true; ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'].forEach(function (p) { var d = camU[p] - camS[p]; if (Math.abs(d) > 0.0004) { done = false; } camS[p] += d * k2; }); if (done) { for (var pu in camU) { camS[pu] = camU[pu]; } camU = null; } }
+    else if (camU) { var k2 = 1 - Math.pow(0.02, dt), done = true; ['tx', 'ty', 'tz', 'yaw', 'pitch', 'dist', 'fov'].forEach(function (p) { var d = camU[p] - camS[p]; if (Math.abs(d) > 0.0004) { done = false; } camS[p] += d * k2; }); if (done) { for (var pu in camU) { camS[pu] = camU[pu]; } camU = null; } }
     clampCam();
     var cp = Math.cos(camS.pitch); cam.position.set(camS.tx + Math.sin(camS.yaw) * cp * camS.dist, camS.ty + Math.sin(camS.pitch) * camS.dist, camS.tz + Math.cos(camS.yaw) * cp * camS.dist);
     if (curPreset === 'tv' && tvAsp && Math.abs(innerWidth / innerHeight - tvAsp) > 0.01) { applyPreset('tv'); } cam.fov = camS.fov; cam.lookAt(camS.tx, camS.ty, camS.tz); cam.updateProjectionMatrix();
