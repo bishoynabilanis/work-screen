@@ -131,6 +131,9 @@
         var w2 = Math.sin(t * 6); hip.position.y = 0.92 + Math.abs(Math.cos(t * 6)) * 0.012;
         L.th.rotation.x = w2 * 0.5; R.th.rotation.x = -w2 * 0.5; L.kn.rotation.x = Math.max(0, -w2) * 0.8; R.kn.rotation.x = Math.max(0, w2) * 0.8;
         [A, B].forEach(function (a, i) { a.sh.rotation.set(-0.75, 0, (i ? -1 : 1) * 0.12); a.el.rotation.x = -1.0; });
+      } else if (name === 'stwork') {                           // standing at someone's desk, leaning in, both hands typing
+        P.torso.rotation.x = 0.22; P.head.rotation.x = 0.18;
+        [A, B].forEach(function (a, i) { a.sh.rotation.set(-0.85, 0, (i ? -1 : 1) * 0.1); a.el.rotation.x = -1.05 + Math.sin(t * 10 + i * 2.2) * 0.09; });
       } else { /* stand */ A.sh.rotation.z = 0.06; B.sh.rotation.z = -0.06; A.el.rotation.x = -0.12; B.el.rotation.x = -0.12; }
     };
     root.traverse(function (n) { if (n.isMesh) { n.receiveShadow = false; } });

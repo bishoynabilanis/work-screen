@@ -215,7 +215,7 @@
   function trafficComplete(w) {
     if (DEMO || !w.trafficReal || !trafficStore || w.trafficRecorded) { return; }
     w.trafficRecorded = true;
-    if (trafficStore.record(w.who, w.to, w.legs[0].segs)) { trafficRefresh(); }
+    if (trafficStore.record(w.who, w.to, (w.main || w.legs[0]).segs)) { trafficRefresh(); }
   }
   /* ---------- data ---------- */
   var feed = null, floorOf = {}, staffBy = {};
@@ -246,7 +246,7 @@
       if (first || prev === undefined || n <= prev || n < 2) { return; }
       var a = t.chain[n - 2], b = t.chain[n - 1]; if (!a || !b || !staffBy[a.who] || !staffBy[b.who]) { return; }
       var say = hopPhrase(b.role);
-      hopCount++; if (curFloor) { startWalk({ trafficReal: true, from: a.who, to: b.who, say: say, tag: String(t.title || '') }); }
+      hopCount++; if (curFloor) { startWork({ trafficReal: true, from: a.who, to: b.who, say: say, tag: String(t.title || '') }); }
     });
     if (shown) { var names = shown.chain.map(function (c) { return (staffBy[c.who] || {}).name || String(c.who); }), act = doneOf(shown); showChain(String(shown.title || ''), names, Math.min(act, names.length - 1)); }
   }
@@ -279,7 +279,7 @@
   }
   function setMode(a, mode) {
     if (a.mode === mode) { return; }
-    if (true) { a.mode = mode; a.pm = mode === 'sit' ? 'sit' : (mode === 'walkc' ? 'carry' : (mode === 'walk' ? 'walk' : 'stand')); a.mixer.update(0); return; }
+    if (true) { a.mode = mode; a.pm = mode === 'sit' ? 'sit' : (mode === 'stwork' ? 'stwork' : (mode === 'walkc' ? 'carry' : (mode === 'walk' ? 'walk' : 'stand'))); a.mixer.update(0); return; }
   }
 
   /* ---------- floor scene ---------- */
@@ -528,6 +528,7 @@
   }
   var WX = new THREE.Vector3(1, 0, 0);
   function typing(a, t) {
+    if (a.mode === 'stwork' && a.own) { a.inst.pose('stwork', t); return; }   /* a visitor working at someone else's desk */
     if (!a.seated || a.mode !== 'sit') { return; }
     if (a.own) { a.inst.pose('sit', t + a.t * 0); return; }
     if (!a.bonesInit) { a.bones = {}; a.inst.traverse(function (o) { if (o.isBone) { var n = o.name; if (/(lower|fore)arm/i.test(n) && /(l|left)$/i.test(n.replace(/[_.]?\d+$/, ''))) { a.bones.fL = o; } else if (/(lower|fore)arm/i.test(n) && /(r|right)$/i.test(n.replace(/[_.]?\d+$/, ''))) { a.bones.fR = o; } } }); a.base = {}; ['fL', 'fR'].forEach(function (k) { if (a.bones[k]) { a.base[k] = a.bones[k].quaternion.clone(); } }); a.bonesInit = true; }
@@ -753,6 +754,17 @@ function fitView(sl, port, asp, WH, D, cap) {
   function eA(n) { return outZ(endA(n)); }
   function segPoints(sg) {
     var s = slotsBy, n = ST.n, W = ST.wk, r = ST.rise;
+    if (sg.kind === 'toboard' || sg.kind === 'fromboard') { /* desk -> the spot in the aisle in front of the task board and back */
+      var bk = s[sg.kind === 'toboard' ? sg.from : sg.to]; if (!bk || !tvS) { return null; }
+      var bx = Math.max(1, Math.min(tvS.W - 1, tvS.tx)), bp = [P(bk.stand.x, bk.stand.z), P(bk.stand.x, bk.lane), P(bx, bk.lane)];
+      return sg.kind === 'toboard' ? bp : bp.slice().reverse();
+    }
+    if (sg.kind === 'boardto') { /* from the spot in front of the board to the other person's desk */
+      var ba = s[sg.from], bb = s[sg.to]; if (!ba || !bb || !tvS) { return null; }
+      var bx2 = Math.max(1, Math.min(tvS.W - 1, tvS.tx)), q2 = [P(bx2, ba.lane)];
+      if (Math.abs(ba.lane - bb.lane) > 0.05) { q2.push(P(ST.corridorX, ba.lane), P(ST.corridorX, bb.lane)); }
+      q2.push(P(bb.stand.x, bb.lane), P(bb.stand.x, bb.stand.z)); return q2;
+    }
     if (sg.kind === 'direct') { return (s[sg.from] && s[sg.to]) ? sameFloor(s[sg.from], s[sg.to]) : null; }
     function goUp() { return fl(n, 0, 0.7); }
     function goDown() { return fl(n - 1, 1, 0.7, -r); }
@@ -791,13 +803,42 @@ function fitView(sl, port, asp, WH, D, cap) {
   function startWalk(h) {
     var useE = !EL.res, out = legs(h.from, h.to, useE); if (!out) { return null; }
     var w = { id: 'w' + Math.random().toString(36).slice(2, 7), ambient: h.ambient === true, who: h.from, to: h.to, trafficReal: h.trafficReal === true, say: h.ambient === true ? '' : canned(h), tag: h.tag || '', legs: [{ who: h.from, to: h.to, segs: out, carry: h.ambient !== true }], li: 0, i: -1, done: false, handed: false, hold: 0, d: 0, pts: null, len: 1, actor: null, bubble: null, tagEl: null, started: performance.now() };
+    w.main = w.legs[0];
     if (useE && out.some(function (q) { return q.kind === 'ride'; })) { EL.res = w; }
     if (h.ret !== false) { var back = legs(h.to, h.from, useE); if (useE && back && back.some(function (q) { return q.kind === 'ride'; })) { EL.res = w; } w.legs.push({ who: h.from, to: h.from, segs: back, carry: false, home: true, via: h.to }); }
     walks.push(w); return w;
   }
+  /* A full work cycle: take a task from the board (a line above the worker says what he took and what he will do with it), carry it to the other person, work there at his desk where everybody can see it, hand it over, walk back with the result.
+     The task name is the giver's job title from feed.json (the same text the name pills show); nothing from the live stream is shown. */
+  var DO = { content: ['يراجعها', 'review it'], trend: ['يحلّلها', 'analyze it'], video: ['يحوّلها لفيديو', 'turn it into a video'], jessica: ['يختبرها', 'test it'], seo: ['يحسّن عناوينها', 'tune the titles'], tools: ['يجهّزها', 'prepare it'], mail: ['يبعتها', 'send it out'], qa: ['يراجعها ويعتمدها', 'check and approve it'] };
+  function takeText(A, B) {
+    var E = window.NextEn, ar = !E || E.isAr(), nm = E ? E.name(B.id, B.name) : B.name, ti = E ? E.title(A.title) : A.title, d = DO[B.dept] || ['يكمّلها', 'carry on with it'];
+    return ar ? 'خدت «' + (A.title || 'الشغلة') + '» من اللوحة، وهوديها لـ' + B.name + ' عشان ' + d[0] : 'Took "' + (ti || 'the task') + '" from the board. Taking it to ' + nm + ' to ' + d[1] + '.';
+  }
+  function workText(B) { var E = window.NextEn, ar = !E || E.isAr(); return ar ? 'بشتغل عليها هنا عند ' + B.name : 'Working on it here, at ' + (E ? E.name(B.id, B.name) : B.name) + "'s desk"; }
+  function startWork(h) {
+    var w = startWalk(h); if (!w) { return null; }
+    var A = staffBy[h.from], B = staffBy[h.to], main = w.main, onBoard = A && B && A.floor === curFloor && tvS && slotsBy[h.from] && slotsBy[h.to] && !DEMO;
+    if (onBoard && main.segs.length === 1 && main.segs[0].kind === 'direct') {
+      w.legs[0] = Object.assign({}, main, { segs: [{ floor: A.floor, kind: 'boardto', from: h.from, to: h.to }], step: 'carry', pstep: 'work', pause: 6, say: workText(B), stwork: true, faceSlot: h.to });
+      w.legs.unshift({ who: h.from, to: h.from, segs: [{ floor: A.floor, kind: 'toboard', from: h.from }], carry: false, handoff: false, pause: 3.4, say: takeText(A, B), face: Math.PI, step: 'board', pstep: 'board' });
+      w.li = 0;
+    } else if (B && main.segs.length === 1 && main.segs[0].kind === 'direct') { Object.assign(w.legs[0], { step: 'carry', pstep: 'work', pause: 6, say: workText(B), stwork: true, faceSlot: h.to }); }
+    var back = w.legs[w.legs.length - 1]; if (back.home) { back.pause = 2.4; back.say = h.ambient ? '' : 'سلّمتها ورجعت بالنتيجة'; back.sit = true; back.step = 'return'; back.pstep = 'return'; }
+    w.cycle = true; return w;
+  }
+  function showStep(w, text) { rm(w.bubble); var e = document.createElement('div'); e.className = 'bub'; e.textContent = text; lab.appendChild(e); w.bubble = e; }
   /* Ambient movement (wander.js): somebody on the viewed floor visits a colleague now and then and walks back. No paper, no bubble, not counted as traffic. */
-  var wander = null;
+  var wander = null, wcyc = null;
   function ambientTick() {
+    if (window.NextWork && charsReady && curFloor && !DEMO && !Q.get('adv') && !document.hidden && staffBy) {
+      var nw = performance.now(); if (!wcyc) { wcyc = NextWork.start(nw); }
+      var bz = {}, ac = 0; walks.forEach(function (w) { if (!w.done) { bz[w.who] = true; bz[w.to] = true; ac++; } });
+      var sf = Object.keys(staffBy).filter(function (id) { return id !== 'reem' && id !== 'owner' && staffBy[id].dept !== 'exec'; }).map(function (id) { var e = eff(staffBy[id]); return { id: id, floor: staffBy[id].floor, dept: staffBy[id].dept, running: e === 'running' || e === 'working' }; });
+      var cr = NextWork.tick(wcyc, nw, { staff: sf, curFloor: curFloor, busy: bz, active: ac });
+      if (cr) { var cw = startWork({ from: cr.from, to: cr.to, tag: '' }); if (cw) { cw.follow = false; } }
+      return;
+    }
     if (!window.NextWander || !charsReady || !curFloor || DEMO || Q.get('adv') || document.hidden || !staffBy) { return; }
     var now = performance.now(); if (!wander) { wander = NextWander.start(now); }
     var busy = {}, act = 0; walks.forEach(function (w) { if (!w.done) { busy[w.who] = true; busy[w.to] = true; if (w.ambient) { act++; } } });
@@ -820,19 +861,30 @@ function fitView(sl, port, asp, WH, D, cap) {
   function walkerId(w) { var lg = curLeg(w); return lg.home ? lg.who : lg.who; }
   function endLeg(w) {
     var lg = curLeg(w);
-    if (!lg.home && !w.handed) { w.handed = true; if (!w.ambient) { trafficComplete(w); } w.hold = w.ambient ? 3.2 : 2.6; w.i--; showBubble(w); w.holdThen = 'next'; return; }
+    if (lg.pause && !lg.paused) {
+      lg.paused = true; var pa = actors[lg.who];
+      if (lg.sit) { if (pa) { carry(pa, false); } finishSit(w); }
+      else if (pa) {
+        if (lg.face != null) { pa.grp.rotation.y = lg.face; }
+        if (lg.faceSlot && slotsBy[lg.faceSlot]) { var fs = slotsBy[lg.faceSlot]; pa.grp.rotation.y = Math.atan2(fs.x - pa.grp.position.x, fs.deskZ - pa.grp.position.z); }
+        if (lg.stwork) { carry(pa, false); }
+        setMode(pa, lg.stwork ? 'stwork' : 'idle');
+      }
+      w.hold = lg.pause; w.i--; if (lg.say) { showStep(w, lg.say); } w.holdThen = (lg.home || lg.handoff === false) ? 'next' : 'again'; return;
+    }
+    if (!lg.home && lg.handoff !== false && !w.handed) { var ha = w.cycle ? actors[lg.who] : null; if (ha) { setMode(ha, 'idle'); carry(ha, true); } w.handed = true; if (!w.ambient) { trafficComplete(w); } w.hold = w.ambient ? 3.2 : 2.6; w.i--; showBubble(w); w.holdThen = 'next'; return; }
     nextLeg(w);
   }
   function nextLeg(w) { rm(w.bubble); w.bubble = null; if (w.li + 1 >= w.legs.length) { w.done = true; if (EL.res === w) { EL.res = null; EL.ride = false; } dropWalker(w, false); finishSit(w); return; } w.li++; w.i = -1; dropWalker(w, false); beginSeg(w); }
   function finishSit(w) { var a = actors[w.who]; if (a && a.slot) { placeSeated(a, a.slot); } }
   function dropWalker(w, keepLabel) { var a = w.actor; if (!a) { return; } if (a.visitor) { G.remove(a.grp); rm(a.el); delete actors[a.s.id]; } w.actor = null; if (!keepLabel) { rm(w.tagEl); w.tagEl = null; } }
   function actorFor(id) { var a = actors[id]; if (a) { return a; } var s = staffBy[id], v = makeActor(s, 3); if (!v) { return null; } G.add(v.grp); actors[id] = v; v.visitor = true; v.el = mkPill(s, true); return v; }
-  function showBubble(w) { if (!w.say) { return; } var e = document.createElement('div'); e.className = 'bub'; e.textContent = w.say; lab.appendChild(e); w.bubble = e; var f = staffBy[w.who], t = staffBy[w.to]; logLine([f.name, t.name, w.say]); }
+  function showBubble(w) { rm(w.bubble); w.bubble = null; if (!w.say) { return; } var e = document.createElement('div'); e.className = 'bub'; e.textContent = w.say; lab.appendChild(e); w.bubble = e; var f = staffBy[w.who], t = staffBy[w.to]; logLine([f.name, t.name, w.say]); }
   function resumeWalks() { walks.forEach(function (w) { if (!w.done && w.i >= 0) { w.i--; beginSeg(w); } }); }
   function stepWalk(w, dt) {
     if (w.done) { return; }
     if (w.i < 0 && !w.hold) { beginSeg(w); if (w.done) { return; } }
-    if (w.hold > 0) { w.hold -= dt; if (w.hold <= 0) { w.hold = 0; if (w.holdThen === 'next') { w.holdThen = ''; nextLeg(w); } } return; }
+    if (w.hold > 0) { w.hold -= dt; if (w.hold <= 0) { w.hold = 0; if (w.holdThen === 'next') { w.holdThen = ''; nextLeg(w); } else if (w.holdThen === 'again') { w.holdThen = ''; endLeg(w); } } return; }
     var lg = curLeg(w), sg = lg.segs[w.i]; if (!sg) { return; }
     if (sg.kind === 'ride') {
       if (!w.rideOn) { EL.goal = sg.from; if (Math.abs(EL.f - sg.from) > 0.02) { return; } w.rideOn = true; EL.ride = true; EL.f = sg.from; }
@@ -882,7 +934,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     });
     chains = chains.filter(function (C) { return C.st !== 'done'; });
   }
-  window.Office3D = { _sky: function (h) { if (h !== undefined) { Q.set('hour', String(h)); } skyRefresh(true); return JSON.stringify({ h: skyHour, hemi: skyHemi ? skyHemi.intensity : null, sun: skySun ? skySun.intensity : null }); }, _glow: function (id) { var sl = slotsBy[id]; return sl && sl.glowM ? sl.glowM.color.getHexString() : null; }, setSay: setSay, getSay: getSay, _sayEl: function () { var a = actors.owner; return a && a.say ? { text: a.say.textContent, shown: a.say.style.display !== 'none', html: a.say.innerHTML } : null; }, _trip: function (a, b, e) { var q = legs(a, b, e !== false); return JSON.stringify(q ? q.map(function (s) { return s.kind; }) : null); }, _ids: function (n) { return JSON.stringify(floorStaff(n).map(function (s) { return s.id; })); }, _elev: function () { return JSON.stringify({ f: EL.f, goal: EL.goal, res: !!EL.res, ride: !!EL.ride, shaft: ST.el, hole: ST.n > 1 ? holeOf(ST.n) : null }); }, _setEl: function (f, g) { EL.f = f; EL.goal = g == null ? f : g; elUpdate(0); }, _tickEl: function (sec) { var D = 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { elUpdate(D); } return EL.f; }, _doors: function (k) { return elOpen(k); }, _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _scr: function (id) { var a = actors[id]; return a ? scrOf(a) : null; }, _pills: function () { var out = {}; Object.keys(actors).forEach(function (k) { var a = actors[k]; out[k] = { pill: a.el ? (a.el.style.display === 'none' ? 'hidden' : 'visible') : 'none', why: a.el ? (a.el.dataset.why || '') : '' }; }); return out; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); if (EL.res && walks.indexOf(EL.res) < 0) { EL.res = null; EL.ride = false; } elUpdate(D); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); tvAnimate(true); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; camU = null; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, follow: function (b) { setFollowMode(b ? 'active' : 'off'); return followOn; }, isFollow: function () { return followOn; }, followMode: function (m) { return m === undefined ? followMode : setFollowMode(m); }, _clamp: function () { clampCam(); return [camS.tx, camS.ty, camS.tz, camS.dist]; }, _camU: function () { return camU; }, _stack: function () { return JSON.stringify(shellLevels); }, _scene: function () { return scene; }, _tvSnap: function () { return tvS ? tvS.c.toDataURL() : ''; }, _tvPhase: function (v) { tvPhase = v; drawTV(); return tvS ? tvS.c.toDataURL() : ''; }, _tv: function () { return JSON.stringify(tvS ? { n: tvS.n, rows: tvS.rows } : null); }, _seg: function (sg) { var q = segPoints(sg); return JSON.stringify(q); }, _stairInfo: function () { return JSON.stringify({ n: ST.n, rise: ST.rise, cz: ST.cz, hole: ST.n > 1 ? holeOf(ST.n) : null, door: ST.door, lanes: [lane(1), lane(2)], slots: Object.keys(slotsBy) }); }, _staffCount: function (n) { return n === 9 ? 2 : floorStaff(n).length; }, _camSet: function (o) { camT = null; camU = null; for (var k in o) { camS[k] = o[k]; } stepCam(0.001); }, _tvFit: function () { if (!tvS || !tvS.grp) { return null; } stepCam(0.001); cam.updateMatrixWorld(); var m = 0, g = tvS.grp.position; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { var v = new THREE.Vector3(g.x + c[0] * tvS.tw / 2, g.y + c[1] * tvS.th / 2, g.z).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); }); return m; }, _cam: function () { return JSON.stringify([camS, cam.position.toArray()]); }, tvInfo: function () { return tvS ? { n: tvS.n } : null; }, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
+  window.Office3D = { _sky: function (h) { if (h !== undefined) { Q.set('hour', String(h)); } skyRefresh(true); return JSON.stringify({ h: skyHour, hemi: skyHemi ? skyHemi.intensity : null, sun: skySun ? skySun.intensity : null }); }, _glow: function (id) { var sl = slotsBy[id]; return sl && sl.glowM ? sl.glowM.color.getHexString() : null; }, setSay: setSay, getSay: getSay, _sayEl: function () { var a = actors.owner; return a && a.say ? { text: a.say.textContent, shown: a.say.style.display !== 'none', html: a.say.innerHTML } : null; }, _trip: function (a, b, e) { var q = legs(a, b, e !== false); return JSON.stringify(q ? q.map(function (s) { return s.kind; }) : null); }, _ids: function (n) { return JSON.stringify(floorStaff(n).map(function (s) { return s.id; })); }, _elev: function () { return JSON.stringify({ f: EL.f, goal: EL.goal, res: !!EL.res, ride: !!EL.ride, shaft: ST.el, hole: ST.n > 1 ? holeOf(ST.n) : null }); }, _setEl: function (f, g) { EL.f = f; EL.goal = g == null ? f : g; elUpdate(0); }, _tickEl: function (sec) { var D = 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { elUpdate(D); } return EL.f; }, _doors: function (k) { return elOpen(k); }, _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _scr: function (id) { var a = actors[id]; return a ? scrOf(a) : null; }, _pills: function () { var out = {}; Object.keys(actors).forEach(function (k) { var a = actors[k]; out[k] = { pill: a.el ? (a.el.style.display === 'none' ? 'hidden' : 'visible') : 'none', why: a.el ? (a.el.dataset.why || '') : '' }; }); return out; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); if (EL.res && walks.indexOf(EL.res) < 0) { EL.res = null; EL.ride = false; } elUpdate(D); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); tvAnimate(true); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; camU = null; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, follow: function (b) { setFollowMode(b ? 'active' : 'off'); return followOn; }, isFollow: function () { return followOn; }, followMode: function (m) { return m === undefined ? followMode : setFollowMode(m); }, _clamp: function () { clampCam(); return [camS.tx, camS.ty, camS.tz, camS.dist]; }, _camU: function () { return camU; }, _stack: function () { return JSON.stringify(shellLevels); }, _scene: function () { return scene; }, _tvSnap: function () { return tvS ? tvS.c.toDataURL() : ''; }, _tvPhase: function (v) { tvPhase = v; drawTV(); return tvS ? tvS.c.toDataURL() : ''; }, _tv: function () { return JSON.stringify(tvS ? { n: tvS.n, rows: tvS.rows } : null); }, _seg: function (sg) { var q = segPoints(sg); return JSON.stringify(q); }, _stairInfo: function () { return JSON.stringify({ n: ST.n, rise: ST.rise, cz: ST.cz, hole: ST.n > 1 ? holeOf(ST.n) : null, door: ST.door, lanes: [lane(1), lane(2)], slots: Object.keys(slotsBy) }); }, _staffCount: function (n) { return n === 9 ? 2 : floorStaff(n).length; }, _camSet: function (o) { camT = null; camU = null; for (var k in o) { camS[k] = o[k]; } stepCam(0.001); }, _tvFit: function () { if (!tvS || !tvS.grp) { return null; } stepCam(0.001); cam.updateMatrixWorld(); var m = 0, g = tvS.grp.position; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { var v = new THREE.Vector3(g.x + c[0] * tvS.tw / 2, g.y + c[1] * tvS.th / 2, g.z).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); }); return m; }, _cam: function () { return JSON.stringify([camS, cam.position.toArray()]); }, tvInfo: function () { return tvS ? { n: tvS.n } : null; }, walk: startWalk, work: startWork, _boardX: function () { return tvS ? tvS.tx : null; }, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
   document.getElementById('bTop').onclick = function () { applyPreset('top'); }; document.getElementById('bWork').onclick = function () { applyPreset('work'); };
   document.getElementById('bLounge').onclick = function () { applyPreset('lounge'); }; document.getElementById('bStairs').onclick = function () { applyPreset('stairs'); };
   if (DEMO) { document.getElementById('test').style.display = 'block'; }

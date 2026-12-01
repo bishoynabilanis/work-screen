@@ -28,6 +28,7 @@
     'جاهز للاعتماد': 'Ready for approval', 'للمراجعة النهائية': 'For the final review', 'خلصت، راجع من فضلك': 'Done, please review',
     'اتفضل، المنشور جاهز': 'Here you go, the post is ready', 'تمام، خد المنشور': 'Okay, take the post', 'تمام، هسلمها للمالك': "Okay, I'll hand it to the owner",
     'خلصت المسودة، راجعيها يا ليلى': 'Draft is done, Laila, can you review it?', 'راجعتها، بعتها للتدقيق': "Reviewed it, sending it on for checking",
+    'باخد مهمة من اللوحة': 'Taking a task from the board', 'شغّال عليها': 'Working on it', 'سلّمتها ورجعت بالنتيجة': 'Handed it over, back with the result',
     'منشور': 'Post', 'منشور فيسبوك': 'Facebook post',
     /* meeting and scene notes */
     'الاجتماع مش متاح لسه': "Meetings aren't available yet", 'الاجتماع شغّال': 'Meeting in progress', 'اتبعت للمشهد': 'Request sent',
