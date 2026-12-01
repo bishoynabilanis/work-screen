@@ -195,7 +195,7 @@
   }
   /* ---------- data ---------- */
   var feed = null, floorOf = {}, staffBy = {};
-  function loadFeed(cb) { fetch('../feed.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (f) { setFeed(f); if (cb) { cb(); } }).catch(function () { if (cb) { cb(); } }); }
+  function loadFeed(cb) { fetch('../feed.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (f) { if (window.NextLive) { NextLive.apply(f); } setFeed(f); if (cb) { cb(); } }).catch(function () { if (cb) { cb(); } }); }
   function isFem(s) { if (s.g) { return s.g === 'f'; } var n = String(s.name || '').replace(/\s*\(.*$/, ''); return FEMALE.indexOf(' ' + n + ' ') >= 0; }
   function setFeed(f) {
     feed = f; staffBy = {}; floorOf = {};
