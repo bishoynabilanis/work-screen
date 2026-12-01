@@ -24,11 +24,15 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
     if (!ready) { return null; } await sleep(1500);
     return JSON.parse(await ev('Office3D._fx()'));
   }
-  var on = await load('', false);
+  var on = await load('?hour=12', false);
   chk(on && on.fx && on.env && on.fog, 'desktop (fine pointer): environment light and fog are on');
   await ev('Office3D.step(1)');
   var k1 = JSON.parse(await ev("(function(){var n=0,bad=0,sc=Office3D._scene();sc.traverse(function(o){if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial){n++;if(Math.abs(o.material.envMapIntensity-0.28)>1e-6){bad++;}}});return JSON.stringify({n:n,bad:bad});})()"));
   chk(k1.n > 20 && k1.bad === 0, 'every standard material has the reduced env intensity (' + k1.n + ' checked, ' + k1.bad + ' off)');
+  var nt = await load('?hour=22', false); await ev('Office3D.step(1)');
+  var kn = JSON.parse(await ev("(function(){var m=0,sc=Office3D._scene();sc.traverse(function(o){if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial){m=Math.max(m,o.material.envMapIntensity);}});return JSON.stringify({m:m});})()"));
+  chk(nt && nt.fx && kn.m < 0.12 && kn.m > 0, 'at 22:00 the reflection strength follows the sky clock and drops (' + kn.m.toFixed(3) + ' vs 0.28 at noon)');
+  await load('?hour=12', false); await ev('Office3D.step(1)');
   var lights = JSON.parse(await ev("(function(){var sc=Office3D._scene(),h=0,s=0;sc.traverse(function(o){if(o.isHemisphereLight&&o.intensity>0){h=Math.max(h,o.intensity);}if(o.isDirectionalLight){s=Math.max(s,o.intensity);}});return JSON.stringify({h:h,s:s});})()"));
   chk(lights.h < 1.25 && lights.h > 0.2, 'fill light is lower than the old flat 1.25 (' + lights.h.toFixed(2) + ')');
   await ev("(function(){var gl=Office3D._gl&&Office3D._gl();return 1;})()");

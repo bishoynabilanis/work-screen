@@ -15,7 +15,7 @@
   var scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe7ee);
   /* Lighting pack, desktop tier only (touch devices keep the old look until it is measured on a phone): soft room reflections (RoomEnvironment through PMREM),
      warmer sun and cooler fill with less flat ambient, and sky-coloured fog for the far views. ?fx=0 turns it off, ?fx=1 forces it on (testing). */
-  var FX = (!COARSE && Q.get('fx') !== '0') || Q.get('fx') === '1', ENVK = 0.28, envTex = null, envPm = null, envT = 0;
+  var FX = (!COARSE && Q.get('fx') !== '0') || Q.get('fx') === '1', ENVK = 0.28, ENV0 = 0.28, envTex = null, envPm = null, envT = 0;
   var LK = FX ? { hemi: 0.55, sun: 1.25, amb: 0.3, hemi9: 0.5 } : { hemi: 1.25, sun: 1.15, amb: 0.75, hemi9: 0.9 };
   function envBuild() {
     if (!FX || !window.RoomEnvironment) { return; }
@@ -196,6 +196,7 @@
   var WARM = new THREE.Color(0xffd7a0), FILL = new THREE.Color(0xd5e4ff);
   function skyApply() {
     var S = skyNow(); if (!S) { return; }
+    ENVK = ENV0 * (0.25 + 0.75 * Math.max(0, Math.min(1, (S.hemiK - 0.5) / 0.5))); /* reflections follow the sky clock so night stays dark */
     if (skyHemi) { skyHemi.intensity = LK.hemi * S.hemiK; skyHemi.color.setHex(S.hemiHex); if (FX) { skyHemi.color.lerp(FILL, 0.3); } }
     if (skySun) { skySun.intensity = LK.sun * S.sunK; skySun.color.setHex(S.sunHex); if (FX) { skySun.color.lerp(WARM, 0.3); } }
     if (scene && scene.background && scene.background.setHex) { scene.background.setHex(S.bgHex); if (scene.fog) { scene.fog.color.setHex(S.bgHex); } }

@@ -30,9 +30,9 @@ chk(S.dubaiHour(new Date('2026-07-01T09:15:00Z')) === 13.25, 'no daylight saving
 var o2 = fs.readFileSync(path.join(__dirname, '..', 'next', 'office-next.js'), 'utf8'), h2 = fs.readFileSync(path.join(__dirname, '..', 'next', 'combined.html'), 'utf8');
 if (bad === '5') { o2 = o2.replace('skyRefresh(false);', ''); }
 if (bad === '6') { h2 = h2.replace('skyclock.js', 'x.js'); }
-if (bad === '7') { o2 = o2.replace('skySun.intensity = 1.15 * S.sunK;', ''); }
+if (bad === '7') { o2 = o2.replace('skySun.intensity = LK.sun * S.sunK;', ''); }
 chk(/skyRefresh\(false\);/.test(o2) && /skyTex\.needsUpdate = true/.test(o2), 'office-next.js repaints the sky each minute');
-chk(/skySun\.intensity = 1\.15 \* S\.sunK/.test(o2) && /skyHemi\.intensity = 1\.25 \* S\.hemiK/.test(o2), 'office-next.js scales the daytime light values');
+chk(/skySun\.intensity = LK\.sun \* S\.sunK/.test(o2) && /skyHemi\.intensity = LK\.hemi \* S\.hemiK/.test(o2) && /ENVK = ENV0 \* /.test(o2), 'office-next.js scales the daytime light values');
 chk(/skyclock\.js"><\/script>/.test(h2) && h2.indexOf('skyclock.js') < h2.indexOf('office-next.js'), 'combined.html loads skyclock.js before the scene');
 chk(!/fetch|XMLHttpRequest|sendBeacon/.test(fs.readFileSync(path.join(__dirname, '..', 'next', 'skyclock.js'), 'utf8')), 'no network in skyclock.js');
 console.log(fails ? 'next-skyclock-test FAIL ' + fails + ' of ' + n : 'next-skyclock-test PASS ' + n + ' checks'); process.exitCode = fails ? 1 : 0;
