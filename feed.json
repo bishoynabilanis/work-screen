@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T05:59:16Z",
+  "updated": "2026-12-01T06:08:01Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -86,7 +86,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T05:34:38Z",
+      "time": "2026-12-01T06:05:13Z",
       "g": "m"
     },
     {
@@ -196,7 +196,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T05:35:41Z",
+      "time": "2026-12-01T06:05:51Z",
       "g": "m"
     },
     {
@@ -315,8 +315,8 @@
       "title": "أخبار مصر",
       "dept": "mail",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T05:07:18Z",
+      "state": "running",
+      "time": "2026-12-01T06:08:01Z",
       "g": "m"
     },
     {
@@ -506,7 +506,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-01T05:56:37Z",
+      "time": "2026-12-01T06:00:45Z",
       "g": "m"
     },
     {
