@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T04:57:24Z",
+  "updated": "2026-12-01T05:05:23Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -86,7 +86,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T04:55:33Z",
+      "time": "2026-12-01T05:03:58Z",
       "g": "m"
     },
     {
@@ -125,8 +125,8 @@
       "title": "رصد الترندات",
       "dept": "trend",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-01T04:57:24Z",
+      "state": "done",
+      "time": "2026-12-01T05:05:23Z",
       "g": "m"
     },
     {
@@ -196,7 +196,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T04:55:44Z",
+      "time": "2026-12-01T05:05:04Z",
       "g": "m"
     },
     {
@@ -505,8 +505,8 @@
       "title": "مستكشف الأدوات المجانية",
       "dept": "tools",
       "level": "member",
-      "state": "running",
-      "time": "2026-12-01T04:55:28Z",
+      "state": "done",
+      "time": "2026-12-01T05:00:27Z",
       "g": "m"
     },
     {
