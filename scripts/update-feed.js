@@ -2,10 +2,32 @@
    Reads the ntfy topic named in app.js (STATUS_BASE). Takes only: which worker, done/blocked/running, and when.
    It never copies any text, job name or number from a message into feed.json (free text stays off). Writes only feed.json, only when something changed. */
 'use strict';
-var fs = require('fs'), path = require('path');
+var fs = require('fs'), path = require('path'), crypto = require('crypto');
 var ROOT = path.join(__dirname, '..');
 var AL = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7', 'rasha': 'j4', 'walid': 'm5', 'yasmin': 'm1', 'salwa': 't4', 'majed': 't5', 'sherif': 'q14', 'omar': 't1', 'mahmoud': 'c4', 'tarek': 'j3', 'noha': 'j1', 'kamel': 'r2', 'dina': 'v1', 'repair-review': 'q15' }; /* same map as AGENT_AL in app.js; tests/handoff-test.js keeps them equal */
 var FUTURE_MS = 5 * 60000;
+/* Signed status lines (Sharif's scheme). sig = hex(HMAC-SHA256(key, id|name|state|ts)) for a worker line and task|from|to|role|ts for a hop, ts in unix seconds,
+   within SIG_WINDOW_S of the message time. The key comes only from the STATUS_HMAC_KEY environment variable (or the opts argument in tests), never from a file.
+   REQUIRE_SIG false = log-only: lines are counted as signed, unsigned or bad and all are still accepted. true = enforce: only a good signature counts.
+   With no key set nothing is checked at all (forks and tests keep working). */
+var REQUIRE_SIG = false, SIG_WINDOW_S = 600;
+function sigOf(key, parts, ts) { return crypto.createHmac('sha256', key).update(parts.concat([String(ts)]).join('|')).digest('hex'); }
+/* 'ok' good signature, 'unsigned' no sig or ts, 'bad' wrong or stale. Both sides are compared as equal-length buffers. */
+function sigCheck(key, parts, b, msgTime) {
+  if (b.sig === undefined && b.ts === undefined) { return 'unsigned'; }
+  if (typeof b.sig !== 'string' || !/^[0-9a-f]{64}$/.test(b.sig) || typeof b.ts !== 'number' || !isFinite(b.ts) || Math.floor(b.ts) !== b.ts) { return 'bad'; }
+  if (Math.abs(msgTime - b.ts) > SIG_WINDOW_S) { return 'bad'; }
+  var want = Buffer.from(sigOf(key, parts, b.ts), 'hex'), got = Buffer.from(b.sig, 'hex');
+  return want.length === got.length && crypto.timingSafeEqual(want, got) ? 'ok' : 'bad';
+}
+/* Returns true when the line may count. opts: { key, require, counts }. */
+function sigGate(opts, parts, b, msgTime) {
+  var key = opts && typeof opts.key === 'string' ? opts.key : '';
+  if (!key) { return true; }
+  var v = sigCheck(key, parts, b, msgTime), c = opts.counts; if (c) { c[v === 'ok' ? 'signed' : v] = (c[v === 'ok' ? 'signed' : v] || 0) + 1; }
+  var req = opts.require === undefined ? REQUIRE_SIG : !!opts.require;
+  return v === 'ok' || !req;
+}
 var STATES = Object.assign(Object.create(null), { work: 'running', start: 'running', running: 'running', done: 'done', blocked: 'blocked', error: 'blocked' }); /* no prototype: toString, constructor and __proto__ are not states */
 
 function topicUrl(appSrc) {
@@ -13,7 +35,7 @@ function topicUrl(appSrc) {
   return m ? m[1] + '/json?poll=1&since=24h' : null;
 }
 /* One line per message. Anything that is not a plain message with a JSON body is dropped. */
-function parseStream(text) {
+function parseStream(text, opts) {
   var out = [];
   String(text || '').split('\n').forEach(function (line) {
     var m; try { m = JSON.parse(line); } catch (e) { return; }
@@ -24,6 +46,7 @@ function parseStream(text) {
     var st = typeof b.state === 'string' ? STATES[b.state] : undefined;
     if (typeof st !== 'string') { return; }
     if (!(typeof b.id === 'string' && b.id) && !(typeof b.name === 'string' && b.name)) { return; }
+    if (!sigGate(opts, [typeof b.id === 'string' ? b.id : '', typeof b.name === 'string' ? b.name : '', b.state], b, m.time)) { return; }
     out.push({ ms: m.time * 1000, id: typeof b.id === 'string' ? b.id.slice(0, 40) : '', name: typeof b.name === 'string' ? b.name.slice(0, 40) : '', state: st });
   });
   return out;
@@ -58,7 +81,7 @@ var ROLES = { maker: 0, review1: 1, review2: 2, review3: 3, review4: 4, review5:
 var NEXT_ROLE = ['review1', 'review2', 'review3', 'review4', 'review5', 'manager'];
 var TASK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 var MAX_TASKS = 30, PER_SENDER = 5, NEW_PER_RUN = 10;
-function parseHops(text) {
+function parseHops(text, opts) {
   var out = [];
   String(text || '').split('\n').forEach(function (line) {
     var m; try { m = JSON.parse(line); } catch (e) { return; }
@@ -70,6 +93,7 @@ function parseHops(text) {
     if (b.state !== undefined && b.state !== 'done') { return; }
     var from = typeof b.from === 'string' ? b.from.slice(0, 40) : '', to = typeof b.to === 'string' ? b.to.slice(0, 40) : '';
     if (!from || !to) { return; }
+    if (!sigGate(opts, [b.task, b.from, b.to, b.role], b, m.time)) { return; }
     out.push({ ms: m.time * 1000, task: b.task, role: b.role, from: from, to: to });
   });
   return out;
@@ -123,7 +147,7 @@ function normalizeTimes(feed) {
   (Array.isArray(out.tasks) ? out.tasks : []).forEach(function (t) { (Array.isArray(t.chain) ? t.chain : []).forEach(function (e) { fix(e, 'at'); }); });
   return { feed: out, changed: changed };
 }
-module.exports = { normalizeTimes: normalizeTimes, topicUrl: topicUrl, parseStream: parseStream, apply: apply, AL: AL, parseHops: parseHops, applyChain: applyChain };
+module.exports = { normalizeTimes: normalizeTimes, topicUrl: topicUrl, parseStream: parseStream, apply: apply, AL: AL, parseHops: parseHops, applyChain: applyChain, sigOf: sigOf, sigCheck: sigCheck, REQUIRE_SIG: REQUIRE_SIG };
 
 if (require.main === module) {
   var file = path.join(ROOT, 'feed.json'), url = topicUrl(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'));
@@ -131,7 +155,8 @@ if (require.main === module) {
   var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 20000);
   fetch(url, { signal: ctl.signal }).then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.text(); }).then(function (t) {
     clearTimeout(tm);
-    var old = JSON.parse(fs.readFileSync(file, 'utf8')), r = apply(old, parseStream(t), Date.now()), c = applyChain(r.feed, parseHops(t), Date.now()), nz = normalizeTimes(c.feed);
+    var old = JSON.parse(fs.readFileSync(file, 'utf8')), sg = { key: process.env.STATUS_HMAC_KEY || '', counts: { signed: 0, unsigned: 0, bad: 0 } }, hg = { key: sg.key, counts: { signed: 0, unsigned: 0, bad: 0 } }, r = apply(old, parseStream(t, sg), Date.now()), c = applyChain(r.feed, parseHops(t, hg), Date.now()), nz = normalizeTimes(c.feed);
+    console.log('feed: signatures ' + (sg.key ? 'checked (' + (REQUIRE_SIG ? 'enforcing' : 'log-only') + '), worker lines signed ' + sg.counts.signed + ', unsigned ' + sg.counts.unsigned + ', bad ' + sg.counts.bad + '; hop lines signed ' + hg.counts.signed + ', unsigned ' + hg.counts.unsigned + ', bad ' + hg.counts.bad : 'not checked (no key set)'));
     console.log('feed: ' + (r.changed ? r.n + ' workers updated' : 'workers unchanged') + ', ' + (c.changed ? c.n + ' tasks updated' : 'tasks unchanged'));
     if (r.changed || c.changed || nz.changed) { fs.writeFileSync(file, JSON.stringify(nz.feed, null, 2) + '\n'); }
   }).catch(function (e) { console.log('feed: skipped (' + (e && e.message ? e.message : 'error') + ')'); });
