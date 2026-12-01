@@ -12,7 +12,22 @@
   var WH = 4.2, PXc = 4.0, PZ = 4.8;
   /* ---------- building: all floors stacked, shell, garden, street, big TV, camera views ---------- */
   var pend = [], ext = [], curGlass = null, shellLevels = [], shellUp = null, tvS = null, followOn = true, wasFollow = false;
-  function statusOf(s) { var v = eff(s); return v === 'running' || v === 'working' ? ['شغّال دلوقتي', '#f4a340'] : (v === 'done' ? ['خلّص', '#4cc38a'] : (v === 'waiting' ? ['مستني', '#8aa4d6'] : ['مفيش مستجدّ', '#7b8aa3'])); }
+  function statusOf(s) { var v = eff(s); return v === 'running' || v === 'working' ? ['شغّال دلوقتي', '#f4a340'] : (v === 'done' ? ['خلّص', '#4cc38a'] : (v === 'waiting' ? ['مستني', '#8aa4d6'] : (v === 'blocked' ? ['واقف', '#f87171'] : ['مفيش مستجدّ', '#7b8aa3']))); }
+  /* Board motion: shapes only, no text. running = pulsing ring + bouncing dots (typing), waiting = turning arc + slow dots, blocked = blinking ring, done = check. tvPhase 0 draws everything still. */
+  var tvPhase = 0, tvLast = 0, tvReduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function tvMotion(x, v, cx, cy, fs, ph, col) {
+    var run = v === 'running' || v === 'working', r = fs * 0.28; x.save(); x.strokeStyle = col; x.lineWidth = Math.max(3, fs * 0.07);
+    if (run && ph) { var k = (ph * 1.4) % 1; x.globalAlpha = 0.75 * (1 - k); x.beginPath(); x.arc(cx, cy, r + k * fs * 0.32, 0, 7); x.stroke(); }
+    else if (v === 'waiting' && ph) { x.beginPath(); x.arc(cx, cy, r + fs * 0.12, ph * 2.4, ph * 2.4 + 2.2); x.stroke(); }
+    else if (v === 'blocked' && ph && Math.floor(ph * 2.5) % 2) { x.beginPath(); x.arc(cx, cy, r + fs * 0.14, 0, 7); x.stroke(); }
+    else if (v === 'done') { x.strokeStyle = '#0b1426'; x.lineWidth = Math.max(3, fs * 0.09); x.beginPath(); x.moveTo(cx - r * 0.5, cy); x.lineTo(cx - r * 0.12, cy + r * 0.42); x.lineTo(cx + r * 0.55, cy - r * 0.4); x.stroke(); }
+    x.restore();
+  }
+  function tvDots(x, v, dx, cy, fs, ph, col) {
+    var run = v === 'running' || v === 'working'; if (!run && v !== 'waiting') { return; }
+    x.save(); x.fillStyle = col; for (var i = 0; i < 3; i++) { var up = ph ? Math.max(0, Math.sin(ph * (run ? 9 : 3.5) - i * 0.9)) : 0; x.beginPath(); x.arc(dx + i * fs * 0.34, cy - up * fs * (run ? 0.22 : 0.1), fs * 0.09, 0, 7); x.fill(); } x.restore();
+  }
+  function tvAnimate(force) { if (tvS && !tvReduced && (force || (!document.hidden && curPreset !== 'building' && curPreset !== 'tower')) && tAll - tvLast > 0.125) { tvLast = tAll; tvPhase = tAll; drawTV(); } }
   function drawTV() {
     if (!tvS) { return; } var t = tvS, x = t.x, w = t.c.width, h = t.c.height, n = t.n;
     var list = n === 9 ? [staffBy.reem, staffBy.owner].filter(Boolean) : floorStaff(n);
@@ -27,10 +42,10 @@
     list.forEach(function (s, i) {
       t.rows.push({ name: s.name, status: statusOf(s)[0] });
       var c = Math.floor(i / per), r = i % per, rx = w - c * cw - 40, lx = w - (c + 1) * cw + 40, y = top + r * rh + rh / 2, st = statusOf(s);
-      x.fillStyle = st[1]; x.beginPath(); x.arc(rx - fs * 0.3, y, fs * 0.28, 0, 7); x.fill();
+      x.fillStyle = st[1]; x.beginPath(); x.arc(rx - fs * 0.3, y, fs * 0.28, 0, 7); x.fill(); tvMotion(x, eff(s), rx - fs * 0.3, y, fs, tvPhase, st[1]);
       x.textAlign = 'right'; x.fillStyle = '#ffffff'; x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(s.name || '', rx - fs * 0.85, y);
       if (cols === 1 && s.title) { var nw = x.measureText(s.name || '').width; x.fillStyle = '#9fb0c8'; x.font = '400 ' + Math.floor(fs * 0.72) + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(s.title, rx - fs * 0.85 - nw - 28, y); }
-      x.textAlign = 'left'; x.fillStyle = st[1]; x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(st[0], lx, y);
+      x.textAlign = 'left'; x.fillStyle = st[1]; x.font = '700 ' + fs + 'px system-ui,"Noto Kufi Arabic"'; x.fillText(st[0], lx, y); tvDots(x, eff(s), lx + x.measureText(st[0]).width + fs * 0.45, y, fs, tvPhase, st[1]);
     });
     t.tex.needsUpdate = true;
   }
@@ -199,7 +214,7 @@
     var f = isFem(s), lk = lookOf(s, idx || 0), h = hs(s.id), P = window.CharPalette;
     var suit = s.id === 'reem' ? 0x3a2342 : (s.id === 'owner' ? 0x14161b : P.SU[((idx || 0) * 3 + (h >> 3)) % P.SU.length]);
     var root = window.makeChar({ g: f ? 'f' : 'm', seed: (idx || 0) + (h % 3), fv: h % 7, skin: lk.skin, hair: lk.hair, suit: suit, hairStyle: (f ? ['long', 'bob', 'bun', 'pony'] : ['short', 'side', 'crop', 'wave'])[((idx || 0) + (h >> 2)) % 4] });
-    var sc = (lk.height / 1.76) * 1.0; root.scale.set(sc * (0.94 + ((h >> 7) % 6) * 0.025), sc, sc * (0.94 + ((h >> 7) % 6) * 0.025));
+    var sc = (lk.height / 1.76) * 1.12; root.scale.set(sc * (0.94 + ((h >> 7) % 6) * 0.025), sc, sc * (0.94 + ((h >> 7) % 6) * 0.025));
     var grp = new THREE.Group(); grp.add(root); var a = { s: s, grp: grp, inst: root, own: true, acts: {}, mode: '', look: lk, el: null, t: 0, pm: 'stand' };
     a.mixer = { update: function (dt) { a.t += dt; root.pose(a.pm, a.t); }, stopAllAction: function () {} }; root.pose('stand', 0);
     return a;
@@ -459,12 +474,48 @@
     else { tvPlace(); T = workView(F); }
     camT = T; if (snap || SNAP) { for (var p in T) { camS[p] = T[p]; } camT = null; } userT = -1e9;
   }
+function fitView(sl, port, asp, WH, D) {
+  /* sl: [{x,z}] seat slots. Pick who to frame, then find the narrowest fov / smallest distance at which every
+     person (desk width, head + label height) stays inside a safe window. The camera stays inside the glass. */
+  var pts = sl.slice(), cx = 0, i, fi;
+  for (i = 0; i < pts.length; i++) { cx += pts[i].x; } cx = pts.length ? cx / pts.length : 12;
+  if (port && pts.length > 4) { pts.sort(function (a, b) { return Math.abs(a.x - cx) - Math.abs(b.x - cx); }); pts = pts.slice(0, 4); }
+  var xs = 0, zs = 0; for (i = 0; i < pts.length; i++) { xs += pts[i].x; zs += pts[i].z; }
+  var tx = pts.length ? xs / pts.length : 12, tz = pts.length ? zs / pts.length : D * 0.34, ty = port ? 1.4 : 1.5;
+  var pitch = 0.30, hw = 0.88, top = 0.82, bot = port ? -0.55 : -0.68, zcap = D - 0.8;
+  var fovs = [52, 58, 64, 70, 76], pick = null;
+  for (fi = 0; fi < fovs.length && !pick; fi++) {
+    var th = Math.tan(fovs[fi] * Math.PI / 360), d;
+    for (d = 4; d <= 13.5; d += 0.1) {
+      var sp = Math.sin(pitch), cp = Math.cos(pitch), py = ty + d * sp, pz = tz + d * cp, ok = true;
+      if (pz > zcap) { break; }
+      for (i = 0; i < pts.length && ok; i++) {
+        [[-2.6, 0], [2.6, 0], [-2.0, 2.5], [2.0, 2.5], [0, 0], [0, 1.2]].forEach(function (c, j) {
+          var rz = pts[i].z + (j === 5 ? 1.0 : 0) - pz, rx = pts[i].x + c[0] - tx, ry = c[1] - py;
+          var depth = ry * -sp + rz * -cp, upv = ry * cp + rz * -sp;
+          if (depth <= 0.1) { ok = false; return; }
+          var nx = rx / (depth * th * asp), ny = upv / (depth * th);
+          if (Math.abs(nx) > hw || ny > top || ny < bot) { ok = false; }
+        });
+      }
+      if (ok) { pick = { fov: fovs[fi], dist: d }; break; }
+    }
+  }
+  if (!pick) { pick = { fov: 76, dist: Math.min(13.5, Math.max(4, (zcap - tz) / Math.cos(pitch))) }; }
+  pitch = Math.min(0.30, Math.asin(Math.min(0.95, (WH - 1.3 - ty) / pick.dist)));
+  return { tx: tx, ty: ty, tz: tz, yaw: 0, pitch: pitch, dist: pick.dist, fov: pick.fov };
+}
   function workView(F) {
-    var W = F.W, D = F.D, tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
-    if (F.v === 'exec') { if (innerWidth / innerHeight < 1.1) { tx = 30; tz = 4.8; px = 30; pz = D - 3.8; py = 2.3; } else { tx = W * 0.5; tz = D * 0.3; px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; } }
-    if (F.v !== 'exec' && innerWidth / innerHeight < 1.1) { var sx = 0, sn = 0; Object.keys(slotsBy).forEach(function (k) { sx += slotsBy[k].x; sn++; }); if (sn) { tx = sx / sn; } px = tx; pz = D + 1.2; py = 3.4; tz = D * 0.4; }
-    var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    return { tx: tx, ty: (F.v !== 'exec' && innerWidth / innerHeight < 1.1) ? 1.6 : 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: F.v === 'exec' ? (innerWidth / innerHeight < 1.1 ? 72 : 58) : (innerWidth / innerHeight < 1.1 ? 44 : 48), base: true };
+    var W = F.W, D = F.D, port = innerWidth / innerHeight < 1.1;
+    if (F.v === 'exec') {
+      var tx = W * 0.5, tz = D * 0.3, px = W * 0.42, pz = D + 2.5, py = 2.2;
+      if (port) { tx = 30; tz = 4.8; px = 30; pz = D - 3.8; py = 2.3; } else { px = W * 0.5; pz = D + 4.5; py = 3.4; tz = D * 0.4; }
+      var dx = px - tx, dz = pz - tz, dy = py - 1.0, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      return { tx: tx, ty: 1.0, tz: tz, yaw: Math.atan2(dx, dz), pitch: Math.asin(dy / dist), dist: dist, fov: port ? 72 : 58, base: true };
+    }
+    var sl = Object.keys(slotsBy).map(function (k) { return { x: slotsBy[k].x, z: slotsBy[k].z }; });
+    var fv = fitView(sl, port, innerWidth / innerHeight, WH, D);
+    fv.base = true; return fv;
   }
   var avoidSel = ['#fl button', '#bar button', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet.open', '.nx-sheet.open'];
   var frameN = 0, ray = new THREE.Raycaster(), vtmp = new THREE.Vector3();
@@ -667,7 +718,7 @@
     });
     chains = chains.filter(function (C) { return C.st !== 'done'; });
   }
-  window.Office3D = { setSay: setSay, getSay: getSay, _sayEl: function () { var a = actors.owner; return a && a.say ? { text: a.say.textContent, shown: a.say.style.display !== 'none', html: a.say.innerHTML } : null; }, _trip: function (a, b, e) { var q = legs(a, b, e !== false); return JSON.stringify(q ? q.map(function (s) { return s.kind; }) : null); }, _ids: function (n) { return JSON.stringify(floorStaff(n).map(function (s) { return s.id; })); }, _elev: function () { return JSON.stringify({ f: EL.f, goal: EL.goal, res: !!EL.res, ride: !!EL.ride, shaft: ST.el, hole: ST.n > 1 ? holeOf(ST.n) : null }); }, _setEl: function (f, g) { EL.f = f; EL.goal = g == null ? f : g; elUpdate(0); }, _tickEl: function (sec) { var D = 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { elUpdate(D); } return EL.f; }, _doors: function (k) { return elOpen(k); }, _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _scr: function (id) { var a = actors[id]; return a ? scrOf(a) : null; }, _pills: function () { var out = {}; Object.keys(actors).forEach(function (k) { var a = actors[k]; out[k] = { pill: a.el ? (a.el.style.display === 'none' ? 'hidden' : 'visible') : 'none', why: a.el ? (a.el.dataset.why || '') : '' }; }); return out; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); if (EL.res && walks.indexOf(EL.res) < 0) { EL.res = null; EL.ride = false; } elUpdate(D); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, follow: function (b) { followOn = !!b; if (!followOn && wasFollow) { wasFollow = false; applyPreset('work'); } return followOn; }, isFollow: function () { return followOn; }, _stack: function () { return JSON.stringify(shellLevels); }, _tv: function () { return JSON.stringify(tvS ? { n: tvS.n, rows: tvS.rows } : null); }, _seg: function (sg) { var q = segPoints(sg); return JSON.stringify(q); }, _stairInfo: function () { return JSON.stringify({ n: ST.n, rise: ST.rise, cz: ST.cz, hole: ST.n > 1 ? holeOf(ST.n) : null, door: ST.door, lanes: [lane(1), lane(2)], slots: Object.keys(slotsBy) }); }, _staffCount: function (n) { return n === 9 ? 2 : floorStaff(n).length; }, _camSet: function (o) { camT = null; for (var k in o) { camS[k] = o[k]; } stepCam(0.001); }, _tvFit: function () { if (!tvS || !tvS.grp) { return null; } stepCam(0.001); cam.updateMatrixWorld(); var m = 0, g = tvS.grp.position; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { var v = new THREE.Vector3(g.x + c[0] * tvS.tw / 2, g.y + c[1] * tvS.th / 2, g.z).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); }); return m; }, _cam: function () { return JSON.stringify([camS, cam.position.toArray()]); }, tvInfo: function () { return tvS ? { n: tvS.n } : null; }, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
+  window.Office3D = { setSay: setSay, getSay: getSay, _sayEl: function () { var a = actors.owner; return a && a.say ? { text: a.say.textContent, shown: a.say.style.display !== 'none', html: a.say.innerHTML } : null; }, _trip: function (a, b, e) { var q = legs(a, b, e !== false); return JSON.stringify(q ? q.map(function (s) { return s.kind; }) : null); }, _ids: function (n) { return JSON.stringify(floorStaff(n).map(function (s) { return s.id; })); }, _elev: function () { return JSON.stringify({ f: EL.f, goal: EL.goal, res: !!EL.res, ride: !!EL.ride, shaft: ST.el, hole: ST.n > 1 ? holeOf(ST.n) : null }); }, _setEl: function (f, g) { EL.f = f; EL.goal = g == null ? f : g; elUpdate(0); }, _tickEl: function (sec) { var D = 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { elUpdate(D); } return EL.f; }, _doors: function (k) { return elOpen(k); }, _inFrame: function (id) { var a = actors[id]; if (!a) { return false; } cam.updateMatrixWorld(); var v = new THREE.Vector3(a.grp.position.x, a.grp.position.y + 1.0, a.grp.position.z).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; }, addAvoid: function (sel) { if (typeof sel === 'string' && avoidSel.indexOf(sel) < 0) { avoidSel.push(sel); } }, _frames: function () { return frameN; }, _labels: function () { stepCam(0.01); labelsPass(); }, _tasks: feedTasks, _hops: function () { return hopCount; }, _scr: function (id) { var a = actors[id]; return a ? scrOf(a) : null; }, _pills: function () { var out = {}; Object.keys(actors).forEach(function (k) { var a = actors[k]; out[k] = { pill: a.el ? (a.el.style.display === 'none' ? 'hidden' : 'visible') : 'none', why: a.el ? (a.el.dataset.why || '') : '' }; }); return out; }, _says: function () { return walks.map(function (w) { return w.say; }); }, _setFeed: setFeed, _eff: eff, _counts: function () { return [].map.call(flEl.children, function (b) { return b.querySelector('small').textContent; }); }, _pill: function (s) { return mkPill(s, false); }, _log: function (a) { logLine(a); }, step: function (sec) { var D = sec > 40 ? 0.2 : 0.05, n = Math.round(sec / D); for (var i = 0; i < n; i++) { tAll += D; chainStep(D); walks.forEach(function (x) { stepWalk(x, D); }); walks = walks.filter(function (x) { return !x.done; }); if (EL.res && walks.indexOf(EL.res) < 0) { EL.res = null; EL.ride = false; } elUpdate(D); } Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); }); tvAnimate(true); }, focusFloor: function (n) { buildFloor(n); applyPreset('work'); }, floorOfPerson: function (id) { var p = staffBy[id]; return id === 'reem' || id === 'owner' ? 9 : (p ? p.floor : 0); }, focusPerson: function (id) { var n = (id === 'reem' || id === 'owner') ? 9 : (staffBy[id] && staffBy[id].floor); if (!n) { return false; } if (curFloor !== n) { buildFloor(n); } whenChars(function () { var a = actors[id]; if (!a) { return; } var p = a.grp.position; camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.3, dist: 5, fov: 48 }; userT = -1e9; }); return true; }, setFloor: function (n) { buildFloor(n); applyPreset('work'); }, preset: applyPreset, follow: function (b) { followOn = !!b; if (!followOn && wasFollow) { wasFollow = false; applyPreset('work'); } return followOn; }, isFollow: function () { return followOn; }, _stack: function () { return JSON.stringify(shellLevels); }, _tvSnap: function () { return tvS ? tvS.c.toDataURL() : ''; }, _tvPhase: function (v) { tvPhase = v; drawTV(); return tvS ? tvS.c.toDataURL() : ''; }, _tv: function () { return JSON.stringify(tvS ? { n: tvS.n, rows: tvS.rows } : null); }, _seg: function (sg) { var q = segPoints(sg); return JSON.stringify(q); }, _stairInfo: function () { return JSON.stringify({ n: ST.n, rise: ST.rise, cz: ST.cz, hole: ST.n > 1 ? holeOf(ST.n) : null, door: ST.door, lanes: [lane(1), lane(2)], slots: Object.keys(slotsBy) }); }, _staffCount: function (n) { return n === 9 ? 2 : floorStaff(n).length; }, _camSet: function (o) { camT = null; for (var k in o) { camS[k] = o[k]; } stepCam(0.001); }, _tvFit: function () { if (!tvS || !tvS.grp) { return null; } stepCam(0.001); cam.updateMatrixWorld(); var m = 0, g = tvS.grp.position; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { var v = new THREE.Vector3(g.x + c[0] * tvS.tw / 2, g.y + c[1] * tvS.th / 2, g.z).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); }); return m; }, _cam: function () { return JSON.stringify([camS, cam.position.toArray()]); }, tvInfo: function () { return tvS ? { n: tvS.n } : null; }, walk: startWalk, chain: runChain, actors: function () { return actors; }, walks: function () { return walks; }, nudge: function (y, z) { OFS.y = y; OFS.z = z; Object.keys(actors).forEach(function (k) { if (actors[k].slot) { placeSeated(actors[k], actors[k].slot); } }); }, shot: function () { return renderer.domElement.toDataURL('image/png'); } };
   document.getElementById('bTop').onclick = function () { applyPreset('top'); }; document.getElementById('bWork').onclick = function () { applyPreset('work'); };
   document.getElementById('bLounge').onclick = function () { applyPreset('lounge'); }; document.getElementById('bStairs').onclick = function () { applyPreset('stairs'); };
   if (DEMO) { document.getElementById('test').style.display = 'block'; }
@@ -688,6 +739,7 @@
     elUpdate(dt);
     if (Date.now() - trafficLast > 60000) { trafficRefresh(); }
     Object.keys(actors).forEach(function (k) { typing(actors[k], tAll); });
+    tvAnimate(false);
     renderer.render(scene, cam);
     labelsPass();
 
