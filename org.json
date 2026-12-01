@@ -151,15 +151,6 @@
           "accent": "#f4511e",
           "people": [
             {
-              "id": "blogger",
-              "live": [
-                "blogger"
-              ],
-              "name": "ليلى",
-              "role": "مقالات بلوجر",
-              "accent": "#f4511e"
-            },
-            {
               "id": "v1",
               "live": [
                 "v1",

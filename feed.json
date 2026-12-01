@@ -70,16 +70,6 @@
       "g": "m"
     },
     {
-      "id": "c3",
-      "name": "ليلى",
-      "title": "مقالات بلوجر",
-      "dept": "content",
-      "level": "specialist",
-      "state": "running",
-      "time": "2026-11-26T13:56:00Z",
-      "g": "f"
-    },
-    {
       "id": "c4",
       "name": "محمود",
       "title": "ردود تعليقات يوتيوب",
@@ -87,16 +77,6 @@
       "level": "specialist",
       "state": "running",
       "time": "2026-12-01T18:21:06Z",
-      "g": "m"
-    },
-    {
-      "id": "c5",
-      "name": "نادر",
-      "title": "العناوين والأوصاف",
-      "dept": "content",
-      "level": "specialist",
-      "state": "waiting",
-      "time": "2026-11-26T13:56:00Z",
       "g": "m"
     },
     {

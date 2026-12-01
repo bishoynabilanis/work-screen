@@ -22,11 +22,16 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
   /* the live feed.json goes stale when agents stop posting, so pin the states instead of relying on them: c2 running with a fresh time, c1 with no state */
   await ev("fetch('../feed.json').then(function(r){return r.json();}).then(function(f){var t=new Date().toISOString();f.staff.forEach(function(s){if(s.id==='c2'){s.state='running';s.time=t;}if(s.id==='c1'){s.state='';}});Office3D._setFeed(f);return 1;})");
   await sleep(1500);
-  var out = await ev('(function(){var ids=JSON.parse(Office3D._ids(4));return JSON.stringify({ids:ids,glow:ids.map(function(i){return Office3D._glow(i);})});})()');
-  var j = JSON.parse(out || '{"ids":[],"glow":[]}');
+  var out, j, dark = function (g) { return [16, 8, 0].every(function (sh) { return ((parseInt(g, 16) >> sh) & 255) <= 0x50; }); };
+  for (var tries = 0; tries < 30; tries++) { /* the colours ease toward their state: poll up to 30 s, a slow headless frame rate is not a failure */
+    out = await ev('(function(){var ids=JSON.parse(Office3D._ids(4));return JSON.stringify({ids:ids,glow:ids.map(function(i){return Office3D._glow(i);})});})()');
+    j = JSON.parse(out || '{"ids":[],"glow":[]}');
+    if (j.glow.some(dark)) { break; }
+    await sleep(1000);
+  }
   console.log('floor 4 glows: ' + JSON.stringify(j));
   chk(j.ids.length > 0 && j.glow.every(function (g) { return typeof g === 'string' && /^[0-9a-f]{6}$/.test(g); }), 'every seated person on the floor has a screen colour');
-  chk(j.glow.some(function (g) { return g === '23262c'; }), 'a person with no state has a dark screen (23262c)');
+  chk(j.glow.some(dark), 'a person with no state has a dark screen (near 23262c; the colour eases, so allow a slow headless frame rate)');
   chk(j.glow.some(function (g) { var r = parseInt(g.slice(0, 2), 16), gg = parseInt(g.slice(2, 4), 16), b = parseInt(g.slice(4, 6), 16); return gg > r + 30 && gg > b; }), 'a running person has a green screen');
   done(fails ? 1 : 0, fails ? 'next-screenglow-browser FAIL ' + fails : 'next-screenglow-browser PASS');
 })().catch(function (e) { done(1, 'next-screenglow-browser FAIL: ' + e.message); });

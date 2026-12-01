@@ -1119,6 +1119,6 @@ function fitView(sl, port, asp, WH, D, cap) {
     setInterval(function () { loadFeed(); }, 30000);
   });
   function startDemo() {
-    runChain({ title: 'منشور فيسبوك', chain: [{ who: 'c2' }, { who: 'c3', say: 'خلصت المسودة، راجعيها يا ليلى' }, { who: 'c6', say: 'راجعتها، بعتها للتدقيق' }, { who: 'reem', say: 'تمام، هسلمها للمالك' }, { who: 'owner', say: 'اتفضل، المنشور جاهز' }] });
+    runChain({ title: 'منشور فيسبوك', chain: [{ who: 'c2' }, { who: 'c4', say: 'خلصت المسودة، راجعيها يا محمود' }, { who: 'c6', say: 'راجعتها، بعتها للتدقيق' }, { who: 'reem', say: 'تمام، هسلمها للمالك' }, { who: 'owner', say: 'اتفضل، المنشور جاهز' }] });
   }
 })();
