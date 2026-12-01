@@ -610,7 +610,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     });
     walks.forEach(function (x) { var a = x.actor; if (a && a.hidden) { if (x.bubble) { x.bubble.style.display = 'none'; } if (x.tagEl) { x.tagEl.style.display = 'none'; } } });
   }
-  var followMode = 'active', fmT = 0, fmId = null;
+  var followMode = 'off', fmT = 0, fmId = null;
   function setFollowMode(m) { followMode = (m === 'team' || m === 'active') ? m : 'off'; followOn = followMode === 'active'; fmId = null; fmT = 0; if (followMode === 'off' && wasFollow) { wasFollow = false; applyPreset('work'); } return followMode; }
   function runningOf(id) { var s = staffBy[id]; return !!s && (eff(s) === 'running' || eff(s) === 'working'); }
   function modeTick() {
