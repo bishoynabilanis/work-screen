@@ -110,7 +110,20 @@ function applyChain(feed, hops, nowMs) {
   var changed = JSON.stringify(tasks) !== before;
   return { feed: out, changed: changed, n: changed ? 1 : 0 };
 }
-module.exports = { topicUrl: topicUrl, parseStream: parseStream, apply: apply, AL: AL, parseHops: parseHops, applyChain: applyChain };
+/* Rewrites every stored time (updated, staff time, chain at) to one format, UTC with Z, same instant. A value that does not parse is left alone. Returns { feed, changed }. */
+function normalizeTimes(feed) {
+  var out = JSON.parse(JSON.stringify(feed)), changed = false;
+  function fix(o, k) {
+    var v = o && o[k]; if (typeof v !== 'string' || !v) { return; }
+    var ms = Date.parse(v); if (!(ms > 0)) { return; }
+    var z = isoS(ms); if (z !== v) { o[k] = z; changed = true; }
+  }
+  fix(out, 'updated');
+  (Array.isArray(out.staff) ? out.staff : []).forEach(function (s) { fix(s, 'time'); });
+  (Array.isArray(out.tasks) ? out.tasks : []).forEach(function (t) { (Array.isArray(t.chain) ? t.chain : []).forEach(function (e) { fix(e, 'at'); }); });
+  return { feed: out, changed: changed };
+}
+module.exports = { normalizeTimes: normalizeTimes, topicUrl: topicUrl, parseStream: parseStream, apply: apply, AL: AL, parseHops: parseHops, applyChain: applyChain };
 
 if (require.main === module) {
   var file = path.join(ROOT, 'feed.json'), url = topicUrl(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'));
@@ -118,8 +131,8 @@ if (require.main === module) {
   var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 20000);
   fetch(url, { signal: ctl.signal }).then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.text(); }).then(function (t) {
     clearTimeout(tm);
-    var old = JSON.parse(fs.readFileSync(file, 'utf8')), r = apply(old, parseStream(t), Date.now()), c = applyChain(r.feed, parseHops(t), Date.now());
+    var old = JSON.parse(fs.readFileSync(file, 'utf8')), r = apply(old, parseStream(t), Date.now()), c = applyChain(r.feed, parseHops(t), Date.now()), nz = normalizeTimes(c.feed);
     console.log('feed: ' + (r.changed ? r.n + ' workers updated' : 'workers unchanged') + ', ' + (c.changed ? c.n + ' tasks updated' : 'tasks unchanged'));
-    if (r.changed || c.changed) { fs.writeFileSync(file, JSON.stringify(c.feed, null, 2) + '\n'); }
+    if (r.changed || c.changed || nz.changed) { fs.writeFileSync(file, JSON.stringify(nz.feed, null, 2) + '\n'); }
   }).catch(function (e) { console.log('feed: skipped (' + (e && e.message ? e.message : 'error') + ')'); });
 }

@@ -17,6 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node tests/feed-test.js
+      - run: node tests/feed-time-test.js
       - run: node tests/chain-test.js
       - run: node scripts/update-feed.js
       - run: node scripts/update-weather.js
