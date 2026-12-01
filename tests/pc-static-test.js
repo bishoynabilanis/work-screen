@@ -14,6 +14,6 @@ ck('floor name is a sign above the TV, not on the floor',/zt.userData.floorSign 
 ck('desk front panel sits out and above the legs',/0\.57, 0\.26\)/.test(src));
 ck('desk top is a real desk size (1.6 x 0.8, not the old 2.9 x 1.1)',/B\(d, 1\.6, 0\.08, 0\.8, deskTopM/.test(src)&&!/B\(d, 2\.9, 0\.08, 1\.1, deskTopM/.test(src));
 ck('desk spacing is 3.0 m between desk centres',/PXc = 3\.0/.test(src));
-ck('carpet is warm stone, not the department colour; one blue edge only',/color: 0xd9d2c5/.test(src)&&!/color: acc, transparent: true, opacity: 0\.85/.test(src));
+ck('carpet is warm stone, not the department colour; one blue edge only',/color: 0xbfb5a2/.test(src)&&!/color: acc, transparent: true, opacity: 0\.85/.test(src));
 ck('each desk has a light pool',/lightPool\(d\)/.test(src));
 process.exit(bad?1:0);
