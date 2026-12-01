@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T05:55:25Z",
+  "updated": "2026-12-01T05:59:16Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -496,7 +496,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T05:29:47Z",
+      "time": "2026-12-01T05:59:16Z",
       "g": "m"
     },
     {
@@ -505,8 +505,8 @@
       "title": "مستكشف الأدوات المجانية",
       "dept": "tools",
       "level": "member",
-      "state": "running",
-      "time": "2026-12-01T05:52:52Z",
+      "state": "done",
+      "time": "2026-12-01T05:56:37Z",
       "g": "m"
     },
     {
