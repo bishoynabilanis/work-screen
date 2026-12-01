@@ -18,9 +18,10 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
   var ready = false; for (var k = 0; k < 80 && !ready; k++) { await sleep(500); ready = await ev('!!window.__ready'); }
   var fails = 0; function chk(c, m) { if (!c) { fails++; console.log('FAIL: ' + m); } }
   chk(ready, 'the scene is ready'); if (!ready) { done(1, 'ambient-nofollow-browser FAIL: not ready'); }
-  var amb = null; for (var q = 0; q < 90 && !amb; q++) { await sleep(1000); amb = await ev('(function(){var w=Office3D.walks().filter(function(x){return x.ambient&&!x.done;})[0];return w?JSON.stringify({follow:w.follow,who:w.who}):null;})()'); }
+  await ev("fetch('../feed.json').then(function(r){return r.json();}).then(function(f){var t=new Date().toISOString();f.staff.forEach(function(s){s.state='running';s.time=t;});Office3D._setFeed(f);return 1;})");
+  var amb = null; for (var q = 0; q < 90 && !amb; q++) { await sleep(1000); amb = await ev('(function(){var w=Office3D.walks().filter(function(x){return (x.ambient||x.cycle)&&!x.done;})[0];return w?JSON.stringify({follow:w.follow,who:w.who}):null;})()'); }
   console.log('ambient walk seen: ' + amb);
-  chk(!!amb, 'an ambient walk started within 90 s');
+  chk(!!amb, 'a background walk (work cycle) started within 90 s');
   if (amb) { chk(JSON.parse(amb).follow === false, 'the ambient walk has follow=false'); }
   var f0 = await ev('Office3D._cam()'); await sleep(3000); var f1 = await ev('Office3D._cam()');
   var c0 = JSON.parse(f0)[0], c1 = JSON.parse(f1)[0];
