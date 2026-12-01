@@ -23,7 +23,7 @@ var bd = Quality.create({ steps: ['a'], onStep: function () { throw new Error('x
 var o2 = fs.readFileSync(path.join(__dirname, '../next/office-next.js'), 'utf8'), h2 = fs.readFileSync(path.join(__dirname, '../next/combined.html'), 'utf8');
 if (B === '5') { o2 = o2.replace('QG.frame(performance.now());', ''); }
 ck('frame() feeds the governor', /if \(QG\) \{ QG\.frame\(performance\.now\(\)\); \}/.test(o2));
-ck('steps: pixel ratio, pixel ratio 1, shadows', /'pr', 'pr1', 'shadows'/.test(o2) && /nm === 'shadows'/.test(o2));
+ck('steps: post-processing first, then pixel ratio, pixel ratio 1, shadows', /'post', 'pr', 'pr1', 'shadows'/.test(o2) && /nm === 'shadows'/.test(o2) && /nm === 'post'/.test(o2));
 ck('?q=off disables it', /Q\.get\('q'\) === 'off'/.test(o2));
 ck('combined.html loads quality.js before the scene', h2.indexOf('quality.js') > 0 && h2.indexOf('quality.js') < h2.indexOf('office-next.js'));
 ck('no network or storage in quality.js', !/fetch|XMLHttpRequest|sendBeacon|localStorage|sessionStorage/.test(fs.readFileSync(path.join(__dirname, '../next/quality.js'), 'utf8')));
