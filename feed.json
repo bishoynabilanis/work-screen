@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T09:29:17Z",
+  "updated": "2026-12-01T09:50:43Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -86,7 +86,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T09:09:18Z",
+      "time": "2026-12-01T09:39:57Z",
       "g": "m"
     },
     {
@@ -125,8 +125,8 @@
       "title": "رصد الترندات",
       "dept": "trend",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-01T09:29:17Z",
+      "state": "running",
+      "time": "2026-12-01T09:37:32Z",
       "g": "m"
     },
     {
@@ -176,7 +176,7 @@
       "dept": "jessica",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-01T06:50:39Z",
+      "time": "2026-12-01T09:50:43Z",
       "g": "f"
     },
     {
@@ -196,7 +196,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T09:07:37Z",
+      "time": "2026-12-01T09:38:00Z",
       "g": "m"
     },
     {
@@ -245,8 +245,8 @@
       "title": "تقارير القنوات",
       "dept": "seo",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-01T09:10:01Z",
+      "state": "done",
+      "time": "2026-12-01T09:46:10Z",
       "g": "f"
     },
     {
@@ -306,7 +306,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-01T09:14:24Z",
+      "time": "2026-12-01T09:45:11Z",
       "g": "f"
     },
     {
@@ -326,7 +326,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-01T08:32:36Z",
+      "time": "2026-12-01T09:33:11Z",
       "g": "m"
     },
     {
@@ -336,7 +336,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-01T08:35:14Z",
+      "time": "2026-12-01T09:35:59Z",
       "g": "f"
     },
     {
@@ -506,7 +506,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-01T09:21:16Z",
+      "time": "2026-12-01T09:41:32Z",
       "g": "m"
     },
     {
