@@ -120,7 +120,7 @@ chk(/if \(!changed\) \{ recheckStale\(\); \}/.test(app) && /\.catch\(function \(
 // workflow
 chk(/cron: '\*\/15 \* \* \* \*'/.test(wf), 'workflow runs every 15 minutes');
 chk(/git add feed\.json weather\.json\n/.test(wf) && !/git add (-A|\.|--all)/.test(wf), 'workflow adds only feed.json and weather.json');
-chk(!/secrets\./.test(wf) && /permissions:\s*\n\s*contents: write/.test(wf), 'workflow uses no stored secret, only the built-in contents permission');
+chk((wf.match(/secrets\.[A-Za-z0-9_]+/g) || []).every(function (x) { return x === 'secrets.STATUS_HMAC_KEY'; }) && (wf.match(/secrets\./g) || []).length <= 1 && /node scripts\/update-feed\.js\n\s+env:\n\s+STATUS_HMAC_KEY: \$\{\{ secrets\.STATUS_HMAC_KEY \}\}\n/.test(wf.replace(/secrets\.STATUS_HMAC_KEY/, 'secrets.STATUS_HMAC_KEY')) && /permissions:\s*\n\s*contents: write/.test(wf), 'workflow uses only the one status signing secret (on the update-feed step) and the built-in contents permission');
 chk(/node tests\/feed-test\.js/.test(wf) && wf.indexOf('node tests/feed-test.js') < wf.indexOf('node scripts/update-feed.js'), 'workflow runs the tests before it updates anything');
 chk(/git diff --cached --quiet && exit 0/.test(wf), 'workflow commits only when something changed');
 console.log(fails ? 'feed-test FAIL ' + fails + ' of ' + n : 'feed-test PASS ' + n + ' checks'); process.exit(fails ? 1 : 0);
