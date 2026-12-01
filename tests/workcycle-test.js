@@ -1,13 +1,14 @@
-/* Run: node tests/workcycle-test.js   (WCBAD=1..5 must FAIL)  1 walker is not on the viewed floor, 2 anybody starts a cycle (not only working people), 3 ignores busy, 4 no limit on cycles at once, 5 hands to nobody different (self) */
+/* Run: node tests/workcycle-test.js   (WCBAD=1..6 must FAIL)  1 walker is not on the viewed floor, 2 anybody starts a cycle (not only working people), 3 ignores busy, 4 no limit on cycles at once, 5 hands to the wrong person (not the next one in the chain), 6 the chain restarts every time (the receiver is not the next giver) */
 'use strict';
 var fs = require('fs'), path = require('path'), bad = process.env.WCBAD, fails = 0, n = 0;
 function chk(c, m) { n++; if (!c) { fails++; console.log('FAIL: ' + m); } }
 var src = fs.readFileSync(path.join(__dirname, '../next/workcycle.js'), 'utf8');
 if (bad === '1') { src = src.replace('p.floor === ctx.curFloor &&', ''); }
-if (bad === '2') { src = src.replace('return p.running;', 'return true;'); }
-if (bad === '3') { src = src.replace('!ctx.busy[p.id]', 'true'); }
+if (bad === '2') { src = src.replace('p.floor === ctx.curFloor && p.running', 'p.floor === ctx.curFloor'); }
+if (bad === '3') { src = src.replace('ctx.busy[from.id] || ctx.busy[to.id] ||', ''); }
 if (bad === '4') { src = src.replace('ctx.active >= MAX_ACTIVE ||', ''); }
-if (bad === '5') { src = src.replace('p.id !== from.id; });\n    var to', 'true; });\n    var to'); }
+if (bad === '5') { src = src.replace('((at >= 0 ? at : 0) + 1) % order.length', '0'); }
+if (bad === '6') { src = src.replace('s.last = to.id;', 's.last = null;'); }
 var m = { exports: {} }; new Function('module', 'self', src)(m, {}); var W = m.exports;
 var staff = []; [1, 2, 4].forEach(function (f) { for (var i = 0; i < 5; i++) { staff.push({ id: 'f' + f + 'p' + i, floor: f, dept: 'd' + f, running: i < 2 }); } });
 var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
@@ -18,7 +19,10 @@ var by = {}; staff.forEach(function (p) { by[p.id] = p; });
 chk(picks.every(function (r) { return by[r.from].floor === 2 && by[r.to].floor === 2; }), 'both people are on the viewed floor');
 chk(picks.every(function (r) { return by[r.from].running; }), 'only working people start a cycle');
 chk(picks.every(function (r) { return r.from !== r.to; }), 'never hands to self');
-chk(picks.every(function (r) { return by[r.to].dept === by[r.from].dept; }), 'hands to a colleague of the same team when there is one');
+var ids = staff.filter(function (p) { return p.floor === 2 && p.running; }).map(function (p) { return p.id; }).sort();
+chk(picks.every(function (r) { return ids.indexOf(r.to) === (ids.indexOf(r.from) + 1) % ids.length; }), 'it is a chain: each hands to the NEXT working person in the fixed order');
+chk(picks.every(function (r, i) { return i === 0 || r.from === picks[i - 1].to; }), 'the receiver is the next giver (the work moves on, no random pairs)');
+chk(picks.every(function (r, i) { return i === 0 || r.prev === picks[i - 1].from; }), 'each link knows who gave him the work (' + JSON.stringify(picks[1]) + ')');
 var s2 = W.start(0), calm = [{ id: 'a', floor: 2, dept: 'x', running: false }, { id: 'b', floor: 2, dept: 'x', running: false }];
 chk(W.tick(s2, 99999, { staff: calm, curFloor: 2, busy: {}, active: 0, rnd: rnd }) === null, 'nobody working means no walk');
 var s3 = W.start(0); var busy = {}; staff.forEach(function (p) { busy[p.id] = true; });
