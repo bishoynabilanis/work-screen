@@ -44,6 +44,7 @@ ctx.window.Office3D = { has: function (id) { return id === 'owner'; } };
 chk(ctx.HE('owner') === true && ctx.HE('mgr') === true && ctx.HE('j4') === true && ctx.HE('zz') === false, 'with an owner room: owner, manager and desks are valid ends, strangers are not');
 var UA = new Function('module', 'require', 'process', '__dirname', upd + '\n return 0;'), mod = { exports: {} }; UA(mod, require, { exit: function () {}, argv: [] }, path.join(root, 'scripts'));
 chk(JSON.stringify(Object.keys(mod.exports.AL).sort().map(function (k) { return k + ':' + mod.exports.AL[k]; })) === JSON.stringify(Object.keys(ctx.AL).sort().map(function (k) { return k + ':' + ctx.AL[k]; })), 'app map and feed-script map have the same pairs');
+chk(mod.exports.AL['tamer'] === 't6' && ctx.AL['tamer'] === 't6', 'tamer maps to t6 in both maps');
 ['rasha:j4', 'walid:m5', 'yasmin:m1', 'salwa:t4', 'majed:t5', 'sherif:q14', 'omar:t1', 'mahmoud:c4', 'tarek:j3', 'noha:j1', 'kamel:r2', 'dina:v1'].forEach(function (p) { var k = p.split(':'); chk(ctx.AL[k[0]] === k[1], k[0] + ' maps to ' + k[1]); });
 var ids = {}; feed.staff.forEach(function (s) { ids[s.id] = s; });
 Object.keys(ctx.AL).forEach(function (k) { chk(!!ids[ctx.AL[k]], k + ' points at a real desk (' + ctx.AL[k] + ')'); });

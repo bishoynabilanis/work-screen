@@ -143,7 +143,7 @@
   var PLAYED_STORAGE_KEY = 'office-played-handoffs-v1';
   var MANAGER_ID = '__manager__';
   /* AGENTAL-BEGIN. One map: status-feed agent id to desk id. Same pairs as scripts/update-feed.js (a test keeps them equal). yasser, hany, saif and muse are org-chart cards without a desk, so they are not here. */
-  var AGENT_AL = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7', 'rasha': 'j4', 'walid': 'm5', 'yasmin': 'm1', 'salwa': 't4', 'majed': 't5', 'sherif': 'q14', 'omar': 't1', 'mahmoud': 'c4', 'tarek': 'j3', 'noha': 'j1', 'kamel': 'r2', 'dina': 'v1' } /* retired 2026-12-01: desk q15 removed (no agent owns the repair-review persona). Re-add 'repair-review': 'q15' here and the q15 desk in feed.json if a repair-QA agent ever exists. */;
+  var AGENT_AL = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7', 'rasha': 'j4', 'walid': 'm5', 'yasmin': 'm1', 'salwa': 't4', 'majed': 't5', 'sherif': 'q14', 'omar': 't1', 'mahmoud': 'c4', 'tarek': 'j3', 'noha': 'j1', 'kamel': 'r2', 'dina': 'v1', 'tamer': 't6' } /* retired 2026-12-01: desk q15 removed (no agent owns the repair-review persona). Re-add 'repair-review': 'q15' here and the q15 desk in feed.json if a repair-QA agent ever exists. */;
   /* AGENTAL-END */
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
