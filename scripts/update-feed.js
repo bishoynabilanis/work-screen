@@ -4,7 +4,7 @@
 'use strict';
 var fs = require('fs'), path = require('path'), crypto = require('crypto');
 var ROOT = path.join(__dirname, '..');
-var AL = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7', 'rasha': 'j4', 'walid': 'm5', 'yasmin': 'm1', 'salwa': 't4', 'majed': 't5', 'sherif': 'q14', 'omar': 't1', 'mahmoud': 'c4', 'tarek': 'j3', 'noha': 'j1', 'kamel': 'r2', 'dina': 'v1' } /* retired 2026-12-01: desk q15 removed (no agent owns the repair-review persona). Re-add 'repair-review': 'q15' here and the q15 desk in feed.json if a repair-QA agent ever exists. */; /* same map as AGENT_AL in app.js; tests/handoff-test.js keeps them equal */
+var AL = { 'scout': 't5', 'jessica-dev': 'j2', 'security': 'q14', 'yt-replies': 'c4', 'tiktok': 'v1', 'ideas': 't7', 'rasha': 'j4', 'walid': 'm5', 'yasmin': 'm1', 'salwa': 't4', 'majed': 't5', 'sherif': 'q14', 'omar': 't1', 'mahmoud': 'c4', 'tarek': 'j3', 'noha': 'j1', 'kamel': 'r2', 'dina': 'v1', 'tamer': 't6' } /* retired 2026-12-01: desk q15 removed (no agent owns the repair-review persona). Re-add 'repair-review': 'q15' here and the q15 desk in feed.json if a repair-QA agent ever exists. */; /* same map as AGENT_AL in app.js; tests/handoff-test.js keeps them equal */
 var FUTURE_MS = 5 * 60000;
 /* Signed status lines (Sharif's scheme). sig = hex(HMAC-SHA256(key, id|name|state|ts)) for a worker line and task|from|to|role|ts for a hop, ts in unix seconds,
    within SIG_WINDOW_S of the message time. The key comes only from the STATUS_HMAC_KEY environment variable (or the opts argument in tests), never from a file.
