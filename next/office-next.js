@@ -624,7 +624,7 @@ function fitView(sl, port, asp, WH, D, cap) {
      inside the glass and below the slab, and the ceiling leaves the frame as far as the room allows. */
   var pts = sl.slice(), cx = 0, i, fi, pi;
   for (i = 0; i < pts.length; i++) { cx += pts[i].x; } cx = pts.length ? cx / pts.length : 12;
-  var lim = cap || (port ? 3 : 4);
+  var lim = cap || (port ? 2 : 4);
   if (pts.length > lim) { pts.sort(function (a, b) { return Math.abs(a.x - cx) - Math.abs(b.x - cx); }); pts = pts.slice(0, lim); }
   var xs = 0, zs = 0; for (i = 0; i < pts.length; i++) { xs += pts[i].x; zs += pts[i].z; }
   var tx = pts.length ? xs / pts.length : 12, tz = pts.length ? zs / pts.length : D * 0.34, ty = port ? 1.0 : 1.3;
@@ -638,7 +638,7 @@ function fitView(sl, port, asp, WH, D, cap) {
         var py = ty + d * sp, pz = tz + d * cp, ok = true;
         if (pz > zcap || py > ycap) { break; }
         for (i = 0; i < pts.length && ok; i++) {
-          [[-2.6, 0], [2.6, 0], [-2.0, 2.5], [2.0, 2.5], [0, 0], [0, 1.2]].forEach(function (c, j) {
+          (port ? [[-1.7, 0], [1.7, 0], [-1.3, 2.5], [1.3, 2.5], [0, 0], [0, 1.2]] : [[-2.6, 0], [2.6, 0], [-2.0, 2.5], [2.0, 2.5], [0, 0], [0, 1.2]]).forEach(function (c, j) {
             var rz = pts[i].z + (j === 5 ? 1.0 : 0) - pz, rx = pts[i].x + c[0] - tx, ry = c[1] - py;
             var depth = ry * -sp + rz * -cp, upv = ry * cp + rz * -sp;
             if (depth <= 0.1) { ok = false; return; }
@@ -650,6 +650,7 @@ function fitView(sl, port, asp, WH, D, cap) {
       }
     }
   }
+  if (!pick && port && pts.length > 1) { return fitView(pts, port, asp, WH, D, pts.length - 1); } /* phone: the desks do not fit side by side, frame one fewer instead of cutting people at the edges */
   if (!pick) { var pp = port ? 0.3 : 0.24, dd = Math.max(3, Math.min(13.5, (zcap - tz) / Math.cos(pp), (ycap - ty) / Math.sin(pp))); pick = { fov: port ? 78 : 62, dist: dd, pitch: pp }; }
   return { tx: tx, ty: ty, tz: tz, yaw: 0, pitch: pick.pitch, dist: pick.dist, fov: pick.fov };
 }
