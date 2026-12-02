@@ -30,6 +30,7 @@
   /* Newest line per slot wins, but never over a newer feed.json time. Mutates and returns feed. Returns the number of people changed in feed.live. */
   function overlay(feed, lines, now) {
     var staff = (feed && feed.staff) || [], best = {}, n = 0;
+    if (feed && feed.roster) { feed.also = []; return 0; } /* the roster is the real agents with their own last activity: no overlay, no names from the old stream */
     var also = {};
     (lines || []).forEach(function (raw) {
       var p = parseLine(raw, staff, now); if (!p) { return; }

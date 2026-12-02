@@ -15,6 +15,12 @@
     if (ctx.active >= MAX_ACTIVE || !ctx.curFloor) { return null; }
     /* A real chain, not random pairs: the working people of the floor are put in a fixed order (by id). The person who just received the work does it at his own desk and hands it to the NEXT one in the order;
        the chain starts again at the first person after the last. s.last is the one who holds the work now. */
+    /* When the caller gives real task pairs (ctx.pairs), a free task pair is walked first: the giver hands to the person who is next on the task's chain. With no free pair the background chain below keeps the office alive (ambient walks, follow:false). */
+    if (Array.isArray(ctx.pairs)) {
+      var ok = ctx.pairs.filter(function (q) { return !ctx.busy[q.from] && !ctx.busy[q.to] && ctx.staff.some(function (p) { return (p.id === q.from || p.id === q.to) && p.floor === ctx.curFloor; }); });
+      var q0 = pick(ok, rnd);
+      if (q0) { return { from: q0.from, to: q0.to, prev: q0.prev || null, head: q0.head || q0.from }; }
+    }
     var order = ctx.staff.filter(function (p) { return p.floor === ctx.curFloor && p.running; }).sort(function (x, y) { return String(x.id) < String(y.id) ? -1 : (String(x.id) > String(y.id) ? 1 : 0); });
     if (order.length < 2) { s.last = null; s.giver = null; return null; }
     var at = -1; order.forEach(function (p, i) { if (p.id === s.last) { at = i; } });

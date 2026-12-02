@@ -1,27 +1,32 @@
-/* Idea 52 test. Run: node tests/roster-test.js   (ROSTER_BAD=1 node tests/roster-test.js must FAIL)
-   Checks org.json: every worker the owner named has a card, and each card listens to the id that worker posts with; no id is used by two people; Yasser is a head; org.js shows "لسه ما بلّغش" when a worker never posted and "ساكت من N ساعة" after 2 hours without an update. */
-var fs = require('fs'), path = require('path');
-var d = path.join(__dirname, '..');
-var org = JSON.parse(fs.readFileSync(path.join(d, 'org.json'), 'utf8'));
-var js = fs.readFileSync(path.join(d, 'org.js'), 'utf8');
-if (process.env.ROSTER_BAD) { org.levels.forEach(function (l) { (l.people || []).forEach(function (p) { if (p.name === 'ياسر') { p.live = ['x']; } }); }); js = js.replace("'ساكت من ساعتين'", "'ساكت من 2 ساعة'").replace('لسه ما بلّغش', 'مستني'); org.side.people.forEach(function (p) { p.live = p.live.filter(function (x) { return x !== 'ibrahim'; }); }); }
-var all = [], n = 0, bad = [];
-function chk(ok, t) { n++; if (!ok) { bad.push(t); } }
-org.levels.forEach(function (l) { (l.people || []).forEach(function (p) { all.push(p); }); (l.groups || []).forEach(function (g) { g.people.forEach(function (p) { all.push(p); }); }); });
-org.side.people.forEach(function (p) { all.push(p); });
-var need = { ياسر: 'yasser', إبراهيم: 'ibrahim', ياسمين: 'yasmin', هاني: 'hany', كامل: 'kamel', محمود: 'mahmoud', رشا: 'rasha', كريم: 'karim', نهى: 'noha', طارق: 'tarek', سمر: 'samar', شهد: 'shahd', عادل: 'adel', مصطفى: 'mostafa', سيف: 'saif', عمر: 'omar', شريف: 'sherif', ماجد: 'majed', دينا: 'dina', وليد: 'walid', سلوى: 'salwa', ميوز: 'muse', 'وكيل الأفكار': 'ideas' };
-Object.keys(need).forEach(function (nm) { var p = all.filter(function (x) { return x.name === nm; })[0]; chk(p && p.live.indexOf(need[nm]) >= 0, nm + ' has a card listening to ' + need[nm]); });
-var tk = all.filter(function (x) { return x.live.indexOf('tiktok') >= 0; }); chk(tk.length === 1, 'TikTok id belongs to exactly one card');
-var seen = {}, dup = [];
-all.forEach(function (p) { p.live.forEach(function (i) { if (seen[i] && seen[i] !== p) { dup.push(i); } seen[i] = p; }); });
-chk(dup.length === 0, 'no id shared by two people: ' + dup.join(','));
-var heads = org.levels.filter(function (l) { return l.id === 'heads'; })[0].people.map(function (p) { return p.name; });
-chk(heads[0] === 'ياسر', 'Yasser is first in the heads row');
-chk(js.indexOf('لسه ما بلّغش') > 0 && js.indexOf('staleLabel(staleH)') > 0 && js.indexOf('staleH >= 2') > 0, 'org.js has the never-reported label and the 2-hour stale label');
-var lab = (function () { var m = js.match(/function staleLabel[^\n]*/)[0].replace(/\/\*.*$/, ''); return new Function(m + '; return staleLabel;')(); })();
-chk(lab(2) === 'ساكت من ساعتين', '2 hours reads ساعتين');
-[3, 4, 5, 10].forEach(function (h) { chk(lab(h) === 'ساكت من ' + h + ' ساعات', h + ' hours reads ساعات'); });
-[11, 12, 24, 30].forEach(function (h) { chk(lab(h) === 'ساكت من ' + h + ' ساعة', h + ' hours reads ساعة'); });
-chk(js.indexOf('مستني') < 0, 'old "waiting" label for never-reported is gone');
-if (bad.length) { console.error('FAIL ' + bad.length + ' of ' + n + ':\n- ' + bad.join('\n- ')); process.exit(1); }
-console.log('roster ok: ' + n + ' of ' + n + ' checks');
+/* node tests/roster-test.js : only the real agents are on the screen, state comes from their last activity, mutants must fail. */
+'use strict';
+var fs = require('fs'), path = require('path'), vm = require('vm'), fails = 0;
+function chk(c, m) { if (!c) { fails++; console.log('FAIL: ' + m); } else { console.log('ok   ' + m); } }
+function load(src) { var ctx = { module: { exports: {} }, self: {}, Date: Date, Array: Array, Object: Object }; ctx.exports = ctx.module.exports; vm.runInNewContext(src, ctx); return ctx.module.exports; }
+var rsrc = fs.readFileSync(path.join(__dirname, '../next/roster.js'), 'utf8'), lsrc = fs.readFileSync(path.join(__dirname, '../next/live.js'), 'utf8');
+function run(R, L) {
+  var feed = JSON.parse(fs.readFileSync(path.join(__dirname, '../feed.json'), 'utf8')), list = JSON.parse(fs.readFileSync(path.join(__dirname, '../next/agents.json'), 'utf8'));
+  var now = Date.parse('2026-12-02T17:42:00Z'), o = R.build(feed, list, now), r = {};
+  r.n = o.staff.length; r.working = o.staff.filter(function (s) { return s.state === 'running'; }).length; r.idle = o.staff.filter(function (s) { return !s.state; }).map(function (s) { return s.name; });
+  r.persona = o.staff.some(function (s) { return /^[cdjmqrstv]\d+$/.test(s.id); }); r.handoffs = o.handoffs.length + o.tasks.length;
+  r.names = o.staff.map(function (s) { return s.name; }); r.byFloor = {}; o.staff.forEach(function (s) { r.byFloor[s.dept] = (r.byFloor[s.dept] || 0) + 1; });
+  var l = JSON.parse(JSON.stringify(o)); L.overlay(l, [JSON.stringify({ event: 'message', time: now / 1000, message: JSON.stringify({ id: 'yasmin', state: 'work' }) })], now); r.liveAlso = (l.also || []).length;
+  r.upd = o.updated; r.stale = R.build(feed, list, Date.parse('2026-12-03T05:00:00Z')); return r;
+}
+var r = run(load(rsrc), load(lsrc));
+chk(r.n === 25, 'exactly the 25 real agents are staff (' + r.n + ')'); chk(r.persona === false, 'no feed persona (c1, r2, q7 ...) is on screen');
+chk(r.working === 23 && r.idle.length === 2, 'working = last activity under 2 h (23 working, idle: ' + r.idle.join(', ') + ')');
+chk(['Ibrahim', 'Ryan', 'B2', 'Sherif'].every(function (n) { return r.names.indexOf(n) >= 0; }), 'real names show as labels (Ibrahim, Ryan, B2, Sherif)');
+chk(r.handoffs === 0, 'no persona handoffs or tasks carried over'); chk(r.liveAlso === 0, 'the old live stream adds no names in roster mode');
+chk(r.stale.staff.every(function (s) { return !s.state; }), 'two hours later nobody is working');
+chk(Object.keys(r.byFloor).length === 8, 'all eight floors have seats');
+chk(!/agent-01/.test(fs.readFileSync(path.join(__dirname, '../next/agents.json'), 'utf8') + rsrc), 'no internal agent id in the public agents.json or roster.js');
+var o = fs.readFileSync(path.join(__dirname, '../next/office-next.js'), 'utf8');
+chk(/if \(!f\.roster\) \{ staffBy\.owner =/.test(o), 'the owner seat is not created in roster mode');
+chk(/NextRoster\.load\(f\)/.test(o) && /NextRoster\.load\(f\)/.test(fs.readFileSync(path.join(__dirname, '../next/combined.html'), 'utf8')), 'both fetch paths go through the roster');
+/* mutants */
+function mut(name, rs, ls) { var m = run(load(rs), load(ls)); var bad = m.n !== 25 || m.persona || m.working !== 23 || m.liveAlso !== 0 || m.stale.staff.some(function (s) { return s.state; }); chk(bad, 'mutant "' + name + '" is caught'); }
+mut('2 h window becomes 9 h', rsrc.replace('2 * 3600 * 1000', '9 * 3600 * 1000'), lsrc);
+mut('live overlay not skipped', rsrc, lsrc.replace('if (feed && feed.roster) {', 'if (false) {'));
+mut('feed personas kept as staff', rsrc.replace('staff: staff, handoffs', 'staff: staff.concat(feed.staff), handoffs'), lsrc);
+console.log(fails ? 'roster-test FAIL ' + fails : 'roster-test PASS'); process.exit(fails ? 1 : 0);
