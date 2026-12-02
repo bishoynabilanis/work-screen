@@ -80,9 +80,26 @@
       if (chest) { chest.scale.setScalar(1 + b); }
     }
     var info = { key: key, height: HEIGHT, hip: hipBind, sitHip: sitY, sx: sx };
+    /* Sit <-> stand/walk is eased over TRANS seconds on the character's own clock (no pop). Stand-up: pelvis rises first, then the legs and arms follow; sit-down is the reverse
+       (legs first, pelvis lowers last). Other changes (stand <-> walk) stay instant, as before; so does the first pose of a new character (spawn). Pure maths on the bone targets; the pose itself is unchanged. */
+    var TRANS = 0.8, tr = null, lastName = null, lastT = null, clk = 0, lastTg = null, lastDy = 0, lastDz = 0;
+    function ss(x) { x = x < 0 ? 0 : (x > 1 ? 1 : x); return x * x * (3 - 2 * x); }
+    function mixTg(a, b, k) { var o = {}; Object.keys(b).forEach(function (n) { var u = a[n], v = b[n]; var bd = by[n] && by[n].userData.rb.dir; if (u === null && bd) { u = bd; } if (v === null && bd) { v = bd; } /* null = the bone's bind direction, so it blends instead of snapping */
+        o[n] = (u && v) ? tmp.copy(u).lerp(v, k).normalize().clone() : (k < 0.5 ? (u === undefined ? v : u) : v); }); return o; }
     function pose(name, t) {
-      var tg = targets(name, t || 0, sx), dy = 0, dz = 0;
-      if (name === 'sit') { dy = sitY - hipBind; } else if (name === 'stwork') { dz = 0.05; } else if (name === 'walk' || name === 'carry') { dy = Math.abs(Math.cos((t || 0) * 6)) * 0.012; }
+      t = t || 0; var step = lastT === null ? 0 : Math.max(0, Math.min(0.1, t - lastT)); lastT = t; clk += step;
+      var tg = targets(name, t, sx), dy = 0, dz = 0;
+      if (name === 'sit') { dy = sitY - hipBind; } else if (name === 'stwork') { dz = 0.05; } else if (name === 'walk' || name === 'carry') { dy = Math.abs(Math.cos(t * 6)) * 0.012; }
+      if (lastName !== null && name !== lastName && (name === 'sit' || lastName === 'sit') && lastTg && clk > 0.2) { tr = { t0: clk, up: lastName === 'sit', tg: lastTg, dy: lastDy, dz: lastDz }; }
+      lastName = name; var rawTg = tg, rawDy = dy, rawDz = dz;
+      if (tr) {
+        var x = (clk - tr.t0) / TRANS;
+        if (x >= 1) { tr = null; } else {
+          var lim = ss(tr.up ? (x - 0.2) / 0.8 : x / 0.8), pel = ss(tr.up ? x / 0.8 : (x - 0.2) / 0.8);
+          tg = mixTg(tr.tg, tg, lim); dy = tr.dy + (dy - tr.dy) * pel; dz = tr.dz + (dz - tr.dz) * pel;
+        }
+      }
+      lastTg = rawTg; lastDy = rawDy; lastDz = rawDz;
       bones.forEach(function (n) {
         var r = n.userData.rb, pq = n.parent && n.parent.isBone ? cur[n.parent.id] : r.pq0, kk = n.userData.rbKey, spec = kk ? tg[kk] : undefined;
         if (spec !== undefined && r.dir) {
