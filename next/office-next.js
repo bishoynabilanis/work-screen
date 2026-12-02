@@ -707,7 +707,20 @@ function fitView(sl, port, asp, WH, D, cap) {
   return { tx: tx, ty: ty, tz: tz, yaw: 0, pitch: pick.pitch, dist: pick.dist, fov: pick.fov };
 }
   var tvPage = 0, tvPg = null;
+  /* small screens: the 3D board is a few pixels wide when the camera has to stand back for 5+ people, so the same rows are also shown as a readable chip */
+  var flbEl = null, flbKey = '';
+  function flbSync() {
+    var n = FL ? FL.n : 0, list = n && n < 9 ? floorStaff(n) : [], on = list.length >= 5 && innerWidth < 900 && innerWidth / innerHeight >= 1.1 && curPreset === 'work';
+    if (!on) { if (flbEl) { flbEl.style.display = 'none'; } flbKey = ''; return; }
+    if (!flbEl) { flbEl = document.createElement('div'); flbEl.id = 'flb'; flbEl.style.cssText = 'position:fixed;left:116px;top:8px;z-index:6;pointer-events:none;background:rgba(11,20,38,.82);color:#fff;border-radius:10px;padding:6px 9px;font:600 12px/1.45 system-ui,"Noto Kufi Arabic",sans-serif;max-width:38vw'; document.body.appendChild(flbEl); }
+    var E9 = window.NextEn, ar = !E9 || !E9.isAr || E9.isAr(), rows = list.map(function (sf) { var st = statusOf(sf), nm = EN.name(sf.id, sf.name), tt = EN.title(sf.title), sx = EN.status(st[0]); return '<div><span style="color:' + st[1] + '">\u25CF</span> ' + esc9(nm) + (innerWidth < 760 ? '' : ' <span style="opacity:.7;font-weight:400">' + esc9(tt) + '</span>') + ' <span style="color:' + st[1] + '">' + esc9(sx) + '</span></div>'; });
+    var key = n + '|' + ar + '|' + rows.join('');
+    if (key !== flbKey) { flbKey = key; flbEl.dir = ar ? 'rtl' : 'ltr'; flbEl.innerHTML = '<div style="color:#22d3ee">' + esc9(EN.floor(n)) + '</div>' + rows.join(''); }
+    flbEl.style.display = '';
+  }
+  function esc9(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function pagerSync() {
+    flbSync();
     var on = !!(FL && FL.n === 9 && tvS2 && innerWidth / innerHeight < 1.1 && curPreset === 'work' && nowWorking().length > 0);
     if (!tvPg) { if (!on) { return; } tvPg = document.createElement('button'); tvPg.id = 'tvpg'; tvPg.type = 'button'; tvPg.style.cssText = 'position:fixed;left:50%;top:62%;transform:translateX(-50%);z-index:6;min-height:48px;min-width:140px;padding:6px 16px;border-radius:24px;border:2px solid #29d3e8;background:rgba(10,18,32,.9);color:#fff;font:600 16px system-ui,sans-serif';
       tvPg.onclick = function () { tvPage = tvPage ? 0 : 1; applyPreset('work'); }; document.body.appendChild(tvPg); }
