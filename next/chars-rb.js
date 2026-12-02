@@ -84,7 +84,8 @@
        (legs first, pelvis lowers last). Other changes (stand <-> walk) stay instant, as before; so does the first pose of a new character (spawn). Pure maths on the bone targets; the pose itself is unchanged. */
     var TRANS = 0.8, tr = null, lastName = null, lastT = null, clk = 0, lastTg = null, lastDy = 0, lastDz = 0;
     function ss(x) { x = x < 0 ? 0 : (x > 1 ? 1 : x); return x * x * (3 - 2 * x); }
-    function mixTg(a, b, k) { var o = {}; Object.keys(b).forEach(function (n) { var u = a[n], v = b[n]; o[n] = (u && v) ? tmp.copy(u).lerp(v, k).normalize().clone() : (k < 0.5 ? (u === undefined ? v : u) : v); }); return o; }
+    function mixTg(a, b, k) { var o = {}; Object.keys(b).forEach(function (n) { var u = a[n], v = b[n]; var bd = by[n] && by[n].userData.rb.dir; if (u === null && bd) { u = bd; } if (v === null && bd) { v = bd; } /* null = the bone's bind direction, so it blends instead of snapping */
+        o[n] = (u && v) ? tmp.copy(u).lerp(v, k).normalize().clone() : (k < 0.5 ? (u === undefined ? v : u) : v); }); return o; }
     function pose(name, t) {
       t = t || 0; var step = lastT === null ? 0 : Math.max(0, Math.min(0.1, t - lastT)); lastT = t; clk += step;
       var tg = targets(name, t, sx), dy = 0, dz = 0;
