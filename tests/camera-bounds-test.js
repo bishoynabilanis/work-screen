@@ -23,6 +23,6 @@ function slots(n) { var a = []; for (var i = 0; i < n; i++) { a.push({ x: 7.3 + 
 [[6, 14.8], [15, 22]].forEach(function (c) { [false, true].forEach(function (port) {
   var v = fit(slots(c[0]), port, port ? 390 / 844 : 1920 / 993, WH, c[1]); var cp = Math.cos(v.pitch);
   ck('fitView ' + c[0] + ' staff ' + (port ? 'phone' : 'desktop') + ': camera inside glass and below slab', v.ty + Math.sin(v.pitch) * v.dist <= WH - 0.39 && v.tz + cp * v.dist <= c[1] - 0.79 && v.dist >= 4);
-  if (port) { ck('phone pitch raised (ceiling band shrinks)', v.pitch >= 0.18); }
+  if (port) { ck('phone pitch raised (ceiling band shrinks)', v.pitch >= 0.18); ck('phone fit is solved, not the fallback (fov 78 is only the fallback)', v.fov !== 78); }
 }); });
 console.log(bad ? bad + ' FAIL' : 'PASS'); process.exit(bad ? 1 : 0);
