@@ -741,7 +741,8 @@ function fitView(sl, port, asp, WH, D, cap) {
     var fv = fitView(sl, port, innerWidth / innerHeight, WH, D);
     fv.base = true; return fv;
   }
-  var avoidSel = ['#fl button', '#flb', '#bar button', '.foot', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet.open', '.nx-sheet.open', '#wkBox', '.nx-also'];
+  /* the nx-ui sheet opens by losing its [hidden] attribute; ui.js never adds an .open class, so '.nx-sheet.open' never matches the real page - match the sheet itself and let uiRects' visibility guard do the open/closed work */
+  var avoidSel = ['#fl button', '#flb', '#bar button', '.foot', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet', '.nx-sheet.open', '#wkBox', '.nx-also'];
   var frameN = 0, ray = new THREE.Raycaster(), vtmp = new THREE.Vector3();
   function occluded(a) {
     var tgt = vtmp.set(a.grp.position.x, a.grp.position.y + 1.2, a.grp.position.z), dir = tgt.clone().sub(cam.position), dist = dir.length(); ray.set(cam.position, dir.normalize()); ray.far = dist;
@@ -789,7 +790,7 @@ function fitView(sl, port, asp, WH, D, cap) {
       if (!e.dataset.cp) { e.classList.remove('compact'); } var r = fit(e, cx, t0);
       if (!r) { e.classList.add('compact'); r = fit(e, cx, t0); }
       if (!r) { r = fit(e, cx, t0 + e.offsetHeight + 6); }
-      if (!r && e === frontEl) { var w0 = e.offsetWidth, h0 = e.offsetHeight + 2; r = { l: Math.max(w0 / 2 + M6, Math.min(innerWidth - w0 / 2 - M6, cx)), t: Math.max(h0 + M6, Math.min(innerHeight - M6, t0)), w: w0 }; for (var fn = 0; fn < 6; fn++) { var fo = null; for (var fq = 0; fq < OB.length; fq++) { var FR = OB[fq]; if (FR.tv) { continue; } if (r.l + w0 / 2 > FR.left - 2 && r.l - w0 / 2 < FR.right + 2 && r.t > FR.top - 2 && r.t - h0 < FR.bottom + 2) { fo = FR; break; } } if (!fo) { break; } var nl2 = fo.right + 4 + w0 / 2; if (nl2 + w0 / 2 <= innerWidth - M6 && nl2 !== r.l) { r.l = nl2; continue; } var nt2 = fo.bottom + h0 + 3; if (nt2 <= innerHeight - M6 && nt2 > r.t) { r.t = nt2; continue; } break; } }
+      if (!r && e === frontEl) { var w0 = e.offsetWidth, h0 = e.offsetHeight + 2; r = { l: Math.max(w0 / 2 + M6, Math.min(innerWidth - w0 / 2 - M6, cx)), t: Math.max(h0 + M6, Math.min(innerHeight - M6, t0)), w: w0 }; for (var fn = 0; fn < 6; fn++) { var fo = null; for (var fq = 0; fq < OB.length; fq++) { var FR = OB[fq]; if (FR.tv) { continue; } if (r.l + w0 / 2 > FR.left - 2 && r.l - w0 / 2 < FR.right + 2 && r.t > FR.top - 2 && r.t - h0 < FR.bottom + 2) { fo = FR; break; } } if (!fo) { break; } var nl2 = fo.right + 4 + w0 / 2; if (nl2 + w0 / 2 <= innerWidth - M6 && nl2 !== r.l) { r.l = nl2; continue; } var nt2 = fo.bottom + h0 + 3; if (nt2 <= innerHeight - M6 && nt2 > r.t) { r.t = nt2; continue; } var nl3 = fo.left - 4 - w0 / 2; if (nl3 - w0 / 2 >= M6 && nl3 !== r.l) { r.l = nl3; continue; } break; } } /* right, below, then left of the obstacle: a panel docked at the screen edge leaves no room on its right */
       if (!r) { e.style.display = 'none'; e.dataset.why = 'noroom'; return; }
       e.style.left = r.l + 'px'; e.style.top = r.t + 'px'; placed.push(r);
     });
