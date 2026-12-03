@@ -811,7 +811,7 @@ function fitView(sl, port, asp, WH, D, cap) {
       if (fmRode && !EL.ride && n === curFloor) { fmRode = false; }
       var a = actors[fmId]; if (!a) { return; } var p = a.grp.position;
       curPreset = 'work';
-      if (wf === 0 && ST && ST.el) { camT = { tx: 1.8, ty: 1.0 + p.y, tz: ST.el.cz, yaw: Math.PI / 2 - 0.35, pitch: 0.12, dist: 6.5, fov: 55, base: false }; return; } /* on the lift: look at the car from inside the floor at its own height, level, so the figure is seen and no wall fills the frame */
+      if (wf === 0 && ST && ST.el) { var lscape = innerWidth / innerHeight >= 1.1; camT = { tx: 1.8, ty: 1.0 + p.y + (lscape ? 0.05 : 0), tz: ST.el.cz, yaw: Math.PI / 2 - 0.35, pitch: lscape ? 0.2 : 0.12, dist: lscape ? 4.2 : 6.5, fov: 55, base: false }; return; } /* on the lift: look at the car from inside the floor at its own height, level, so the figure is seen and no wall fills the frame */
       camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.32, dist: 5.5, fov: 50, base: false }; return;
     }
     var cnt = {}; ids.forEach(function (id) { var f = staffBy[id].floor; cnt[f] = (cnt[f] || 0) + 1; });
