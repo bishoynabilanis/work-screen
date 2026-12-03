@@ -17,7 +17,7 @@ chk(/if \(sf\.dept === 'exec' \|\| !sf\.floor\) \{ return; \} var v = eff\(sf\)/
 chk(/!ar && hasAr\(out\) \? '' : out/.test(s), 'English mode never shows untranslated Arabic text');
 chk(/tvPg.onclick = function \(\) \{ tvPage = tvPage \? 0 : 1; applyPreset\('work'\)/.test(s) && /var bd = tvPage \? tvS2 : tvS/.test(s), 'portrait floor 9 has a pager button that moves the camera to the other board');
 if (bad === '6') { s = s.replace('x.actor || (x.bubble && lg && lg.sit ? actors[lg.who] : null)', 'x.actor'); }
-chk(/a = x\.actor \|\| \(x\.bubble && lg && lg\.sit \? actors\[lg\.who\] : null\); if \(!a\) \{ return; \} if \(x\.bubble\) \{ pin/.test(s), 'a seated worker bubble (own-desk leg has no walking actor) is pinned above his head, not left off-screen');
+chk(/a = x\.actor \|\| \(x\.bubble && lg && lg\.sit \? actors\[lg\.who\] : null\); if \(!a \|\| !a\.grp\.parent\) \{ if \(x\.tagEl\) \{ x\.tagEl\.style\.display = 'none'; \} if \(x\.bubble\) \{ x\.bubble\.style\.display = 'none'; \} return; \} if \(x\.bubble\) \{ pin/.test(s), 'a seated worker bubble (own-desk leg has no walking actor) is pinned above his head; tag and bubble are hidden only while no anchored actor exists, never left floating');
 if (bad === '7') { s = s.replace('chainLink(h.prev, h.from) && chainLink(h.from, h.to) ? recvText(h)', 'true ? recvText(h)'); }
 if (bad === '8') { s = s.replace('say: chainLink(h.from, h.to) ? takeText(A, B) : workText(), face', 'say: takeText(A, B), face'); }
 /* honesty: with feed.tasks empty no bubble may name a task or a person; only a real tasks[].chain a -> b allows it */
