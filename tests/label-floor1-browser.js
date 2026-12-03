@@ -18,8 +18,15 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
   var ready = false; for (var k = 0; k < 80 && !ready; k++) { await sleep(500); ready = await ev('!!window.__ready'); }
   var fails = 0; function chk(c, m) { if (!c) { fails++; console.log('FAIL: ' + m); } }
   chk(ready, 'the scene is ready');
-  /* floor 1 has two people with long names (Trend Radar package producer / breaking trends) at 390x844: both keep a label, no two labels overlap, none sits on the floor chips */
-  await ev("Office3D.setFloor(1);Office3D.step(8)"); await sleep(1500); await ev("Office3D.step(1)");
+  /* floor 1 has two people with long names (Trend Radar package producer / breaking trends) at 390x844: both keep a label, no two labels overlap, none sits on the floor chips. Labels are positioned in the frame callback (pin() projects with camera matrices that only a rendered frame refreshes), and a slow headless frame rate is not a failure: wait until two real frames have rendered after the floor switch instead of a fixed sleep, then check. */
+  await ev("Office3D.setFloor(1);Office3D.step(8)");
+  var f0 = (await ev("Office3D._frames()")) || 0, placed = false;
+  for (var t = 0; t < 60 && !placed; t++) {
+    await sleep(500);
+    placed = await ev("(function(){var fr=Office3D._frames();var n=[].filter.call(document.querySelectorAll('#lab > div'),function(e){var r=e.getBoundingClientRect();return e.offsetWidth>0&&e.style.display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>0.05&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;}).length;return fr>=" + (f0 + 2) + "&&n===2;})()");
+  }
+  chk(placed, 'both floor-1 labels are placed once real frames have rendered');
+  await ev("Office3D._labels()");
   var res = JSON.parse(await ev("(function(){function R(e){var r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom};}var chips=[].map.call(document.querySelectorAll('button[data-n]'),R);var labs=[].filter.call(document.querySelectorAll('#lab > div'),function(e){var r=R(e);return e.offsetWidth>0&&e.style.display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&+getComputedStyle(e).opacity>0.05&&r.l>=0&&r.r<=innerWidth&&r.t>=0&&r.b<=innerHeight;});var ov=0,onchip=0;labs.forEach(function(e,i){var r=R(e);chips.forEach(function(c){if(r.l<c.r&&r.r>c.l&&r.t<c.b&&r.b>c.t){onchip++;}});labs.forEach(function(e2,j){if(j>i){var q=R(e2);if(r.l<q.r-1&&r.r>q.l+1&&r.t<q.b-1&&r.b>q.t+1){ov++;}}});});return JSON.stringify({n:labs.length,ov:ov,onchip:onchip,names:labs.map(function(e){return e.textContent;})});})()"));
   console.log('floor 1 labels ' + JSON.stringify(res));
   chk(res.n === 2, 'both people on floor 1 keep a label (' + res.n + ')');
