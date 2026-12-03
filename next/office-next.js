@@ -816,16 +816,16 @@ function fitView(sl, port, asp, WH, D, cap) {
     }
     if (followMode === 'active') {
       if (wasFollow) { return; }
-      if (fmId && !staffBy[fmId]) { fmId = null; } /* the followed person left the staff list (feed or roster refresh): pick again */
-      if (EL.ride && fmId && walkOfWho(fmId)) { /* riding the lift: stay on this walker, never rebuild the floor mid-ride */ } else if (fmId && !runningOf(fmId)) { fmId = null; }
+      if (fmId && !staffBy[fmId] && !EL.ride) { fmId = null; } /* the followed person left the staff list (feed or roster refresh): pick again - but never mid-ride, the car still holds them */
+      if (EL.ride && fmId && EL.res && EL.res.who === fmId && walkOfWho(fmId)) { /* riding the lift: stay on this walker, never rebuild the floor mid-ride */ } else if (fmId && !EL.ride && !runningOf(fmId)) { fmId = null; } /* a feed refresh can briefly drop the runner mid-ride; the car still holds them, so keep the shot */
       if (!fmId && ids.length && !EL.ride) { ids.sort(function (a, b) { return (Date.parse(staffBy[b].time) || 0) - (Date.parse(staffBy[a].time) || 0); }); fmId = ids[0]; }
       if (!fmId) { return; }
-      var fw = walkOfWho(fmId), wf = fw ? walkFloor(fw) : -1, n = wf > 0 ? wf : staffBy[fmId].floor; /* a walker on a handoff is followed to the floor it is on, and up or down the lift shaft while it rides */
+      var fw = walkOfWho(fmId), wf = fw ? walkFloor(fw) : -1, n = wf > 0 ? wf : (staffBy[fmId] ? staffBy[fmId].floor : 0); /* a walker on a handoff is followed to the floor it is on, and up or down the lift shaft while it rides */
       if (n && n !== curFloor && wf !== 0 && !EL.ride) { var oldF = curFloor, ty0 = camS.ty; buildFloor(n); if (fmRode) { var dy = (oldF - n) * WH; camS.ty = ty0 + dy; if (camV && camV.m) { camV.m.ty += dy; } } fmRode = false; return; } /* the ride ended: the new floor has its own frame, carry the camera over so it does not jump */
       if (fmRode && !EL.ride && n === curFloor) { fmRode = false; }
       var a = actors[fmId]; if (!a) { return; } var p = a.grp.position;
       curPreset = 'work';
-      if (wf === 0 && ST && ST.el) { var lscape = innerWidth / innerHeight >= 1.1; camT = { tx: 1.8, ty: 1.0 + p.y + (lscape ? 0.05 : 0), tz: ST.el.cz, yaw: Math.PI / 2 - 0.35, pitch: lscape ? 0.2 : 0.12, dist: lscape ? 4.2 : 6.5, fov: 55, base: false }; return; } /* on the lift: look at the car from inside the floor at its own height, level, so the figure is seen and no wall fills the frame */
+      if ((wf === 0 || (EL.ride && EL.res && EL.res.who === fmId)) && ST && ST.el) { var lscape = innerWidth / innerHeight >= 1.1; camT = { tx: 1.8, ty: 1.0 + p.y + (lscape ? 0.05 : 0), tz: ST.el.cz, yaw: Math.PI / 2 - 0.35, pitch: lscape ? 0.2 : 0.12, dist: lscape ? 4.2 : 6.5, fov: 55, base: false }; camS.ty = camT.ty; if (camV && camV.m) { camV.m.ty = camT.ty; camV.v.ty = 0; camV.mv.ty = 0; } return; } /* on the lift: look at the car from inside the floor at its own height, level, so the figure is seen and no wall fills the frame; the height tracks the car exactly - a sprung chase lags floors behind and the slab hides the car */
       camT = { tx: p.x, ty: 1.1, tz: p.z, yaw: camS.yaw, pitch: 0.32, dist: 5.5, fov: 50, base: false }; return;
     }
     var cnt = {}; ids.forEach(function (id) { var f = staffBy[id].floor; cnt[f] = (cnt[f] || 0) + 1; });
@@ -852,7 +852,8 @@ function fitView(sl, port, asp, WH, D, cap) {
     var rfw = null; walks.forEach(function (x) { if (!rfw && !x.done && x.actor && x.cycle && !x.ambient) { rfw = x; } }); if (followMode === 'off' && !rfOff) { if (reframeTick(rfw)) { return; } } else { rfOn = false; }
     var w = null; walks.forEach(function (x) { if (!w && !x.done && x.actor && x.follow !== false && x.pts) { w = x; } });
     var base = FL ? workView(FL) : null; if (!base) { return; }
-    if (w && followOn && performance.now() - userT > 4000) {
+    if (EL.ride && EL.res && EL.res.who === fmId) { wasFollow = false; } /* a followed lift ride is shot by modeTick's lift camera; the walk-follow below would take the shot back to floor level while the car is between floors */
+    if (w && followOn && !(EL.ride && EL.res && EL.res.who === fmId) && performance.now() - userT > 4000) {
       var a = w.actor, p = a.grp.position, want = a.grp.rotation.y + Math.PI + 0.45, dy = want - camS.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       var lg = curLeg(w), dt2 = lg && slotsBy[lg.to], mx = p.x, mz = p.z, dd = 8; if (dt2 && w.cycle) { /* frame the walker AND the desk he is going to (or standing at), not only the walker */ mx = (p.x + dt2.x) / 2; mz = (p.z + dt2.z) / 2; dd = Math.max(6, Math.min(9.5, 5 + Math.sqrt((p.x - dt2.x) * (p.x - dt2.x) + (p.z - dt2.z) * (p.z - dt2.z)) * 0.8)); }
       camT = { tx: mx, ty: p.y + 1.0, tz: mz, yaw: camS.yaw + dy, pitch: 0.5, dist: dd, fov: 50, base: false }; wasFollow = true; return;
@@ -1067,7 +1068,7 @@ function fitView(sl, port, asp, WH, D, cap) {
   function nextLeg(w) { rm(w.bubble); w.bubble = null; if (w.turned) { if (w.turned.slot) { placeSeated(w.turned, w.turned.slot); } w.turned = null; } if (w.li + 1 >= w.legs.length) { w.done = true; if (EL.res === w) { EL.res = null; EL.ride = false; } dropWalker(w, false); finishSit(w); return; } w.li++; w.i = -1; dropWalker(w, false); beginSeg(w); }
   function finishSit(w) { var a = actors[w.who]; if (a && a.slot) { placeSeated(a, a.slot); } }
   function dropWalker(w, keepLabel) { var a = w.actor; if (!a) { return; } if (a.visitor) { G.remove(a.grp); rm(a.el); delete actors[a.s.id]; } w.actor = null; if (!keepLabel) { rm(w.tagEl); w.tagEl = null; } }
-  function actorFor(id) { var a = actors[id]; if (a) { return a; } var s = staffBy[id], v = makeActor(s, 3); if (!v) { return null; } G.add(v.grp); actors[id] = v; v.visitor = true; v.el = mkPill(s, true); return v; }
+  function actorFor(id) { var a = actors[id]; if (a) { return a; } var s = staffBy[id]; if (!s) { return null; } /* a walk can outlive its person's staff record (feed or roster refresh mid-walk): no record, no actor */ var v = makeActor(s, 3); if (!v) { return null; } G.add(v.grp); actors[id] = v; v.visitor = true; v.el = mkPill(s, true); return v; }
   function showBubble(w) { rm(w.bubble); w.bubble = null; if (!w.say) { return; } var e = document.createElement('div'); e.className = 'bub'; e.textContent = w.say; lab.appendChild(e); w.bubble = e; var f = staffBy[w.who], t = staffBy[w.to]; if (f && t) { logLine([f.name, t.name, w.say]); } }
   function resumeWalks() { walks.forEach(function (w) { if (!w.done && w.i >= 0) { w.i--; beginSeg(w); } }); }
   function stepWalk(w, dt) {

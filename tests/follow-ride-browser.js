@@ -1,5 +1,5 @@
 /* Real browser check: node tests/follow-ride-browser.js (needs google-chrome and python3, localhost only).
-   1) A floor rebuild in the middle of a lift ride must not leave the lift stuck (the ride resumes). 2) Follow mode: the followed walker stays on screen while it rides the lift (the camera runs down the shaft with it, no floor switch mid-ride). */
+   1) A floor rebuild in the middle of a lift ride must not leave the lift stuck (the ride resumes). 2) Follow mode: the followed walker stays on screen while it rides the lift (the camera runs down the shaft with it, no floor switch mid-ride). 3) The followed person leaving the staff list mid-ride (roster or feed refresh) neither throws nor drops the ride shot. */
 'use strict';
 var cp = require('child_process'), path = require('path'), root = path.join(path.join(__dirname, '..')), PORT = 8765 + Math.floor(Math.random() * 500), DP = 9300 + Math.floor(Math.random() * 500);
 var srv = cp.spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
@@ -49,6 +49,17 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
     await sleep(1200); thr += await ev("(function(){try{Office3D.step(0.5);return ' stepped ';}catch(e){return ' THROW ' + e.message;}})()");
   }
   chk(!/THROW/.test(thr), 'the follow loop survives the followed person leaving the staff list mid-ride (' + thr + ')');
+  /* and the camera must keep running down the shaft with the car, not climb back to the work view */
+  var worst = -1, seen = 0, lastWy = null;
+  for (var s2 = 0; s2 < 25; s2++) {
+    var rr = JSON.parse(await ev("(function(){var O=Office3D;O.step(0.3);var e=JSON.parse(O._elev());var a=O.actors()[window.__a];var c=JSON.parse(O._cam())[0];return JSON.stringify({ride:e.ride,wy:a?a.grp.position.y:null,ty:c.ty});})()"));
+    if (!rr.ride) { break; }
+    if (rr.wy !== null && lastWy !== null && rr.wy < lastWy - 0.02) { seen++; var g = Math.abs(rr.ty - (1 + rr.wy)); if (g > worst) { worst = g; } } /* sample while the car is actually descending */
+    if (rr.wy !== null) { lastWy = rr.wy; }
+    await sleep(120);
+  }
+  chk(seen >= 2, 'the ride goes on after the followed person leaves the staff list (' + seen + ' descending samples)');
+  chk(worst >= 0 && worst < 0.3, 'the camera keeps tracking the car after the followed person leaves the staff list mid-ride (worst height gap ' + worst.toFixed(2) + ')');
   chk(pageErrs.length === 0, 'page JS errors: ' + pageErrs.slice(0, 2).join(' | ').slice(0, 300));
   done(fails ? 1 : 0, fails ? 'follow-ride-browser FAIL' : 'follow-ride-browser OK');
 })();
