@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03T18:56:37Z",
+  "updated": "2026-12-03T19:46:39Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-03T18:53:02Z",
+      "time": "2026-12-03T19:23:40Z",
       "g": "m"
     },
     {
@@ -176,7 +176,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-03T18:40:19Z",
+      "time": "2026-12-03T19:40:50Z",
       "g": "m"
     },
     {
@@ -185,8 +185,8 @@
       "title": "الفهرسة",
       "dept": "jessica",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-03T17:20:30Z",
+      "state": "running",
+      "time": "2026-12-03T19:20:50Z",
       "g": "f"
     },
     {
@@ -226,7 +226,7 @@
       "dept": "seo",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-03T18:43:19Z",
+      "time": "2026-12-03T19:44:52Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-03T18:42:11Z",
+      "time": "2026-12-03T19:43:45Z",
       "g": "f"
     },
     {
@@ -316,7 +316,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-03T18:24:24Z",
+      "time": "2026-12-03T19:24:44Z",
       "g": "f"
     },
     {
@@ -326,7 +326,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-03T17:09:50Z",
+      "time": "2026-12-03T19:10:14Z",
       "g": "m"
     },
     {
@@ -475,8 +475,8 @@
       "title": "مراجعة الكود والـPR",
       "dept": "qa",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-03T18:56:37Z",
+      "state": "done",
+      "time": "2026-12-03T19:29:23Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-03T18:46:38Z",
+      "time": "2026-12-03T19:46:39Z",
       "g": "m"
     },
     {
