@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03T02:56:38Z",
+  "updated": "2026-12-03T04:59:26Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-03T02:32:48Z",
+      "time": "2026-12-03T04:35:22Z",
       "g": "m"
     },
     {
@@ -105,8 +105,8 @@
       "title": "رصد الترندات",
       "dept": "trend",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-02T15:10:38Z",
+      "state": "running",
+      "time": "2026-12-03T04:40:21Z",
       "g": "m"
     },
     {
@@ -176,7 +176,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-03T02:32:56Z",
+      "time": "2026-12-03T04:33:37Z",
       "g": "m"
     },
     {
@@ -186,7 +186,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-03T01:17:25Z",
+      "time": "2026-12-03T03:17:50Z",
       "g": "f"
     },
     {
@@ -226,7 +226,7 @@
       "dept": "seo",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-03T02:47:12Z",
+      "time": "2026-12-03T04:50:34Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-03T02:47:55Z",
+      "time": "2026-12-03T04:51:01Z",
       "g": "f"
     },
     {
@@ -296,7 +296,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-03T02:41:12Z",
+      "time": "2026-12-03T04:43:17Z",
       "g": "m"
     },
     {
@@ -316,7 +316,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-03T02:10:47Z",
+      "time": "2026-12-03T04:12:23Z",
       "g": "f"
     },
     {
@@ -475,8 +475,8 @@
       "title": "مراجعة الكود والـPR",
       "dept": "qa",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-03T02:56:38Z",
+      "state": "done",
+      "time": "2026-12-03T04:59:26Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-03T02:45:33Z",
+      "time": "2026-12-03T04:45:39Z",
       "g": "m"
     },
     {
