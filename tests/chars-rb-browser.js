@@ -24,7 +24,9 @@ var SYN = "({updated:new Date().toISOString(),assistant:{name:'ريم',title:'ا
     if (pre) { await send('Page.addScriptToEvaluateOnNewDocument', { source: pre }); }
     await send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/next/combined.html?lang=en' });
     var ready = false; for (var k = 0; k < 80 && !ready; k++) { await sleep(500); ready = await ev('!!window.__ready'); } chk(ready, 'scene ready');
-    await sleep(500);
+    /* the Rocketbox models load after the scene is ready (__ready does not wait for them): poll until the load settles instead of a fixed sleep, a slow machine is not a failure. With __rbFail=1 the load fails fast and st.done is set right away. */
+    var rbDone = false; for (var q = 0; q < 60 && !rbDone; q++) { rbDone = await ev('!!(window.RBChars && RBChars.state.done)'); if (!rbDone) { await sleep(500); } }
+    chk(rbDone, 'Rocketbox model load settled');
   }
   await load();
   var probe = "(function(){var T=THREE,out={ok:RBChars.state.done&&RBChars.state.ok,err:window.__rbErr||null,models:{},files:RBChars.ALL.length};" +
