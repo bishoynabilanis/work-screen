@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03T18:40:19Z",
+  "updated": "2026-12-03T18:43:19Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -225,8 +225,8 @@
       "title": "تقارير القنوات",
       "dept": "seo",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-03T18:13:14Z",
+      "state": "running",
+      "time": "2026-12-03T18:43:19Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-03T18:11:25Z",
+      "time": "2026-12-03T18:42:11Z",
       "g": "f"
     },
     {
