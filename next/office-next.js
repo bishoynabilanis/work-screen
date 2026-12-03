@@ -741,7 +741,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     var fv = fitView(sl, port, innerWidth / innerHeight, WH, D);
     fv.base = true; return fv;
   }
-  var avoidSel = ['#fl button', '#bar button', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet.open', '.nx-sheet.open', '#wkBox', '.nx-also'];
+  var avoidSel = ['#fl button', '#flb', '#bar button', '.foot', '#chain', '#wait', '#log', '#test', '#nx-ui .nx-bar button', '#nx-ui .nx-sheet.open', '.nx-sheet.open', '#wkBox', '.nx-also'];
   var frameN = 0, ray = new THREE.Raycaster(), vtmp = new THREE.Vector3();
   function occluded(a) {
     var tgt = vtmp.set(a.grp.position.x, a.grp.position.y + 1.2, a.grp.position.z), dir = tgt.clone().sub(cam.position), dist = dir.length(); ray.set(cam.position, dir.normalize()); ray.far = dist;
@@ -750,11 +750,13 @@ function fitView(sl, port, asp, WH, D, cap) {
   }
   function scrOf(a) { var p = a.grp.position, d = p.distanceTo(cam.position), H = 1.7 / (2 * d * Math.tan(cam.fov * Math.PI / 360)) * innerHeight; function pt(y) { var v = new THREE.Vector3(p.x, p.y + y, p.z).project(cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; } return { d: d, H: H, pts: [pt(1.35), pt(0.95), pt(0.55)] }; }
   function coveredBy(i, j) { return j.d < i.d - 0.3 && i.pts.every(function (q, k) { return Math.abs(j.pts[0].x - q.x) < j.H * 0.2 && q.y > j.pts[0].y - j.H * 0.1 && q.y < j.pts[0].y + j.H * 0.95; }); }
+  function uiRects() { var o = []; avoidSel.forEach(function (q) { [].forEach.call(document.querySelectorAll(q), function (e) { if (e.hidden) { return; } var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') { return; } var r = e.getBoundingClientRect(); if (r.width > 0) { o.push(r); } }); }); return o; }
+  /* a pinned label never sits under UI chrome: nudge it right of an obstacle, else below it */
+  function nudgeOffUI(el) { var OB2 = uiRects(); for (var n = 0; n < 4 && OB2.length; n++) { var r = el.getBoundingClientRect(), ob = null; for (var q = 0; q < OB2.length; q++) { var R = OB2[q]; if (r.left < R.right - 2 && r.right > R.left + 2 && r.top < R.bottom - 2 && r.bottom > R.top + 2) { ob = R; break; } } if (!ob) { return; } var dx = ob.right + 4 - r.left; if (dx !== 0 && r.right + dx <= innerWidth - 6) { el.style.left = (parseFloat(el.style.left) + dx) + 'px'; continue; } var dy = ob.bottom + 4 - r.top; if (dy > 0 && r.bottom + dy <= innerHeight - 6) { el.style.top = (parseFloat(el.style.top) + dy) + 'px'; continue; } return; } }
   function declutter() {
     Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.visitor && a.el && a.el.style.display !== 'none' && occluded(a)) { a.el.style.display = 'none'; a.hidden = true; } else { a.hidden = false; } });
     var rs = []; Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el && a.el.style.display !== 'none') { rs.push(a.el); } });
     rs.sort(function (p, q) { return parseFloat(p.style.left) - parseFloat(q.style.left); });
-    function uiRects() { var o = []; avoidSel.forEach(function (q) { [].forEach.call(document.querySelectorAll(q), function (e) { if (e.hidden) { return; } var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') { return; } var r = e.getBoundingClientRect(); if (r.width > 0) { o.push(r); } }); }); return o; }
     /* The TV board on the glass is for reading: a worker label is never drawn over it. Its screen rectangle is projected and labels are moved just below it. */
     function tvRect(tvS) {
       if (!tvS || !tvS.grp || !tvS.grp.parent) { return null; }
@@ -787,7 +789,7 @@ function fitView(sl, port, asp, WH, D, cap) {
       if (!e.dataset.cp) { e.classList.remove('compact'); } var r = fit(e, cx, t0);
       if (!r) { e.classList.add('compact'); r = fit(e, cx, t0); }
       if (!r) { r = fit(e, cx, t0 + e.offsetHeight + 6); }
-      if (!r && e === frontEl) { var w0 = e.offsetWidth, h0 = e.offsetHeight + 2; r = { l: Math.max(w0 / 2 + M6, Math.min(innerWidth - w0 / 2 - M6, cx)), t: Math.max(h0 + M6, Math.min(innerHeight - M6, t0)), w: w0 }; }
+      if (!r && e === frontEl) { var w0 = e.offsetWidth, h0 = e.offsetHeight + 2; r = { l: Math.max(w0 / 2 + M6, Math.min(innerWidth - w0 / 2 - M6, cx)), t: Math.max(h0 + M6, Math.min(innerHeight - M6, t0)), w: w0 }; for (var fn = 0; fn < 6; fn++) { var fo = null; for (var fq = 0; fq < OB.length; fq++) { var FR = OB[fq]; if (FR.tv) { continue; } if (r.l + w0 / 2 > FR.left - 2 && r.l - w0 / 2 < FR.right + 2 && r.t > FR.top - 2 && r.t - h0 < FR.bottom + 2) { fo = FR; break; } } if (!fo) { break; } var nl2 = fo.right + 4 + w0 / 2; if (nl2 + w0 / 2 <= innerWidth - M6 && nl2 !== r.l) { r.l = nl2; continue; } var nt2 = fo.bottom + h0 + 3; if (nt2 <= innerHeight - M6 && nt2 > r.t) { r.t = nt2; continue; } break; } }
       if (!r) { e.style.display = 'none'; e.dataset.why = 'noroom'; return; }
       e.style.left = r.l + 'px'; e.style.top = r.t + 'px'; placed.push(r);
     });
@@ -1135,7 +1137,7 @@ function fitView(sl, port, asp, WH, D, cap) {
     Object.keys(actors).forEach(function (k) { var a = actors[k]; if (a.el) { if (!a.grp.visible) { a.el.style.display = 'none'; } else { pin(a.el, a.grp.position.x, a.grp.position.y + (a.mode === 'sit' ? 1.42 : 1.92), a.grp.position.z); } } });
     declutter(); sayPass(); frameN++;
   }
-  function walkPins() { walks.forEach(function (x) { var lg = curLeg(x), a = x.actor || (x.bubble && lg && lg.sit ? actors[lg.who] : null); if (!a || !a.grp.parent) { if (x.tagEl) { x.tagEl.style.display = 'none'; } if (x.bubble) { x.bubble.style.display = 'none'; } return; } if (x.bubble) { pin(x.bubble, a.grp.position.x, a.grp.position.y + 2.75, a.grp.position.z); } if (lg && lg.carry && x.tag) { if (!x.tagEl) { x.tagEl = document.createElement('div'); x.tagEl.className = 'tag'; x.tagEl.textContent = '' + x.tag; lab.appendChild(x.tagEl); } pin(x.tagEl, a.grp.position.x, a.grp.position.y + 1.25, a.grp.position.z); } else if (x.tagEl) { rm(x.tagEl); x.tagEl = null; } if (a.hidden) { if (x.tagEl) { x.tagEl.style.display = 'none'; } if (x.bubble) { x.bubble.style.display = 'none'; } } }); }
+  function walkPins() { walks.forEach(function (x) { var lg = curLeg(x), a = x.actor || (x.bubble && lg && lg.sit ? actors[lg.who] : null); if (!a || !a.grp.parent) { if (x.tagEl) { x.tagEl.style.display = 'none'; } if (x.bubble) { x.bubble.style.display = 'none'; } return; } if (x.bubble) { pin(x.bubble, a.grp.position.x, a.grp.position.y + 2.75, a.grp.position.z); } if (lg && lg.carry && x.tag) { if (!x.tagEl) { x.tagEl = document.createElement('div'); x.tagEl.className = 'tag'; x.tagEl.textContent = '' + x.tag; lab.appendChild(x.tagEl); } pin(x.tagEl, a.grp.position.x, a.grp.position.y + 1.25, a.grp.position.z); if (x.tagEl.style.display !== 'none') { nudgeOffUI(x.tagEl); } } else if (x.tagEl) { rm(x.tagEl); x.tagEl = null; } if (a.hidden) { if (x.tagEl) { x.tagEl.style.display = 'none'; } if (x.bubble) { x.bubble.style.display = 'none'; } } }); }
   /* post-processing chain: render -> ambient occlusion -> low bloom -> SMAA -> tone mapping and sRGB (OutputPass replaces the renderer's own, so no double mapping) */
   function postFree() { if (POST) { try { POST.passes.forEach(function (p) { if (p.dispose) { p.dispose(); } }); if (POST.dispose) { POST.dispose(); } } catch (e) { /* freeing is best effort */ } POST = null; postKey = ''; } }
   function postBuild() {
