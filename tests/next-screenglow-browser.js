@@ -20,7 +20,7 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
   chk(ready, 'the scene is ready'); if (!ready) { done(1, 'next-screenglow-browser FAIL: not ready'); }
   await sleep(3000);
   /* the live feed.json goes stale when agents stop posting, so pin the states instead of relying on them: c2 running with a fresh time, c1 with no state */
-  await ev("fetch('../feed.json').then(function(r){return r.json();}).then(function(f){var t=new Date().toISOString();f.staff.forEach(function(s){if(s.id==='c2'){s.state='running';s.time=t;}if(s.id==='c1'){s.state='';}});Office3D._setFeed(f);return 1;})");
+  await ev("fetch('../feed.json').then(function(r){return r.json();}).then(function(f){var t=new Date().toISOString();f.staff.forEach(function(s){if(s.id==='c2'){s.state='running';s.time=t;}if(s.id==='c1'){s.state='';}});Office3D._setFeed(f);Office3D.setFloor(4);return 1;})");
   await sleep(1500);
   var out, j, dark = function (g) { return [16, 8, 0].every(function (sh) { return ((parseInt(g, 16) >> sh) & 255) <= 0x50; }); };
   for (var tries = 0; tries < 30; tries++) { /* the colours ease toward their state: poll up to 30 s, a slow headless frame rate is not a failure */

@@ -39,7 +39,7 @@
     'الرسم وقف مؤقتًا ورجوعه شغّال تلقائي': 'The 3D view paused and will resume on its own', 'الرسم وقف وماقدرش يرجع. حدّث الصفحة': "The 3D view stopped and couldn't recover. Refresh the page",
     /* camera menu and dialogs */
     'الكاميرا': 'Camera', 'المبنى': 'Building', 'الشاشة': 'Screen', 'من فوق': 'Top view', 'السلّم': 'Stairs', 'الصالة': 'Lounge', 'من المدخل': 'Entrance',
-    'من ناحية الشاشة': 'Screen side', 'من الركن': 'Corner', 'قرّب على مكتب': 'Desk close-up', 'الأسانسير': 'Elevator',
+    'من ناحية الشاشة': 'Screen side', 'من الركن': 'Corner', 'مكتب المالك': "Owner's office", 'باب مكتب المالك': "Owner's office door", 'قرّب على مكتب': 'Desk close-up', 'الأسانسير': 'Elevator',
     'تابع اللي شغّال': 'Follow active', 'متابعة الفريق كله': 'Follow team', 'جولة الشغالين': 'Worker tour',
     'ملء الشاشة': 'Fullscreen', 'خروج من ملء الشاشة': 'Exit fullscreen', 'كلامي': 'Say something',
     'اكتب كلامك. بيظهر فوق شخصيتك في مكتبك. بيتحفظ على جهازك بس، ومبيتبعتش لأي مكان.': 'Type your message. It shows above your character at your desk. It is saved on this device only and never sent anywhere.',

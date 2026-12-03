@@ -8,7 +8,7 @@ ck('surround uses building depth (floor 1 trees outside)',/fz = F\.D \/ 2 \+ UDs
 ck('no floor has a left window',!/windowLeft: true/.test(src));
 ck('lift preset exists',/name === 'lift'/.test(src));
 ck('lift camera button exists',/data-v="lift"/.test(html));
-ck('TV board fits portrait (width <= 4.4)',/tw = 4\.2/.test(src)||/tw = 4\.[0-4]/.test(src));
+ck('TV board width stays at or under 4.9 (the portrait fit itself is measured by tv-fit-test)',/tw = 4\.[0-9]\b/.test(src));
 ck('floor 2 has glass on the stairs side too',/glassBoth: n === 2/.test(src));
 ck('floor name is a sign above the TV, not on the floor',/zt.userData.floorSign = true/.test(src)&&!/zt.rotation.x = -Math.PI \/ 2/.test(src));
 ck('desk front panel sits out and above the legs',/0\.57, 0\.26\)/.test(src));
