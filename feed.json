@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03T12:18:54Z",
+  "updated": "2026-12-03T12:35:31Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -175,8 +175,8 @@
       "title": "فحص الصحة",
       "dept": "jessica",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-03T12:06:31Z",
+      "state": "running",
+      "time": "2026-12-03T12:35:31Z",
       "g": "m"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-03T12:02:06Z",
+      "time": "2026-12-03T12:32:52Z",
       "g": "f"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-03T11:59:20Z",
+      "time": "2026-12-03T12:29:19Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-03T12:06:15Z",
+      "time": "2026-12-03T12:27:29Z",
       "g": "m"
     },
     {
