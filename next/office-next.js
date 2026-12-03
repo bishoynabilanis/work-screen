@@ -753,13 +753,14 @@ function fitView(sl, port, asp, WH, D, cap) {
     }
     var OB = uiRects(), TVR = tvRect(tvS), TVR2 = tvRect(tvS2); if (TVR) { OB.push(TVR); } if (TVR2) { OB.push(TVR2); }
     var M6 = 6, placed = [];
-    function fit(e, cx, t) {
+    function fit(e, cx, t) { return fit0(e, cx, t, -1) || fit0(e, cx, t, 1); } /* a label that has no room above its neighbour goes below it, so nobody loses their name */
+    function fit0(e, cx, t, dir) {
       var w = e.offsetWidth, h = e.offsetHeight + 2, l = Math.max(w / 2 + M6, Math.min(innerWidth - w / 2 - M6, cx)); t = Math.max(h + M6, Math.min(innerHeight - M6, t));
       for (var n = 0; n < 8; n++) {
         var ob = null; for (var q = 0; q < OB.length; q++) { var R = OB[q]; if (l + w / 2 > R.left - 2 && l - w / 2 < R.right + 2 && t > R.top - 2 && t - h < R.bottom + 2) { ob = R; break; } }
         if (ob && ob.tv) { var nt = ob.bottom + h + 3; if (nt > innerHeight - M6 || nt <= t) { return null; } t = nt; continue; }
         if (ob) { var nl = ob.right + 4 + w / 2; if (nl + w / 2 <= innerWidth - M6 && nl !== l) { l = nl; continue; } return null; }
-        var hit = null; for (var k = 0; k < placed.length; k++) { var p = placed[k]; if (Math.abs(l - p.l) < (w + p.w) / 2 && Math.abs(t - p.t) < h) { hit = p; break; } } if (!hit) { return { l: l, t: t, w: w }; } t = hit.t - h; if (t < h + M6) { return null; } }
+        var hit = null; for (var k = 0; k < placed.length; k++) { var p = placed[k]; if (Math.abs(l - p.l) < (w + p.w) / 2 && Math.abs(t - p.t) < h) { hit = p; break; } } if (!hit) { return { l: l, t: t, w: w }; } t = dir < 0 ? hit.t - h : hit.t + h; if (t < h + M6 || t > innerHeight - M6) { return null; } }
       return null;
     }
     walks.forEach(function (x) { [x.bubble, x.tagEl].forEach(function (e) { if (e && e.style.display !== 'none' && e.offsetWidth) { placed.push({ l: parseFloat(e.style.left), t: parseFloat(e.style.top), w: e.offsetWidth }); } }); });
