@@ -23,11 +23,16 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
   await ev("fetch('../feed.json').then(function(r){return r.json();}).then(function(f){var t=new Date().toISOString();f.staff.forEach(function(s){if(s.id==='c2'){s.state='running';s.time=t;}if(s.id==='c1'){s.state='';}});Office3D._setFeed(f);Office3D.setFloor(4);return 1;})");
   await sleep(1500);
   var out, j, dark = function (g) { return [16, 8, 0].every(function (sh) { return ((parseInt(g, 16) >> sh) & 255) <= 0x50; }); };
-  for (var tries = 0; tries < 30; tries++) { /* the colours ease toward their state: poll up to 30 s, a slow headless frame rate is not a failure */
+  var green = function (g) { var r = parseInt(g.slice(0, 2), 16), gg = parseInt(g.slice(2, 4), 16), b = parseInt(g.slice(4, 6), 16); return gg > r + 30 && gg > b; };
+  /* the colours ease one step per rendered frame, and a slow headless frame rate is not a failure: poll up to 30 s until a dark and a green screen are both present. The old loop broke on the dark condition, which the initial 23262c already satisfies, so on a slow render (zero frames in the fixed 1.5 s wait) the checks ran before any frame had eased the screens and the green check flaked. */
+  for (var tries = 0; tries < 60; tries++) {
     out = await ev('(function(){var ids=JSON.parse(Office3D._ids(4));return JSON.stringify({ids:ids,glow:ids.map(function(i){return Office3D._glow(i);})});})()');
     j = JSON.parse(out || '{"ids":[],"glow":[]}');
-    if (j.glow.some(dark)) { break; }
-    await sleep(1000);
+    if (j.glow.some(dark) && j.glow.some(green)) { break; }
+    if (tries === 20) { /* the page's 30 s feed refresh replaces the staff list and can wipe the pin mid-poll: re-pin once, without setFloor so the eased colours are kept */
+      await ev("fetch('../feed.json').then(function(r){return r.json();}).then(function(f){var t=new Date().toISOString();f.staff.forEach(function(s){if(s.id==='c2'){s.state='running';s.time=t;}if(s.id==='c1'){s.state='';}});Office3D._setFeed(f);return 1;})");
+    }
+    await sleep(500);
   }
   console.log('floor 4 glows: ' + JSON.stringify(j));
   chk(j.ids.length > 0 && j.glow.every(function (g) { return typeof g === 'string' && /^[0-9a-f]{6}$/.test(g); }), 'every seated person on the floor has a screen colour');
