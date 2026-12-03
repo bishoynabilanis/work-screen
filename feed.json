@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03T14:38:12Z",
+  "updated": "2026-12-03T14:50:31Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-03T14:17:24Z",
+      "time": "2026-12-03T14:48:02Z",
       "g": "m"
     },
     {
@@ -296,7 +296,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-03T13:49:44Z",
+      "time": "2026-12-03T14:50:31Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-03T14:26:22Z",
+      "time": "2026-12-03T14:46:30Z",
       "g": "m"
     },
     {
