@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04T17:07:18Z",
+  "updated": "2026-12-04T17:27:54Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-04T16:50:06Z",
+      "time": "2026-12-04T17:20:44Z",
       "g": "m"
     },
     {
@@ -186,7 +186,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T15:24:34Z",
+      "time": "2026-12-04T17:25:45Z",
       "g": "f"
     },
     {
@@ -226,7 +226,7 @@
       "dept": "seo",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T16:23:31Z",
+      "time": "2026-12-04T17:24:01Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-04T16:45:46Z",
+      "time": "2026-12-04T17:16:33Z",
       "g": "f"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T16:57:49Z",
+      "time": "2026-12-04T17:27:54Z",
       "g": "m"
     },
     {
