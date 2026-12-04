@@ -4,35 +4,35 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T13:51:04Z"
+    "last_active": "2026-12-04T14:32:46Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T13:44:02Z"
+    "last_active": "2026-12-04T14:16:53Z"
   },
   {
     "key": "jessica-grammar",
     "role": "Jessica grammar series producer",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-04T13:50:24Z"
+    "last_active": "2026-12-04T14:32:01Z"
   },
   {
     "key": "ibrahim",
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-04T13:39:30Z"
+    "last_active": "2026-12-04T14:16:37Z"
   },
   {
     "key": "yasser",
     "role": "R&D head ياسر",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T13:50:24Z"
+    "last_active": "2026-12-04T14:22:47Z"
   },
   {
     "key": "daily-short",
@@ -46,21 +46,21 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-04T13:22:12Z"
+    "last_active": "2026-12-04T14:22:41Z"
   },
   {
     "key": "tr-package",
     "role": "Trend Radar package producer",
     "floor": 1,
     "state": "working",
-    "last_active": "2026-12-04T13:19:51Z"
+    "last_active": "2026-12-04T14:22:45Z"
   },
   {
     "key": "tr-breaking",
     "role": "Trend Radar AI breaking-trend pipeline",
     "floor": 1,
     "state": "working",
-    "last_active": "2026-12-04T13:02:05Z"
+    "last_active": "2026-12-04T14:07:15Z"
   },
   {
     "key": "b2",
@@ -74,21 +74,21 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-04T13:49:37Z"
+    "last_active": "2026-12-04T14:28:22Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-04T13:49:51Z"
+    "last_active": "2026-12-04T14:20:49Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-04T13:48:38Z"
+    "last_active": "2026-12-04T14:27:31Z"
   },
   {
     "key": "jessica-ideas",
@@ -102,7 +102,7 @@
     "role": "Worldwide AI discussion trends hourly",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T13:04:46Z"
+    "last_active": "2026-12-04T14:02:17Z"
   },
   {
     "key": "ryan",
@@ -116,28 +116,28 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T13:48:05Z"
+    "last_active": "2026-12-04T14:31:54Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T13:47:15Z"
+    "last_active": "2026-12-04T14:16:05Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-04T13:27:52Z"
+    "last_active": "2026-12-04T14:27:58Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-04T13:03:57Z"
+    "last_active": "2026-12-04T14:04:38Z"
   },
   {
     "key": "tiktok-mirror",
@@ -151,7 +151,7 @@
     "role": "Egypt Facebook trends watch feasibility",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T13:35:34Z"
+    "last_active": "2026-12-04T14:07:40Z"
   },
   {
     "key": "local-models",
@@ -165,13 +165,13 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T13:45:15Z"
+    "last_active": "2026-12-04T14:21:40Z"
   },
   {
     "key": "jessica-indexing",
     "role": "Jessica indexing monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-04T13:24:11Z"
+    "last_active": "2026-12-04T14:23:59Z"
   }
 ]
