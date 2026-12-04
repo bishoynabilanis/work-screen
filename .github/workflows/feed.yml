@@ -1,7 +1,8 @@
 name: feed
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '11 * * * *'
+    - cron: '41 * * * *'
   workflow_dispatch:
   push:
     branches: [main]

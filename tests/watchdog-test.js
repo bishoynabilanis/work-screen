@@ -1,16 +1,19 @@
-/* Feed watchdog. Run: node tests/watchdog-test.js   (WD_BAD=1..8 must FAIL: 1 treats exactly-on-the-limit as stale, 2 treats an unparseable time as fresh, 3 uses 35 min for weather too, 4 dispatches only feed.yml, 5 never dispatches, 6 dispatches a wrong ref, 7 moves the cron to the busy :00/:15/:30/:45 minutes, 8 drops the actions: write permission, 9 ignores a queued or running run, 10 ignores a run created a few minutes ago, 11 treats a run 13 min old as busy, 12 drops status=success from the last-success query, 13 ignores an error reply on the last-success query, 14 ignores an error reply on dispatch, 15 ignores an error reply on the pile-up query) */
+/* Feed watchdog. Run: node tests/watchdog-test.js   (WD_BAD=1..18 must FAIL: 1 treats exactly-on-the-limit as stale, 2 treats an unparseable time as fresh, 3 uses 35 min for weather too, 4 dispatches only feed.yml, 5 never dispatches, 6 dispatches a wrong ref, 7 moves the cron to the busy :00/:15/:30/:45 minutes, 8 drops the actions: write permission, 16 merges the watchdog crons into one minute list, 17 puts feed.yml back on the every-15-minutes step, 18 drops one watchdog cron line, 9 ignores a queued or running run, 10 ignores a run created a few minutes ago, 11 treats a run 13 min old as busy, 12 drops status=success from the last-success query, 13 ignores an error reply on the last-success query, 14 ignores an error reply on dispatch, 15 ignores an error reply on the pile-up query) */
 var fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), bad = process.env.WD_BAD, fails = 0, n = 0;
 function chk(c, m) { n++; if (c) { console.log('PASS ' + m); } else { console.log('FAIL ' + m); fails++; } }
 function rd(f) { return fs.readFileSync(path.join(root, f), 'utf8'); }
 function mut(s, a, b) { if (s.indexOf(a) < 0) { throw new Error('mutation ' + bad + ' did not apply'); } return s.replace(a, b); }
-var src = rd('scripts/watchdog.js'), wf = rd('.github/workflows/watchdog.yml');
+var src = rd('scripts/watchdog.js'), wf = rd('.github/workflows/watchdog.yml'), feedwf = rd('.github/workflows/feed.yml'), weatherwf = rd('.github/workflows/weather.yml');
 if (bad === '1') { src = mut(src, 'nowMs - t > staleMin', 'nowMs - t >= staleMin'); }
 if (bad === '2') { src = mut(src, 'if (!(t > 0)) { return true; }', 'if (!(t > 0)) { return false; }'); }
 if (bad === '3') { src = mut(src, 'staleMin: 75', 'staleMin: 35'); }
 if (bad === '4') { src = mut(src, "{ file: 'weather.yml', staleMin: 75 }", "{ file: 'feed.yml', staleMin: 35 }"); }
 if (bad === '5') { src = mut(src, 'else if (isStale(last, nowMs, t.staleMin)) {', 'else if (false) {'); }
 if (bad === '6') { src = mut(src, "var REF = 'main'", "var REF = 'master'"); }
-if (bad === '7') { wf = mut(wf, "'7,22,37,52 * * * *'", "'0,15,30,45 * * * *'"); }
+if (bad === '7') { wf = mut(wf, "- cron: '23 * * * *'", "- cron: '30 * * * *'"); }
+if (bad === '16') { wf = mut(wf, "    - cron: '23 * * * *'\n    - cron: '53 * * * *'", "    - cron: '23,53 * * * *'"); }
+if (bad === '17') { feedwf = mut(feedwf, "- cron: '41 * * * *'", "- cron: '*/15 * * * *'"); }
+if (bad === '18') { wf = mut(wf, "\n    - cron: '53 * * * *'", ''); }
 if (bad === '8') { wf = mut(wf, '  actions: write\n', ''); }
 if (bad === '9') { src = mut(src, 'if (ACTIVE.indexOf(run.status) >= 0) { return true; }', ''); }
 if (bad === '10') { src = mut(src, 'return t > 0 && nowMs - t < BUSY_MIN * 60000;', 'return false;'); }
@@ -83,8 +86,13 @@ async function sim(lastFeed, lastWeather, anyFeed) {
   chk(e2 && /dispatch feed\.yml http 403/.test(e2.message), 'a 403 on dispatch rejects, naming the workflow and status (got: ' + (e2 && e2.message) + ')');
   r = await sim(null, null);
   chk(r.sent.length === 2, 'no successful run at all: both dispatched');
-  var cron = /cron: '([^']*)'/.exec(wf), mins = cron ? cron[1].split(' ')[0].split(',').map(Number) : [];
-  chk(mins.length >= 2 && mins.every(function (x) { return x % 15 !== 0; }), 'watchdog cron avoids the busy :00/:15/:30/:45 minutes (got: ' + (cron ? cron[1] : 'none') + ')');
+  /* GitHub did not fire the multi-minute crons (the every-15 step, a list of minutes) in this repo for hours; the single-minute hourly one (weather :17) fired. So each cron line here is ONE fixed minute, never a list or a step. */
+  function crons(y) { return (y.match(/- cron: '([^']*)'/g) || []).map(function (x) { return /'([^']*)'/.exec(x)[1]; }); }
+  var cw = crons(wf), cf = crons(feedwf), cx = crons(weatherwf), all = cw.concat(cf, cx), single = /^\d{1,2} \* \* \* \*$/;
+  chk(cw.length === 2 && cf.length === 2 && all.every(function (c) { return single.test(c); }), 'watchdog.yml and feed.yml each have two cron lines, every line one fixed minute, no list or step (got: ' + cw.join(' / ') + ' ; ' + cf.join(' / ') + ')');
+  var mins = all.map(function (c) { return Number(c.split(' ')[0]); });
+  chk(new Set(mins).size === mins.length && mins.every(function (x) { return x % 15 !== 0; }), 'no workflow shares a minute, and none uses the busy :00/:15/:30/:45 (got minutes ' + mins.join(',') + ')');
+  chk(cf.length === 2 && Math.abs(Number(cf[1].split(' ')[0]) - Number(cf[0].split(' ')[0])) === 30, 'feed.yml still runs every 30 minutes (:11 and :41)');
   chk(/permissions:\s*\n\s+actions: write\s*\n\s+contents: read/.test(wf), 'workflow has actions: write and only read access to contents');
   chk(/workflow_dispatch:/.test(wf) && /run: node scripts\/watchdog\.js/.test(wf) && /GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/.test(wf), 'workflow runs the script with the built-in token and can be started by hand');
   chk(!/git (push|commit|add)/.test(wf + src) && !/writeFile/.test(src), 'it writes nothing to the repo');
