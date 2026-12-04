@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04T07:35:10Z",
+  "updated": "2026-12-04T08:04:51Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-04T07:08:11Z",
+      "time": "2026-12-04T07:38:48Z",
       "g": "m"
     },
     {
@@ -176,7 +176,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T07:16:50Z",
+      "time": "2026-12-04T07:47:07Z",
       "g": "m"
     },
     {
@@ -225,8 +225,8 @@
       "title": "تقارير القنوات",
       "dept": "seo",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-04T07:19:18Z",
+      "state": "running",
+      "time": "2026-12-04T08:04:51Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-04T07:31:46Z",
+      "time": "2026-12-04T08:02:33Z",
       "g": "f"
     },
     {
@@ -296,7 +296,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T07:02:08Z",
+      "time": "2026-12-04T08:03:07Z",
       "g": "m"
     },
     {
@@ -475,8 +475,8 @@
       "title": "مراجعة الكود والـPR",
       "dept": "qa",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-04T07:29:51Z",
+      "state": "done",
+      "time": "2026-12-04T07:59:41Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-04T07:27:14Z",
+      "time": "2026-12-04T07:47:16Z",
       "g": "m"
     },
     {
