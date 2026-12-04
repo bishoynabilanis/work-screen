@@ -4,35 +4,35 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T22:31:17Z"
+    "last_active": "2026-12-04T23:12:53Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T22:31:13Z"
+    "last_active": "2026-12-04T23:11:30Z"
   },
   {
     "key": "jessica-grammar",
     "role": "Jessica grammar series producer",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-04T22:29:49Z"
+    "last_active": "2026-12-04T23:12:50Z"
   },
   {
     "key": "ibrahim",
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-04T22:31:05Z"
+    "last_active": "2026-12-04T23:12:53Z"
   },
   {
     "key": "yasser",
     "role": "R&D head ياسر",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T22:31:18Z"
+    "last_active": "2026-12-04T23:12:51Z"
   },
   {
     "key": "daily-short",
@@ -46,21 +46,21 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-04T22:25:05Z"
+    "last_active": "2026-12-04T22:59:01Z"
   },
   {
     "key": "tr-package",
     "role": "Trend Radar package producer",
     "floor": 1,
     "state": "working",
-    "last_active": "2026-12-04T22:02:35Z"
+    "last_active": "2026-12-04T22:49:10Z"
   },
   {
     "key": "tr-breaking",
     "role": "Trend Radar AI breaking-trend pipeline",
     "floor": 1,
     "state": "working",
-    "last_active": "2026-12-04T22:03:39Z"
+    "last_active": "2026-12-04T22:49:32Z"
   },
   {
     "key": "b2",
@@ -74,21 +74,21 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-04T22:24:08Z"
+    "last_active": "2026-12-04T22:54:24Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-04T22:02:00Z"
+    "last_active": "2026-12-04T23:03:28Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-04T22:31:17Z"
+    "last_active": "2026-12-04T23:01:36Z"
   },
   {
     "key": "jessica-ideas",
@@ -102,49 +102,49 @@
     "role": "Worldwide AI discussion trends hourly",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T21:48:50Z"
+    "last_active": "2026-12-04T22:48:21Z"
   },
   {
     "key": "ryan",
     "role": "ريان work-screen developer",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T21:39:11Z"
+    "last_active": "2026-12-04T22:39:50Z"
   },
   {
     "key": "tools-scout",
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T22:27:56Z"
+    "last_active": "2026-12-04T23:07:57Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T22:28:25Z"
+    "last_active": "2026-12-04T22:55:05Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-04T22:27:49Z"
+    "last_active": "2026-12-04T22:57:49Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-04T22:08:56Z"
+    "last_active": "2026-12-04T23:09:29Z"
   },
   {
     "key": "tiktok-mirror",
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
     "state": "working",
-    "last_active": "2026-12-04T21:46:16Z"
+    "last_active": "2026-12-04T22:46:40Z"
   },
   {
     "key": "egypt-trends",
@@ -165,7 +165,7 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T22:24:40Z"
+    "last_active": "2026-12-04T22:54:51Z"
   },
   {
     "key": "jessica-indexing",
