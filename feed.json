@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04T02:56:38Z",
+  "updated": "2026-12-04T03:27:06Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-04T02:32:32Z",
+      "time": "2026-12-04T03:03:10Z",
       "g": "m"
     },
     {
@@ -176,7 +176,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T02:44:45Z",
+      "time": "2026-12-04T03:14:52Z",
       "g": "m"
     },
     {
@@ -185,8 +185,8 @@
       "title": "الفهرسة",
       "dept": "jessica",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-04T01:21:53Z",
+      "state": "running",
+      "time": "2026-12-04T03:22:15Z",
       "g": "f"
     },
     {
@@ -225,8 +225,8 @@
       "title": "تقارير القنوات",
       "dept": "seo",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-04T02:56:28Z",
+      "state": "done",
+      "time": "2026-12-04T03:16:17Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-04T02:54:37Z",
+      "time": "2026-12-04T03:25:23Z",
       "g": "f"
     },
     {
@@ -296,7 +296,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T01:58:45Z",
+      "time": "2026-12-04T02:58:59Z",
       "g": "m"
     },
     {
@@ -326,7 +326,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T01:11:25Z",
+      "time": "2026-12-04T03:12:11Z",
       "g": "m"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-04T02:56:38Z",
+      "time": "2026-12-04T03:26:36Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-04T02:47:01Z",
+      "time": "2026-12-04T03:27:06Z",
       "g": "m"
     },
     {
