@@ -1,7 +1,8 @@
 name: watchdog
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '23 * * * *'
+    - cron: '53 * * * *'
   workflow_dispatch:
 concurrency:
   group: watchdog
