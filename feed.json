@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04T15:27:52Z",
+  "updated": "2026-12-04T16:15:00Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-04T15:18:13Z",
+      "time": "2026-12-04T15:48:50Z",
       "g": "m"
     },
     {
@@ -225,8 +225,8 @@
       "title": "تقارير القنوات",
       "dept": "seo",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-04T15:23:01Z",
+      "state": "running",
+      "time": "2026-12-04T15:47:21Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-04T15:13:26Z",
+      "time": "2026-12-04T16:15:00Z",
       "g": "f"
     },
     {
@@ -296,7 +296,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T15:09:15Z",
+      "time": "2026-12-04T16:08:28Z",
       "g": "m"
     },
     {
@@ -316,7 +316,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T14:41:07Z",
+      "time": "2026-12-04T15:42:07Z",
       "g": "f"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-04T15:27:52Z",
+      "time": "2026-12-04T15:57:52Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-04T15:27:41Z",
+      "time": "2026-12-04T15:47:37Z",
       "g": "m"
     },
     {
