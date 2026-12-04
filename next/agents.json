@@ -4,35 +4,35 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T18:04:30Z"
+    "last_active": "2026-12-04T19:03:26Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T18:04:31Z"
+    "last_active": "2026-12-04T19:03:04Z"
   },
   {
     "key": "jessica-grammar",
     "role": "Jessica grammar series producer",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-04T18:03:36Z"
+    "last_active": "2026-12-04T19:03:29Z"
   },
   {
     "key": "ibrahim",
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-04T18:04:11Z"
+    "last_active": "2026-12-04T19:03:13Z"
   },
   {
     "key": "yasser",
     "role": "R&D head ياسر",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T18:04:28Z"
+    "last_active": "2026-12-04T19:03:16Z"
   },
   {
     "key": "daily-short",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-04T17:53:06Z"
+    "last_active": "2026-12-04T18:52:24Z"
   },
   {
     "key": "tr-package",
@@ -74,84 +74,84 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-04T17:51:51Z"
+    "last_active": "2026-12-04T18:52:17Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-04T17:56:02Z"
+    "last_active": "2026-12-04T18:57:28Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-04T18:02:05Z"
+    "last_active": "2026-12-04T19:00:02Z"
   },
   {
     "key": "jessica-ideas",
     "role": "Jessica improvement ideas (standing)",
     "floor": 5,
-    "state": "idle",
-    "last_active": "2026-12-04T15:52:09Z"
+    "state": "working",
+    "last_active": "2026-12-04T18:52:09Z"
   },
   {
     "key": "worldwide-ai",
     "role": "Worldwide AI discussion trends hourly",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T17:45:54Z"
+    "last_active": "2026-12-04T18:44:25Z"
   },
   {
     "key": "ryan",
     "role": "ريان work-screen developer",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T17:36:27Z"
+    "last_active": "2026-12-04T18:58:09Z"
   },
   {
     "key": "tools-scout",
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T17:47:41Z"
+    "last_active": "2026-12-04T18:47:44Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T17:47:58Z"
+    "last_active": "2026-12-04T18:48:53Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-04T17:57:52Z"
+    "last_active": "2026-12-04T18:57:53Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-04T17:54:49Z"
+    "last_active": "2026-12-04T18:55:12Z"
   },
   {
     "key": "tiktok-mirror",
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
     "state": "working",
-    "last_active": "2026-12-04T17:44:55Z"
+    "last_active": "2026-12-04T18:45:07Z"
   },
   {
     "key": "egypt-trends",
     "role": "Egypt Facebook trends watch feasibility",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T17:09:53Z"
+    "last_active": "2026-12-04T18:12:17Z"
   },
   {
     "key": "local-models",
@@ -165,7 +165,7 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T17:52:57Z"
+    "last_active": "2026-12-04T18:53:28Z"
   },
   {
     "key": "jessica-indexing",
