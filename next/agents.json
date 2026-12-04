@@ -4,35 +4,35 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T13:09:32Z"
+    "last_active": "2026-12-04T13:51:04Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T12:33:16Z"
+    "last_active": "2026-12-04T13:44:02Z"
   },
   {
     "key": "jessica-grammar",
     "role": "Jessica grammar series producer",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-04T11:49:00Z"
+    "last_active": "2026-12-04T13:50:24Z"
   },
   {
     "key": "ibrahim",
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-04T13:08:50Z"
+    "last_active": "2026-12-04T13:39:30Z"
   },
   {
     "key": "yasser",
     "role": "R&D head ياسر",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T12:57:36Z"
+    "last_active": "2026-12-04T13:50:24Z"
   },
   {
     "key": "daily-short",
@@ -46,14 +46,14 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-04T12:42:22Z"
+    "last_active": "2026-12-04T13:22:12Z"
   },
   {
     "key": "tr-package",
     "role": "Trend Radar package producer",
     "floor": 1,
     "state": "working",
-    "last_active": "2026-12-04T12:57:21Z"
+    "last_active": "2026-12-04T13:19:51Z"
   },
   {
     "key": "tr-breaking",
@@ -74,21 +74,21 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-04T12:53:04Z"
+    "last_active": "2026-12-04T13:49:37Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-04T13:06:50Z"
+    "last_active": "2026-12-04T13:49:51Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-04T12:56:54Z"
+    "last_active": "2026-12-04T13:48:38Z"
   },
   {
     "key": "jessica-ideas",
@@ -109,28 +109,28 @@
     "role": "ريان work-screen developer",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T12:33:12Z"
+    "last_active": "2026-12-04T13:33:54Z"
   },
   {
     "key": "tools-scout",
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T13:08:19Z"
+    "last_active": "2026-12-04T13:48:05Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T12:47:03Z"
+    "last_active": "2026-12-04T13:47:15Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-04T12:57:51Z"
+    "last_active": "2026-12-04T13:27:52Z"
   },
   {
     "key": "reach-head",
@@ -144,34 +144,34 @@
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
     "state": "working",
-    "last_active": "2026-12-04T12:43:02Z"
+    "last_active": "2026-12-04T13:43:19Z"
   },
   {
     "key": "egypt-trends",
     "role": "Egypt Facebook trends watch feasibility",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T13:07:31Z"
+    "last_active": "2026-12-04T13:35:34Z"
   },
   {
     "key": "local-models",
     "role": "Local model releases and hardware watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-04T11:34:28Z"
+    "last_active": "2026-12-04T13:33:06Z"
   },
   {
     "key": "screen-ideas",
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-04T12:51:07Z"
+    "last_active": "2026-12-04T13:45:15Z"
   },
   {
     "key": "jessica-indexing",
     "role": "Jessica indexing monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-04T11:23:52Z"
+    "last_active": "2026-12-04T13:24:11Z"
   }
 ]
