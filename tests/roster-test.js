@@ -6,16 +6,16 @@ function load(src) { var ctx = { module: { exports: {} }, self: {}, Date: Date, 
 var rsrc = fs.readFileSync(path.join(__dirname, '../next/roster.js'), 'utf8'), lsrc = fs.readFileSync(path.join(__dirname, '../next/live.js'), 'utf8');
 function run(R, L) {
   var feed = JSON.parse(fs.readFileSync(path.join(__dirname, '../feed.json'), 'utf8')), list = JSON.parse(fs.readFileSync(path.join(__dirname, '../next/agents.json'), 'utf8'));
-  var now = Date.parse('2026-12-05T06:50:00Z'), o = R.build(feed, list, now), r = {};
+  var now = Date.parse('2026-12-05T07:14:00Z'), o = R.build(feed, list, now), r = {};
   r.n = o.staff.length; r.working = o.staff.filter(function (s) { return s.state === 'running'; }).length; r.idle = o.staff.filter(function (s) { return !s.state; }).map(function (s) { return s.name; });
   r.persona = o.staff.some(function (s) { return /^[cdjmqrstv]\d+$/.test(s.id); }); r.handoffs = o.handoffs.length + o.tasks.length;
   r.names = o.staff.map(function (s) { return s.name; }); r.byFloor = {}; o.staff.forEach(function (s) { r.byFloor[s.dept] = (r.byFloor[s.dept] || 0) + 1; });
   var l = JSON.parse(JSON.stringify(o)); L.overlay(l, [JSON.stringify({ event: 'message', time: now / 1000, message: JSON.stringify({ id: 'yasmin', state: 'work' }) })], now); r.liveAlso = (l.also || []).length;
-  r.upd = o.updated; r.stale = R.build(feed, list, Date.parse('2026-12-05T09:20:00Z')); return r;
+  r.upd = o.updated; r.stale = R.build(feed, list, Date.parse('2026-12-05T09:44:00Z')); return r;
 }
 var r = run(load(rsrc), load(lsrc));
 chk(r.n === 25, 'exactly the 25 real agents are staff (' + r.n + ')'); chk(r.persona === false, 'no feed persona (c1, r2, q7 ...) is on screen');
-chk(r.working === 23 && r.idle.length === 2, 'working = last activity under 2 h (23 working, idle: ' + r.idle.join(', ') + ')');
+chk(r.working === 24 && r.idle.length === 1, 'working = last activity under 2 h (24 working, idle: ' + r.idle.join(', ') + ')');
 chk(['Ibrahim', 'Ryan', 'B2', 'Sherif'].every(function (n) { return r.names.indexOf(n) >= 0; }), 'real names show as labels (Ibrahim, Ryan, B2, Sherif)');
 chk(r.handoffs === 0, 'no persona handoffs or tasks carried over'); chk(r.liveAlso === 0, 'the old live stream adds no names in roster mode');
 chk(r.stale.staff.every(function (s) { return !s.state; }), 'two hours later nobody is working');
@@ -25,7 +25,7 @@ var o = fs.readFileSync(path.join(__dirname, '../next/office-next.js'), 'utf8');
 chk(/if \(!f\.roster\) \{ staffBy\.owner =/.test(o), 'the owner seat is not created in roster mode');
 chk(/NextRoster\.load\(f\)/.test(o) && /NextRoster\.load\(f\)/.test(fs.readFileSync(path.join(__dirname, '../next/combined.html'), 'utf8')), 'both fetch paths go through the roster');
 /* mutants */
-function mut(name, rs, ls) { var m = run(load(rs), load(ls)); var bad = m.n !== 25 || m.persona || m.working !== 23 || m.liveAlso !== 0 || m.stale.staff.some(function (s) { return s.state; }); chk(bad, 'mutant "' + name + '" is caught'); }
+function mut(name, rs, ls) { var m = run(load(rs), load(ls)); var bad = m.n !== 25 || m.persona || m.working !== 24 || m.liveAlso !== 0 || m.stale.staff.some(function (s) { return s.state; }); chk(bad, 'mutant "' + name + '" is caught'); }
 mut('2 h window becomes 9 h', rsrc.replace('2 * 3600 * 1000', '9 * 3600 * 1000'), lsrc);
 mut('live overlay not skipped', rsrc, lsrc.replace('if (feed && feed.roster) {', 'if (false) {'));
 mut('feed personas kept as staff', rsrc.replace('staff: staff, handoffs', 'staff: staff.concat(feed.staff), handoffs'), lsrc);
