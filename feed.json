@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-05T11:44:30Z",
+  "updated": "2026-12-05T12:24:18Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-05T11:44:04Z",
+      "time": "2026-12-05T12:14:03Z",
       "g": "m"
     },
     {
@@ -226,7 +226,7 @@
       "dept": "seo",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-05T11:19:04Z",
+      "time": "2026-12-05T12:22:27Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-05T11:44:30Z",
+      "time": "2026-12-05T12:15:21Z",
       "g": "f"
     },
     {
@@ -295,8 +295,8 @@
       "title": "أخبار مصر",
       "dept": "mail",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-05T11:23:39Z",
+      "state": "running",
+      "time": "2026-12-05T12:24:18Z",
       "g": "m"
     },
     {
@@ -316,7 +316,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-05T10:58:04Z",
+      "time": "2026-12-05T11:58:54Z",
       "g": "f"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-05T11:27:52Z",
+      "time": "2026-12-05T11:57:50Z",
       "g": "m"
     },
     {
