@@ -4,35 +4,35 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-06T05:23:26Z"
+    "last_active": "2026-12-06T05:44:13Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-06T05:23:25Z"
+    "last_active": "2026-12-06T05:44:14Z"
   },
   {
     "key": "jessica-grammar",
     "role": "Jessica grammar series producer",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-06T05:23:27Z"
+    "last_active": "2026-12-06T05:42:28Z"
   },
   {
     "key": "ibrahim",
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-06T05:17:08Z"
+    "last_active": "2026-12-06T05:44:13Z"
   },
   {
     "key": "yasser",
     "role": "R&D head ياسر",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-06T05:22:36Z"
+    "last_active": "2026-12-06T05:43:11Z"
   },
   {
     "key": "daily-short",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-06T05:17:47Z"
+    "last_active": "2026-12-06T05:41:01Z"
   },
   {
     "key": "tr-package",
@@ -74,7 +74,7 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-06T05:11:03Z"
+    "last_active": "2026-12-06T05:41:19Z"
   },
   {
     "key": "posts",
@@ -88,7 +88,7 @@
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-06T05:15:16Z"
+    "last_active": "2026-12-06T05:38:05Z"
   },
   {
     "key": "jessica-ideas",
@@ -116,28 +116,28 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-06T05:10:12Z"
+    "last_active": "2026-12-06T05:30:14Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-06T05:11:09Z"
+    "last_active": "2026-12-06T05:41:56Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-06T04:57:49Z"
+    "last_active": "2026-12-06T05:27:53Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-06T05:07:49Z"
+    "last_active": "2026-12-06T05:26:17Z"
   },
   {
     "key": "tiktok-mirror",
@@ -151,27 +151,27 @@
     "role": "Egypt Facebook trends watch feasibility",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-06T04:36:44Z"
+    "last_active": "2026-12-06T05:36:27Z"
   },
   {
     "key": "local-models",
     "role": "Local model releases and hardware watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-06T05:22:07Z"
+    "last_active": "2026-12-06T05:38:20Z"
   },
   {
     "key": "screen-ideas",
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-06T05:11:30Z"
+    "last_active": "2026-12-06T05:42:40Z"
   },
   {
     "key": "jessica-indexing",
     "role": "Jessica indexing monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-06T03:31:16Z"
+    "last_active": "2026-12-06T05:31:41Z"
   }
 ]
