@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-06T01:34:24Z",
+  "updated": "2026-12-06T01:50:03Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-06T01:04:55Z",
+      "time": "2026-12-06T01:35:41Z",
       "g": "f"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-04T15:47:37Z",
+      "time": "2026-12-06T01:50:03Z",
       "g": "m"
     },
     {
