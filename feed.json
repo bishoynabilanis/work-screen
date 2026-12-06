@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-06T12:20:27Z",
+  "updated": "2026-12-06T12:41:03Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -125,8 +125,8 @@
       "title": "تيك توك",
       "dept": "video",
       "level": "lead",
-      "state": "done",
-      "time": "2026-12-06T12:01:33Z",
+      "state": "running",
+      "time": "2026-12-06T12:41:03Z",
       "g": "f"
     },
     {
@@ -225,8 +225,8 @@
       "title": "تقارير القنوات",
       "dept": "seo",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-06T10:42:58Z",
+      "state": "running",
+      "time": "2026-12-06T12:30:37Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-06T11:51:26Z",
+      "time": "2026-12-06T12:22:39Z",
       "g": "f"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-06T11:57:57Z",
+      "time": "2026-12-06T12:27:53Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-06T12:11:19Z",
+      "time": "2026-12-06T12:31:30Z",
       "g": "m"
     },
     {
