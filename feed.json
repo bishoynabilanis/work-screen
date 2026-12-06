@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-06T21:14:58Z",
+  "updated": "2026-12-06T21:57:48Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-06T20:55:10Z",
+      "time": "2026-12-06T21:56:25Z",
       "g": "m"
     },
     {
@@ -185,8 +185,8 @@
       "title": "الفهرسة",
       "dept": "jessica",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-06T19:40:05Z",
+      "state": "done",
+      "time": "2026-12-06T21:35:03Z",
       "g": "f"
     },
     {
@@ -226,7 +226,7 @@
       "dept": "seo",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-06T21:14:58Z",
+      "time": "2026-12-06T21:45:48Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-06T21:06:11Z",
+      "time": "2026-12-06T21:36:57Z",
       "g": "f"
     },
     {
@@ -296,7 +296,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-06T20:48:45Z",
+      "time": "2026-12-06T21:49:26Z",
       "g": "m"
     },
     {
@@ -316,7 +316,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-06T20:50:14Z",
+      "time": "2026-12-06T21:50:35Z",
       "g": "f"
     },
     {
@@ -326,7 +326,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-06T19:41:11Z",
+      "time": "2026-12-06T21:40:05Z",
       "g": "m"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-06T20:57:50Z",
+      "time": "2026-12-06T21:57:48Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-06T21:12:16Z",
+      "time": "2026-12-06T21:52:17Z",
       "g": "m"
     },
     {
