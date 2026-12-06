@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-06T10:56:36Z",
+  "updated": "2026-12-06T11:12:52Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-06T10:42:14Z",
+      "time": "2026-12-06T11:12:52Z",
       "g": "m"
     },
     {
@@ -126,7 +126,7 @@
       "dept": "video",
       "level": "lead",
       "state": "done",
-      "time": "2026-12-06T10:27:49Z",
+      "time": "2026-12-06T11:01:18Z",
       "g": "f"
     },
     {
@@ -475,8 +475,8 @@
       "title": "مراجعة الكود والـPR",
       "dept": "qa",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-06T10:56:36Z",
+      "state": "done",
+      "time": "2026-12-06T10:57:50Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-06T10:51:10Z",
+      "time": "2026-12-06T11:11:11Z",
       "g": "m"
     },
     {
