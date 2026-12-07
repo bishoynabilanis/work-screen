@@ -77,10 +77,10 @@ var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms);
   /* 7. 390x844 phone portrait */
   var mob = await load('?demo=1&lang=ar', 390, 844);
   noOv(mob, '390x844 phone');
-  /* 8. 1920x993 tall desktop: original placement kept */
+  /* 8. 1920x993 tall desktop: placement kept; since TV mode (width >= 1600) the docked column starts at the 5% safe margin (96px) instead of 8px */
   var tall = await load('?demo=1&lang=en', 1920, 993);
   noOv(tall, '1920x993 tall desktop');
-  chk(tall && tall.s.l < 10, '1920x993 tall desktop: original placement kept (left ' + (tall && Math.round(tall.s.l)) + ')');
+  chk(tall && tall.s.l >= 1920 * 0.05 - 1 && tall.s.l < 1920 * 0.05 + 4, '1920x993 tall desktop: strip stays in its docked column, now at the TV 5% safe margin (left ' + (tall && Math.round(tall.s.l)) + ', was 8 before TV mode)');
   }
   done(fails ? 1 : 0, fails ? 'strip-overlap FAIL ' + fails : 'strip-overlap PASS');
 })().catch(function (e) { done(1, 'strip-overlap FAIL: ' + e.message); });
