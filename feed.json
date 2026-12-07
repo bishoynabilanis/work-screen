@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-07T06:55:41Z",
+  "updated": "2026-12-07T07:58:21Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-07T06:37:15Z",
+      "time": "2026-12-07T07:38:30Z",
       "g": "m"
     },
     {
@@ -126,7 +126,7 @@
       "dept": "video",
       "level": "lead",
       "state": "done",
-      "time": "2026-12-07T06:09:18Z",
+      "time": "2026-12-07T07:10:09Z",
       "g": "f"
     },
     {
@@ -156,7 +156,7 @@
       "dept": "jessica",
       "level": "lead",
       "state": "done",
-      "time": "2026-12-07T06:53:32Z",
+      "time": "2026-12-07T07:58:21Z",
       "g": "f"
     },
     {
@@ -186,7 +186,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-07T06:42:16Z",
+      "time": "2026-12-07T07:37:11Z",
       "g": "f"
     },
     {
@@ -226,7 +226,7 @@
       "dept": "seo",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-07T06:29:54Z",
+      "time": "2026-12-07T07:31:34Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-07T06:51:19Z",
+      "time": "2026-12-07T07:52:42Z",
       "g": "f"
     },
     {
@@ -296,7 +296,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-07T06:55:41Z",
+      "time": "2026-12-07T07:56:14Z",
       "g": "m"
     },
     {
@@ -316,7 +316,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-07T06:54:43Z",
+      "time": "2026-12-07T07:54:50Z",
       "g": "f"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-07T06:27:52Z",
+      "time": "2026-12-07T07:57:55Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-07T06:52:43Z",
+      "time": "2026-12-07T07:52:46Z",
       "g": "m"
     },
     {
