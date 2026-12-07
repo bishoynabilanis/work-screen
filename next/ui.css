@@ -38,6 +38,8 @@
 .nx-line { margin-top: 4px; font-size: 14px; color: #dbe5f5; }
 .nx-rowbtn .nx-steps { color: #a9b8d0; }
 .nx-rowbtn { display: block; width: 100%; min-height: 48px; padding: 12px 14px; background: none; border: 0; border-radius: 16px; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+#fl button:focus-visible { outline: 3px solid #0e7490; outline-offset: -3px; } /* inside the light floor buttons: the list clips an outside ring, and dark cyan reads on the light fill */
+#vw button:focus-visible, #bar button:focus-visible, #wkBtn:focus-visible, #sayD button:focus-visible, #sayD textarea:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
 .nx-rowbtn:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
 .nx-mgmt { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 6px; font-size: 15px; } .nx-mgmt em { font-style: normal; font-size: 14px; color: #a9b8d0; }
 
