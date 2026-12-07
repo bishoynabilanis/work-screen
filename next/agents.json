@@ -4,28 +4,28 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-07T21:37:12Z"
+    "last_active": "2026-12-07T21:58:00Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-07T21:37:12Z"
+    "last_active": "2026-12-07T21:56:38Z"
   },
   {
     "key": "jessica-grammar",
     "role": "Jessica grammar series producer",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-07T21:36:57Z"
+    "last_active": "2026-12-07T21:57:38Z"
   },
   {
     "key": "ibrahim",
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-07T21:28:37Z"
+    "last_active": "2026-12-07T21:56:20Z"
   },
   {
     "key": "yasser",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-07T21:24:09Z"
+    "last_active": "2026-12-07T21:55:00Z"
   },
   {
     "key": "tr-package",
@@ -81,21 +81,21 @@
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-07T21:16:46Z"
+    "last_active": "2026-12-07T21:47:31Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-07T21:33:18Z"
+    "last_active": "2026-12-07T21:57:34Z"
   },
   {
     "key": "jessica-ideas",
     "role": "Jessica improvement ideas (standing)",
     "floor": 5,
-    "state": "idle",
-    "last_active": "2026-12-07T18:53:28Z"
+    "state": "working",
+    "last_active": "2026-12-07T21:53:34Z"
   },
   {
     "key": "worldwide-ai",
@@ -116,28 +116,28 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-07T21:33:31Z"
+    "last_active": "2026-12-07T21:53:32Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-07T21:17:36Z"
+    "last_active": "2026-12-07T21:43:41Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-07T21:28:00Z"
+    "last_active": "2026-12-07T21:57:57Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-07T21:25:39Z"
+    "last_active": "2026-12-07T21:55:49Z"
   },
   {
     "key": "tiktok-mirror",
@@ -165,13 +165,13 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-07T21:22:13Z"
+    "last_active": "2026-12-07T21:52:24Z"
   },
   {
     "key": "jessica-indexing",
     "role": "Jessica indexing monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-07T19:39:31Z"
+    "last_active": "2026-12-07T21:39:51Z"
   }
 ]
