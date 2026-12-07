@@ -23,7 +23,7 @@ self.addEventListener('activate', function (event) {
     caches.keys().then(function (keys) {
       return Promise.all(
         keys.map(function (key) {
-          if (key !== CACHE_NAME) {
+          if (key !== CACHE_NAME && key.indexOf('office-scene-') === 0) { /* only this worker's own old caches: next/sw.js keeps office-next-* */
             return caches.delete(key);
           }
           return null;
