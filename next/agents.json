@@ -4,28 +4,28 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-07T18:50:53Z"
+    "last_active": "2026-12-07T19:11:38Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-07T18:50:33Z"
+    "last_active": "2026-12-07T19:11:00Z"
   },
   {
     "key": "jessica-grammar",
     "role": "Jessica grammar series producer",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-07T18:50:45Z"
+    "last_active": "2026-12-07T19:06:37Z"
   },
   {
     "key": "ibrahim",
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-07T18:44:58Z"
+    "last_active": "2026-12-07T19:07:21Z"
   },
   {
     "key": "yasser",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-07T18:49:57Z"
+    "last_active": "2026-12-07T18:57:11Z"
   },
   {
     "key": "tr-package",
@@ -74,7 +74,7 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-07T18:31:51Z"
+    "last_active": "2026-12-07T19:02:19Z"
   },
   {
     "key": "posts",
@@ -88,14 +88,14 @@
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-07T18:32:17Z"
+    "last_active": "2026-12-07T18:54:59Z"
   },
   {
     "key": "jessica-ideas",
     "role": "Jessica improvement ideas (standing)",
     "floor": 5,
-    "state": "idle",
-    "last_active": "2026-12-07T15:53:27Z"
+    "state": "working",
+    "last_active": "2026-12-07T18:53:28Z"
   },
   {
     "key": "worldwide-ai",
@@ -116,28 +116,28 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-07T18:33:23Z"
+    "last_active": "2026-12-07T18:53:25Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-07T18:39:01Z"
+    "last_active": "2026-12-07T19:09:47Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-07T18:28:03Z"
+    "last_active": "2026-12-07T18:57:54Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-07T18:47:21Z"
+    "last_active": "2026-12-07T18:55:38Z"
   },
   {
     "key": "tiktok-mirror",
@@ -165,7 +165,7 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-07T18:21:07Z"
+    "last_active": "2026-12-07T18:51:18Z"
   },
   {
     "key": "jessica-indexing",
