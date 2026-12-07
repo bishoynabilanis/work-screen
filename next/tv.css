@@ -1,0 +1,45 @@
+/* TV / 10-foot mode (see tv.js). Everything is under html.nx-tv, so phones and small screens are not affected at all.
+   --nx-s grows text, padding and tap targets; --nx-sx / --nx-sy are the 5% safe margin. Positions that stacked at fixed pixel offsets scale with the same factor, so nothing starts to overlap. */
+html.nx-tv { --nx-sx: 5vw; --nx-sy: 5vh; }
+html.nx-idle, html.nx-idle * { cursor: none !important; }
+html.nx-tv #nx-ui { top: var(--nx-sy); left: var(--nx-sx); right: var(--nx-sx); max-height: calc(100% - 2 * var(--nx-sy)); }
+html.nx-tv .nx-bar { padding: calc(10px*var(--nx-s)) calc(12px*var(--nx-s)); gap: calc(8px*var(--nx-s)); }
+html.nx-tv .nx-pill, html.nx-tv .nx-wait, html.nx-tv .nx-chip { min-height: calc(48px*var(--nx-s)); padding: 0 calc(16px*var(--nx-s)); font-size: calc(14px*var(--nx-s)); }
+html.nx-tv .nx-sheet { margin: 0 calc(12px*var(--nx-s)) calc(12px*var(--nx-s)); border-radius: calc(22px*var(--nx-s)); }
+html.nx-tv .nx-body { padding: calc(14px*var(--nx-s)) calc(16px*var(--nx-s)) calc(18px*var(--nx-s)); }
+html.nx-tv .nx-head { gap: calc(12px*var(--nx-s)); margin-bottom: calc(12px*var(--nx-s)); }
+html.nx-tv .nx-head h2 { font-size: calc(1.15rem*var(--nx-s)); } html.nx-tv .nx-dept h3 { font-size: calc(1rem*var(--nx-s)); }
+html.nx-tv .nx-x { min-width: calc(48px*var(--nx-s)); min-height: calc(48px*var(--nx-s)); font-size: calc(1.4rem*var(--nx-s)); }
+html.nx-tv .nx-sub, html.nx-tv .nx-dept em, html.nx-tv .nx-card strong, html.nx-tv .nx-role, html.nx-tv .nx-st, html.nx-tv .nx-msg p, html.nx-tv .nx-job p, html.nx-tv .nx-who, html.nx-tv .nx-tag, html.nx-tv .nx-flag, html.nx-tv .nx-empty, html.nx-tv .nx-note, html.nx-tv .nx-line, html.nx-tv .nx-mgmt em { font-size: calc(14px*var(--nx-s)); }
+html.nx-tv .nx-mgmt { font-size: calc(15px*var(--nx-s)); } html.nx-tv .nx-doing { font-size: calc(12px*var(--nx-s)); }
+html.nx-tv .nx-card { min-width: calc(132px*var(--nx-s)); min-height: calc(48px*var(--nx-s)); padding: calc(10px*var(--nx-s)) calc(12px*var(--nx-s)); gap: calc(3px*var(--nx-s)); }
+html.nx-tv .nx-msg, html.nx-tv .nx-job { padding: calc(12px*var(--nx-s)) calc(14px*var(--nx-s)); }
+html.nx-tv .nx-rowbtn { min-height: calc(48px*var(--nx-s)); padding: calc(12px*var(--nx-s)) calc(14px*var(--nx-s)); }
+html.nx-tv .nx-go { min-height: calc(48px*var(--nx-s)); padding: 0 calc(22px*var(--nx-s)); font-size: calc(15px*var(--nx-s)); }
+html.nx-tv .nx-st .dot, html.nx-tv .nx-stale-dot { width: calc(10px*var(--nx-s)); height: calc(10px*var(--nx-s)); }
+html.nx-tv .nx-dept { margin-top: calc(14px*var(--nx-s)); padding-top: calc(10px*var(--nx-s)); }
+html.nx-tv .nx-list { gap: calc(10px*var(--nx-s)); } html.nx-tv .nx-top, html.nx-tv .nx-row { gap: calc(10px*var(--nx-s)); }
+@media (min-width: 900px) {
+  html.nx-tv #nx-ui .nx-sheet { top: calc(var(--nx-sy) + calc(64px*var(--nx-s))); inset-inline-start: var(--nx-sx); width: min(calc(460px*var(--nx-s)), 38vw); max-height: calc(100vh - 2 * var(--nx-sy) - calc(90px*var(--nx-s))); margin: 0; }
+  html.nx-tv.lang-en #nx-ui .nx-sheet { inset-inline-start: auto; left: auto; right: var(--nx-sx); }
+}
+html.nx-tv #vw { right: var(--nx-sx); bottom: calc(var(--nx-sy) + calc(108px*var(--nx-s))); gap: calc(8px*var(--nx-s)); }
+html.nx-tv #vw button { min-height: calc(48px*var(--nx-s)); min-width: calc(48px*var(--nx-s)); padding: 0 calc(14px*var(--nx-s)); font-size: calc(14px*var(--nx-s)); }
+html.nx-tv #vwR, html.nx-tv #vwL:not([hidden]) { gap: calc(8px*var(--nx-s)); }
+html.nx-tv #fl { left: var(--nx-sx); top: calc(var(--nx-sy) + calc(60px*var(--nx-s))); gap: calc(8px*var(--nx-s)); max-height: calc(100% - 2 * var(--nx-sy) - calc(120px*var(--nx-s))); }
+html.nx-tv #fl button { min-height: calc(48px*var(--nx-s)); min-width: calc(48px*var(--nx-s)); padding: calc(5px*var(--nx-s)) calc(10px*var(--nx-s)); font-size: calc(12px*var(--nx-s)); }
+html.nx-tv #chain { bottom: calc(var(--nx-sy) + calc(10px*var(--nx-s))); padding: calc(8px*var(--nx-s)) calc(12px*var(--nx-s)); font-size: calc(12px*var(--nx-s)); border-radius: calc(14px*var(--nx-s)); }
+html.nx-tv #chain .st { padding: calc(3px*var(--nx-s)) calc(8px*var(--nx-s)); }
+html.nx-tv #wkBox { left: var(--nx-sx) !important; bottom: calc(var(--nx-sy) + calc(104px*var(--nx-s))) !important; gap: calc(4px*var(--nx-s)) !important; }
+html.nx-tv #wkBtn { min-height: calc(44px*var(--nx-s)) !important; padding: 0 calc(12px*var(--nx-s)) !important; font-size: calc(14px*var(--nx-s)) !important; }
+html.nx-tv #wkNote { max-width: calc(220px*var(--nx-s)) !important; padding: calc(2px*var(--nx-s)) calc(8px*var(--nx-s)) !important; font-size: calc(14px*var(--nx-s)) !important; }
+html.nx-tv .foot { left: var(--nx-sx) !important; bottom: calc(var(--nx-sy) + calc(58px*var(--nx-s))) !important; font-size: calc(14px*var(--nx-s)) !important; line-height: calc(44px*var(--nx-s)) !important; }
+html.nx-tv .foot a { min-height: calc(44px*var(--nx-s)) !important; line-height: calc(44px*var(--nx-s)) !important; padding: 0 calc(10px*var(--nx-s)) !important; font-size: calc(14px*var(--nx-s)) !important; }
+html.nx-tv .nx-also { left: var(--nx-sx); bottom: calc(var(--nx-sy) + calc(184px*var(--nx-s))); font-size: calc(12px*var(--nx-s)); padding: calc(5px*var(--nx-s)) calc(10px*var(--nx-s)); max-width: min(calc(300px*var(--nx-s)), calc(100% - 2 * var(--nx-sx))); }
+@media (max-height: 780px) { html.nx-tv .nx-also { left: calc(var(--nx-sx) + calc(116px*var(--nx-s))); bottom: var(--nx-sy); font-size: calc(11px*var(--nx-s)); } }
+html.nx-tv #nvBar button { min-height: calc(48px*var(--nx-s)) !important; font-size: calc(14px*var(--nx-s)) !important; }
+html.nx-tv #sayD > div { width: min(calc(340px*var(--nx-s)), 90vw); padding: calc(14px*var(--nx-s)); gap: calc(10px*var(--nx-s)); }
+html.nx-tv #sayD p { font-size: calc(14px*var(--nx-s)); } html.nx-tv #sayD textarea { min-height: calc(88px*var(--nx-s)); font-size: calc(16px*var(--nx-s)); }
+html.nx-tv #sayD button { min-height: calc(48px*var(--nx-s)); font-size: calc(14px*var(--nx-s)); }
+html.nx-tv .pill { font-size: calc(14px*var(--nx-s)); padding: calc(2px*var(--nx-s)) calc(8px*var(--nx-s)); } html.nx-tv .bub { font-size: calc(13px*var(--nx-s)); max-width: calc(220px*var(--nx-s)); padding: calc(6px*var(--nx-s)) calc(10px*var(--nx-s)); }
+html.nx-tv .say { font-size: calc(16px*var(--nx-s)); max-width: min(calc(260px*var(--nx-s)), 70vw); padding: calc(6px*var(--nx-s)) calc(12px*var(--nx-s)); } html.nx-tv .tag { font-size: calc(11px*var(--nx-s)); }
