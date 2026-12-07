@@ -58,6 +58,11 @@ var r = F.apply(feed, ev, NOW);
 chk(r.changed && r.n === 3, 'three workers updated');
 chk(by(r.feed, 't5').state === 'running' && by(r.feed, 't5').time === '2026-11-30T09:30:00Z', 'scout id maps to worker t5, start means running, time is the message time');
 chk(by(r.feed, 't4').state === 'done' && by(r.feed, 't4').time === '2026-11-30T09:32:00Z', 'a worker is matched by name when the id is unknown');
+// name fallback with an id that matches nothing: only the name can find the worker (kills FEED_BAD=7)
+var nm = F.apply(feed, F.parseStream(line('2026-11-30T09:55:00Z', { id: 'no-such-id', name: 'سمر', state: 'done' })), NOW);
+chk(nm.changed && nm.n === 1 && by(nm.feed, 'm4').state === 'done' && by(nm.feed, 'm4').time === '2026-11-30T09:55:00Z', 'an event with an unknown id and a matching name updates that worker by name');
+var nn = F.apply(feed, F.parseStream(line('2026-11-30T09:56:00Z', { id: 'no-such-id', name: 'غريب', state: 'done' })), NOW);
+chk(!nn.changed && JSON.stringify(nn.feed) === JSON.stringify(feed), 'an unknown id and an unknown name change nothing');
 chk(by(r.feed, 'c1').state === 'blocked', 'blocked stays blocked');
 chk(by(r.feed, 'm4').state === 'running' && by(r.feed, 'm4').time === '2026-11-30T09:50:00Z', 'a worker with no message keeps what it had');
 chk(r.feed.updated === '2026-11-30T09:33:00Z', 'updated moves to the newest message');
