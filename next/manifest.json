@@ -1,0 +1,20 @@
+{
+  "name": "مكتب الشغل",
+  "short_name": "المكتب",
+  "description": "شاشة حية للمديرة والأقسام والتسليمات",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#070d18",
+  "theme_color": "#070d18",
+  "icons": [
+    { "src": "../2-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../3-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../4-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "../1-icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

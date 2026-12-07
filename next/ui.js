@@ -100,11 +100,22 @@
       if (!ls.length) { box.appendChild(h('p', 'nx-empty', 'مفيش حاجة مستنياك دلوقتي')); }
       var ul = h('ul', 'nx-list'); ls.forEach(function (t) { ul.appendChild(kids(h('li', 'nx-job'), [h('strong', '', t.title || 'شغلة'), h('p', '', t.from ? 'جاي من ' + t.from : 'مستني قرارك'), (t.reviewer ? null : h('span', 'nx-flag', 'لسه مفيش مراجع'))])); }); box.appendChild(ul); return box;
     }
+    /* Tab title and favicon: a fixed phrase with the working count only, and a status dot (ScreenGlow colours: green working, orange none working, grey when the feed is stale = no number). Each is written only when its value changed, so the tab never flickers. */
+    var lastTitle = null, lastDot = null;
+    function tabStatus(n) {
+      var doc = root.document; if (!doc) { return; }
+      var t = n < 0 ? 'مكتب الشغل' : 'مكتب الشغل · ' + n + ' شغّال'; t = root.NextLang ? root.NextLang.tr(t) : t;
+      if (t !== lastTitle) { lastTitle = t; doc.title = t; }
+      var HX = root.ScreenGlow && root.ScreenGlow.HEX, hex = n < 0 ? 0x94a3b8 : (n > 0 ? (HX ? HX.running : 0x3bd38c) : (HX ? HX.blocked : 0xfb923c)), col = '#' + ('000000' + hex.toString(16)).slice(-6);
+      if (col !== lastDot) { lastDot = col; var lk = typeof doc.querySelector === 'function' ? doc.querySelector('link[rel="icon"]') : null; if (lk) { lk.setAttribute('href', 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="' + col + '"/></svg>')); } }
+    }
     function render() {
       var cnt = { running: 0, waiting: 0, done: 0, idle: 0 }; C.orgTree(feed, now === opts.now ? now : Date.now()).departments.forEach(function (d) { d.people.forEach(function (p) { cnt[p.state === 'unknown' ? 'idle' : p.state] = (cnt[p.state === 'unknown' ? 'idle' : p.state] || 0) + 1; }); });
       var stripTxt = 'شغّال ' + cnt.running + ' · مستني ' + cnt.waiting + ' · خلّص ' + cnt.done + ' · فاضي ' + cnt.idle + (feed.also && feed.also.length ? ' · كمان شغّالين: ' + feed.also.slice(0, 3).join('، ') + (feed.also.length > 3 ? ' +' + (feed.also.length - 3) : '') : ''); strip.textContent = C.stripText(root.NextLang ? root.NextLang.tr(stripTxt) : stripTxt);
       /* Stale feed: same rule as feedFresh() in office-next.js (updated missing or older than 2 h). A fixed sentence with a number only, no feed text. It is rebuilt on every update, so it goes when a fresh feed arrives. */
       var upd = Date.parse(feed && feed.updated || ''), nowMs = now === opts.now ? now : Date.now();
+      var staleFeed = !upd || nowMs - upd > 7200000;
+      tabStatus(staleFeed ? -1 : cnt.running);
       if (!upd || nowMs - upd > 7200000) {
         var stTxt = upd ? 'الحالة متوقفة من ' + Math.floor((nowMs - upd) / 3600000) + ' ساعة' : 'الحالة متوقفة', stTr = root.NextLang ? root.NextLang.tr(stTxt) : stTxt;
         var stEl = h('span', 'nx-stale', '', { role: 'img', 'aria-label': stTr }); stEl.appendChild(h('span', 'nx-stale-dot', '', { 'aria-hidden': 'true' })); stEl.appendChild(h('span', 'nx-stale-txt', stTr)); strip.textContent = ''; strip.appendChild(stEl); /* the counts come from a feed older than 2 h, so they are not shown: all zeros would read as a real status, and a third line would sit on the Open-Meteo credit at 360 wide */

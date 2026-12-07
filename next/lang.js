@@ -43,7 +43,7 @@
     'تابع اللي شغّال': 'Follow active', 'متابعة الفريق كله': 'Follow team', 'جولة الشغالين': 'Worker tour',
     'ملء الشاشة': 'Fullscreen', 'خروج من ملء الشاشة': 'Exit fullscreen', 'كلامي': 'Say something',
     'اكتب كلامك. بيظهر فوق شخصيتك في مكتبك. بيتحفظ على جهازك بس، ومبيتبعتش لأي مكان.': 'Type your message. It shows above your character at your desk. It is saved on this device only and never sent anywhere.',
-    'حفظ': 'Save', 'مسح': 'Clear', 'مكتب الشغل (النسخة الجديدة)': 'Work Office (new version)',
+    'حفظ': 'Save', 'مسح': 'Clear', 'مكتب الشغل (النسخة الجديدة)': 'Work Office (new version)', 'مكتب الشغل': 'Work Office',
     /* keep awake, trails, updates */
     'عرض مستمر': 'Keep screen on', 'إيقاف العرض المستمر': 'Stop keeping screen on', 'العرض المستمر شغّال': 'Screen will stay on', 'العرض المستمر مقفول': 'Keep-awake is off',
     'العرض المستمر واقف مؤقتًا (بطارية ضعيفة أو توفير طاقة)': 'Paused for now (low battery or power saver)', 'العرض المستمر واقف مؤقتًا لحد ما ترجع للصفحة': 'Paused until you come back to this page',
@@ -83,6 +83,7 @@
       return m[5] ? s + ' · Also working: ' + m[5].split('، ').map(function (x) { var r = t(x); return AR.test(r) ? translit(r) : r; }).join(', ') : s;
     }],
     [/^الحالة متوقفة من (\d+) ساعة$/, function (m) { return 'Status paused for ' + m[1] + ' h'; }],
+    [/^مكتب الشغل · (\d+) شغّال$/, function (m) { return 'Work Office · ' + m[1] + ' working'; }],
     [/^(\d+) مستنيّنك$/, function (m) { return m[1] + ' waiting for you'; }],
     [/^شغّال على: (.*)$/, function (m, t) { return 'Working on: ' + t(m[1]); }],
     [/^عند (.*)$/, function (m, t) { return 'With ' + t(m[1]); }],
