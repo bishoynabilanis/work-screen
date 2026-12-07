@@ -4,7 +4,7 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-06T23:56:21Z"
+    "last_active": "2026-12-07T00:07:40Z"
   },
   {
     "key": "saif-2",
@@ -60,7 +60,7 @@
     "role": "Trend Radar AI breaking-trend pipeline",
     "floor": 1,
     "state": "working",
-    "last_active": "2026-12-06T22:01:39Z"
+    "last_active": "2026-12-07T00:01:53Z"
   },
   {
     "key": "b2",
@@ -88,7 +88,7 @@
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-06T23:53:38Z"
+    "last_active": "2026-12-07T00:01:18Z"
   },
   {
     "key": "jessica-ideas",
@@ -123,14 +123,14 @@
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-06T23:40:07Z"
+    "last_active": "2026-12-06T23:58:19Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-06T23:27:52Z"
+    "last_active": "2026-12-06T23:57:49Z"
   },
   {
     "key": "reach-head",
@@ -144,7 +144,7 @@
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
     "state": "working",
-    "last_active": "2026-12-06T23:06:18Z"
+    "last_active": "2026-12-07T00:06:54Z"
   },
   {
     "key": "egypt-trends",
@@ -165,7 +165,7 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-06T23:44:11Z"
+    "last_active": "2026-12-07T00:05:23Z"
   },
   {
     "key": "jessica-indexing",
