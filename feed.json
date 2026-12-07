@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-07T09:08:54Z",
+  "updated": "2026-12-07T09:10:32Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-07T08:39:46Z",
+      "time": "2026-12-07T09:10:32Z",
       "g": "m"
     },
     {
@@ -125,8 +125,8 @@
       "title": "تيك توك",
       "dept": "video",
       "level": "lead",
-      "state": "running",
-      "time": "2026-12-07T09:08:54Z",
+      "state": "done",
+      "time": "2026-12-07T09:10:28Z",
       "g": "f"
     },
     {
