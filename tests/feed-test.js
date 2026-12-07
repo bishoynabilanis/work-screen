@@ -118,7 +118,7 @@ chk(/updateOffline\(\); recheckStale\(\); outcome = 'quiet'/.test(app), 'the unc
 chk(/updateOffline\(\);\n\s*recheckStale\(\);/.test(app), 'the failed-fetch path runs the recheck');
 chk(/if \(!changed\) \{ recheckStale\(\); \}/.test(app) && /\.catch\(function \(\) \{ recheckStale\(\); return 'fail'; \}\)/.test(app), 'quiet and failed status polls run the recheck');
 // workflow
-chk(/cron: '11 \* \* \* \*'\n\s+- cron: '41 \* \* \* \*'/.test(wf) && (wf.match(/cron:/g) || []).length === 2, 'workflow runs twice an hour (:11 and :41), each its own single-minute cron line like the one that fires for weather');
+chk(/cron: '13 \* \* \* \*'\n\s+- cron: '43 \* \* \* \*'/.test(wf) && (wf.match(/cron:/g) || []).length === 2, 'workflow runs twice an hour (:13 and :43), each its own single-minute cron line like the one that fires for weather');
 chk(/git add feed\.json weather\.json\n/.test(wf) && !/git add (-A|\.|--all)/.test(wf), 'workflow adds only feed.json and weather.json');
 chk((wf.match(/secrets\.[A-Za-z0-9_]+/g) || []).every(function (x) { return x === 'secrets.STATUS_HMAC_KEY'; }) && (wf.match(/secrets\./g) || []).length <= 1 && /node scripts\/update-feed\.js\n\s+env:\n\s+STATUS_HMAC_KEY: \$\{\{ secrets\.STATUS_HMAC_KEY \}\}\n/.test(wf.replace(/secrets\.STATUS_HMAC_KEY/, 'secrets.STATUS_HMAC_KEY')) && /permissions:\s*\n\s*contents: write/.test(wf), 'workflow uses only the one status signing secret (on the update-feed step) and the built-in contents permission');
 chk(/node tests\/feed-test\.js/.test(wf) && wf.indexOf('node tests/feed-test.js') < wf.indexOf('node scripts/update-feed.js'), 'workflow runs the tests before it updates anything');

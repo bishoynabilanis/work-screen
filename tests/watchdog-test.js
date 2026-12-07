@@ -12,7 +12,7 @@ if (bad === '5') { src = mut(src, 'else if (isStale(last, nowMs, t.staleMin)) {'
 if (bad === '6') { src = mut(src, "var REF = 'main'", "var REF = 'master'"); }
 if (bad === '7') { wf = mut(wf, "- cron: '23 * * * *'", "- cron: '30 * * * *'"); }
 if (bad === '16') { wf = mut(wf, "    - cron: '23 * * * *'\n    - cron: '53 * * * *'", "    - cron: '23,53 * * * *'"); }
-if (bad === '17') { feedwf = mut(feedwf, "- cron: '41 * * * *'", "- cron: '*/15 * * * *'"); }
+if (bad === '17') { feedwf = mut(feedwf, "- cron: '43 * * * *'", "- cron: '*/15 * * * *'"); }
 if (bad === '18') { wf = mut(wf, "\n    - cron: '53 * * * *'", ''); }
 if (bad === '8') { wf = mut(wf, '  actions: write\n', ''); }
 if (bad === '9') { src = mut(src, 'if (ACTIVE.indexOf(run.status) >= 0) { return true; }', ''); }

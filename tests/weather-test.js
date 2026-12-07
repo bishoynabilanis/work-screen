@@ -7,7 +7,7 @@ var html = rd('next/combined.html'), oldHtml = rd('old.html'), readme = rd('READ
 var a11y = rd('a11y.css'), script = rd('scripts/update-weather.js'), wf = rd('.github/workflows/weather.yml'), o3 = rd('office3d.js'), sw = rd('sw.js'), app = rd('app.js');
 if (process.env.WX_BAD) {
   script = script.replace('latitude=25.2&longitude=55.3', 'latitude=25.204849&longitude=55.270783') + "\nrequire('fs').readFileSync('feed.json');";
-  wf = wf.replace("cron: '17 * * * *'", "cron: '*/5 * * * *'").replace('contents: write', 'contents: write\n  actions: write\n  issues: write');
+  wf = wf.replace("cron: '19 * * * *'", "cron: '*/5 * * * *'").replace('contents: write', 'contents: write\n  actions: write\n  issues: write');
   html = html.replace('Weather data: Open-Meteo.com', 'Weather');
   readme = 'Static page.';
   o3 += "\nfetch('https://api.open-meteo.com/v1/forecast');";
