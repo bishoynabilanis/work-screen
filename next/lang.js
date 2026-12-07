@@ -12,7 +12,7 @@
     'شات الفريق': 'Team chat', 'تسليمات الشغل بين الناس، بجمل ثابتة': 'Handoffs between people, in short set phrases',
     'سجل الشغل': 'Work log', 'كل شغلة وهي واصلة لفين': 'Where every task stands',
     'ابدأ اجتماع': 'Start a meeting', 'مستنيّنك': 'Waiting for you', 'شغل خلّص مراجعته ومحتاج قرارك': 'Reviewed work that needs your decision',
-    'قفل': 'Close', 'إغلاق': 'Close', 'إخفاء': 'Dismiss', '×': '×',
+    'قفل': 'Close', 'الحالة متوقفة': 'Status paused', 'إغلاق': 'Close', 'إخفاء': 'Dismiss', '×': '×',
     'مفيش مستنّيك': 'Nothing waiting', 'لسه مفيش تسليمات': 'No handoffs yet', 'لسه مفيش شغل متسجّل': 'No work logged yet',
     'آخر حركة في الشغل، لحد ما التسليمات تتوصّل': 'Latest activity, until real handoffs arrive', 'لسه مفيش حركة من ساعة ما فتحت الصفحة': 'No activity since you opened the page',
     'مين شغّال على إيه دلوقتي، من حالة الصفحة': 'Who is working on what, from the live status', 'مفيش حد شغّال دلوقتي': 'Nobody working right now',
@@ -82,6 +82,7 @@
       var s = m[1] + ' working · ' + m[2] + ' waiting · ' + m[3] + ' done · ' + m[4] + ' idle';
       return m[5] ? s + ' · Also working: ' + m[5].split('، ').map(function (x) { var r = t(x); return AR.test(r) ? translit(r) : r; }).join(', ') : s;
     }],
+    [/^الحالة متوقفة من (\d+) ساعة$/, function (m) { return 'Status paused for ' + m[1] + ' h'; }],
     [/^(\d+) مستنيّنك$/, function (m) { return m[1] + ' waiting for you'; }],
     [/^شغّال على: (.*)$/, function (m, t) { return 'Working on: ' + t(m[1]); }],
     [/^عند (.*)$/, function (m, t) { return 'With ' + t(m[1]); }],

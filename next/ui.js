@@ -103,6 +103,12 @@
     function render() {
       var cnt = { running: 0, waiting: 0, done: 0, idle: 0 }; C.orgTree(feed, now === opts.now ? now : Date.now()).departments.forEach(function (d) { d.people.forEach(function (p) { cnt[p.state === 'unknown' ? 'idle' : p.state] = (cnt[p.state === 'unknown' ? 'idle' : p.state] || 0) + 1; }); });
       var stripTxt = 'شغّال ' + cnt.running + ' · مستني ' + cnt.waiting + ' · خلّص ' + cnt.done + ' · فاضي ' + cnt.idle + (feed.also && feed.also.length ? ' · كمان شغّالين: ' + feed.also.slice(0, 3).join('، ') + (feed.also.length > 3 ? ' +' + (feed.also.length - 3) : '') : ''); strip.textContent = C.stripText(root.NextLang ? root.NextLang.tr(stripTxt) : stripTxt);
+      /* Stale feed: same rule as feedFresh() in office-next.js (updated missing or older than 2 h). A fixed sentence with a number only, no feed text. It is rebuilt on every update, so it goes when a fresh feed arrives. */
+      var upd = Date.parse(feed && feed.updated || ''), nowMs = now === opts.now ? now : Date.now();
+      if (!upd || nowMs - upd > 7200000) {
+        var stTxt = upd ? 'الحالة متوقفة من ' + Math.floor((nowMs - upd) / 3600000) + ' ساعة' : 'الحالة متوقفة', stTr = root.NextLang ? root.NextLang.tr(stTxt) : stTxt;
+        var stEl = h('span', 'nx-stale', '', { role: 'img', 'aria-label': stTr }); stEl.appendChild(h('span', 'nx-stale-dot', '', { 'aria-hidden': 'true' })); stEl.appendChild(h('span', 'nx-stale-txt', stTr)); strip.textContent = ''; strip.appendChild(stEl); /* the counts come from a feed older than 2 h, so they are not shown: all zeros would read as a real status, and a third line would sit on the Open-Meteo credit at 360 wide */
+      }
       var n = C.waitingForOwner(feed).length; wait.hidden = n === 0; wait.textContent = n ? n + ' مستنيّنك' : 'مفيش مستنّيك'; wait.className = 'nx-wait' + (n ? ' has' : ''); wait.setAttribute('aria-pressed', open === 'wait' ? 'true' : 'false');
       Object.keys(btns).forEach(function (k) { btns[k].setAttribute('aria-pressed', open === k ? 'true' : 'false'); btns[k].className = 'nx-pill' + (open === k ? ' on' : ''); });
       sheet.textContent = '';
