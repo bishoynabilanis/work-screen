@@ -11,7 +11,7 @@
   ctxNote.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:50;background:#222c;color:#fff;font:600 14px sans-serif;padding:6px 12px;border-radius:8px;direction:rtl';
   document.body.appendChild(ctxNote);
   var CTX = window.CtxLoss ? window.CtxLoss.create({ canvas: renderer.domElement, store: window.sessionStorage, reload: function () { location.reload(); },
-    onChange: function (s) { ctxNote.hidden = !s.text; ctxNote.textContent = s.text; }, onRepeated: function () { renderer.setPixelRatio(1); } }) : null;
+    onChange: function (s) { ctxNote.hidden = !s.text; ctxNote.textContent = s.text; }, onRepeated: function () { renderer.setPixelRatio(1); if (QG) { QG.lockUp(); } /* lost the GPU context repeatedly: the governor must not raise the picture again */ } }) : null;
   var scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe7ee);
   /* Lighting pack, desktop tier only (touch devices keep the old look until it is measured on a phone): soft room reflections (RoomEnvironment through PMREM),
      warmer sun and cooler fill with less flat ambient, and sky-coloured fog for the far views. ?fx=0 turns it off, ?fx=1 forces it on (testing). */
@@ -1158,11 +1158,14 @@ function fitView(sl, port, asp, WH, D, cap) {
     POST.ao.blendIntensity = 0.9 * POSTK; POST.bloom.strength = 0.15 * POSTK; /* both follow the sky clock so night keeps its mood */
     POST.render(dt);
   }
-  /* frame-time quality governor (quality.js): steps the picture down on a slow screen, never up */
+  /* frame-time quality governor (quality.js): steps the picture down on a slow screen. Recovery (phase 1): after 10 min of frames under 18 ms it undoes ONE of the pr / pr1 steps (pixel ratio, blink and breath), then waits 30 min; if it slows again it steps down and locks step-ups for the session. Post and shadows are never raised again. */
   var QG = null; (function () {
     if (!window.Quality || Q.get('q') === 'off') { return; }
     var basePR = renderer.getPixelRatio();
-    QG = window.Quality.create({ steps: ['post', 'pr', 'pr1', 'shadows'], onStep: function (nm) {
+    QG = window.Quality.create({ steps: ['post', 'pr', 'pr1', 'shadows'], upSteps: ['pr', 'pr1'], upMs: 600000, upSlowMs: 18, upCooldownMs: 1800000, onUp: function (nm) {
+      if (nm === 'pr1') { renderer.setPixelRatio(Math.min(basePR, 1.25)); }
+      else if (nm === 'pr') { renderer.setPixelRatio(basePR); if (window.CharLife) { window.CharLife.on = true; } }
+    }, onStep: function (nm) {
       if (nm === 'post') { PP = false; postFree(); if (scene.background && scene.background.setHex) { skyApply(); } }
       else if (nm === 'pr') { renderer.setPixelRatio(Math.min(basePR, 1.25)); if (window.CharLife) { window.CharLife.on = false; } }   /* idle blink and breath go off on the low tier */
       else if (nm === 'pr1') { renderer.setPixelRatio(1); }
