@@ -95,6 +95,12 @@
       })
     };
   }
-  var api = { stateWord: stateWord, phrase: phrase, chatLines: chatLines, waitingForOwner: waitingForOwner, waitingItems: waitingItems, meetingWord: meetingWord, deptLabels: DEPT_LABEL, callHook: callHook, focusNote: focusNote, workLog: workLog, orgTree: orgTree, hasReviewer: hasReviewer, nameOf: nameOf };
+  /* Status strip: each of the four counts ("21 working") is kept whole and every dot has a no-break space before it, so a line breaks only after a dot,
+     never inside a count and never with a dot at the start. The text after the fourth dot (the also-working names) wraps normally. */
+  function stripText(s) {
+    var p = String(s).split(' \u00b7 ');
+    return p.map(function (x, i) { return i < 4 ? x.replace(/ /g, '\u00a0') : x; }).join('\u00a0\u00b7 ');
+  }
+  var api = { stripText: stripText, stateWord: stateWord, phrase: phrase, chatLines: chatLines, waitingForOwner: waitingForOwner, waitingItems: waitingItems, meetingWord: meetingWord, deptLabels: DEPT_LABEL, callHook: callHook, focusNote: focusNote, workLog: workLog, orgTree: orgTree, hasReviewer: hasReviewer, nameOf: nameOf };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; } else { root.NextUICore = api; }
 })(typeof self !== 'undefined' ? self : this);
