@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08T14:27:15Z",
+  "updated": "2026-12-08T14:32:45Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-08T13:57:16Z",
+      "time": "2026-12-08T14:28:00Z",
       "g": "m"
     },
     {
@@ -125,8 +125,8 @@
       "title": "تيك توك",
       "dept": "video",
       "level": "lead",
-      "state": "running",
-      "time": "2026-12-08T14:27:15Z",
+      "state": "done",
+      "time": "2026-12-08T14:29:33Z",
       "g": "f"
     },
     {
@@ -226,7 +226,7 @@
       "dept": "seo",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-08T14:00:39Z",
+      "time": "2026-12-08T14:32:45Z",
       "g": "f"
     },
     {
@@ -475,8 +475,8 @@
       "title": "مراجعة الكود والـPR",
       "dept": "qa",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-08T14:27:11Z",
+      "state": "done",
+      "time": "2026-12-08T14:28:27Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-08T14:10:37Z",
+      "time": "2026-12-08T14:30:29Z",
       "g": "m"
     },
     {
