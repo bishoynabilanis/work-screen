@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08T08:28:06Z",
+  "updated": "2026-12-08T08:34:59Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -125,8 +125,8 @@
       "title": "تيك توك",
       "dept": "video",
       "level": "lead",
-      "state": "running",
-      "time": "2026-12-08T08:26:46Z",
+      "state": "done",
+      "time": "2026-12-08T08:29:07Z",
       "g": "f"
     },
     {
@@ -185,8 +185,8 @@
       "title": "الفهرسة",
       "dept": "jessica",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-08T07:44:54Z",
+      "state": "running",
+      "time": "2026-12-08T08:34:59Z",
       "g": "f"
     },
     {
@@ -475,8 +475,8 @@
       "title": "مراجعة الكود والـPR",
       "dept": "qa",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-08T08:27:25Z",
+      "state": "done",
+      "time": "2026-12-08T08:28:46Z",
       "g": "m"
     },
     {
