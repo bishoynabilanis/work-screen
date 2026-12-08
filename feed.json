@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08T13:22:40Z",
+  "updated": "2026-12-08T13:26:39Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-08T12:56:01Z",
+      "time": "2026-12-08T13:26:39Z",
       "g": "m"
     },
     {
@@ -475,8 +475,8 @@
       "title": "مراجعة الكود والـPR",
       "dept": "qa",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-08T12:57:54Z",
+      "state": "running",
+      "time": "2026-12-08T13:26:37Z",
       "g": "m"
     },
     {
