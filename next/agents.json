@@ -4,14 +4,14 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-08T02:32:02Z"
+    "last_active": "2026-12-08T02:53:15Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-08T02:10:02Z"
+    "last_active": "2026-12-08T02:47:26Z"
   },
   {
     "key": "jessica-grammar",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-08T02:01:48Z"
+    "last_active": "2026-12-08T02:34:29Z"
   },
   {
     "key": "tr-package",
@@ -74,21 +74,21 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-08T02:07:47Z"
+    "last_active": "2026-12-08T02:38:41Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-08T02:26:54Z"
+    "last_active": "2026-12-08T02:49:45Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-08T02:07:17Z"
+    "last_active": "2026-12-08T02:38:08Z"
   },
   {
     "key": "jessica-ideas",
@@ -116,7 +116,7 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-08T02:17:02Z"
+    "last_active": "2026-12-08T02:37:51Z"
   },
   {
     "key": "gmail-review",
