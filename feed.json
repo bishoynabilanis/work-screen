@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09T04:57:51Z",
+  "updated": "2026-12-09T05:41:01Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-09T04:45:48Z",
+      "time": "2026-12-09T05:16:26Z",
       "g": "m"
     },
     {
@@ -85,8 +85,8 @@
       "title": "تجهيز الموافقات",
       "dept": "content",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-08T11:09:59Z",
+      "state": "running",
+      "time": "2026-12-09T05:24:21Z",
       "g": "f"
     },
     {
@@ -126,7 +126,7 @@
       "dept": "video",
       "level": "lead",
       "state": "done",
-      "time": "2026-12-09T04:35:41Z",
+      "time": "2026-12-09T05:36:10Z",
       "g": "f"
     },
     {
@@ -156,7 +156,7 @@
       "dept": "jessica",
       "level": "lead",
       "state": "done",
-      "time": "2026-12-08T07:23:26Z",
+      "time": "2026-12-09T05:41:01Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-09T04:43:18Z",
+      "time": "2026-12-09T05:14:04Z",
       "g": "f"
     },
     {
@@ -296,7 +296,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-09T04:34:35Z",
+      "time": "2026-12-09T05:35:20Z",
       "g": "m"
     },
     {
@@ -316,7 +316,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-09T04:18:35Z",
+      "time": "2026-12-09T05:19:15Z",
       "g": "f"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-09T04:57:51Z",
+      "time": "2026-12-09T05:27:55Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-09T04:51:11Z",
+      "time": "2026-12-09T05:31:13Z",
       "g": "m"
     },
     {
