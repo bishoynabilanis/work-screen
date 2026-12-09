@@ -4,14 +4,14 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T23:32:51Z"
+    "last_active": "2026-12-09T23:53:39Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-09T23:30:03Z"
+    "last_active": "2026-12-09T23:47:35Z"
   },
   {
     "key": "jessica-grammar",
@@ -74,21 +74,21 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-09T23:13:20Z"
+    "last_active": "2026-12-09T23:43:30Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-09T23:10:11Z"
+    "last_active": "2026-12-09T23:40:52Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-09T23:12:17Z"
+    "last_active": "2026-12-09T23:42:54Z"
   },
   {
     "key": "jessica-ideas",
@@ -116,14 +116,14 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T23:32:21Z"
+    "last_active": "2026-12-09T23:52:22Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-09T23:19:01Z"
+    "last_active": "2026-12-09T23:42:53Z"
   },
   {
     "key": "sherif",
@@ -137,14 +137,14 @@
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-09T23:25:49Z"
+    "last_active": "2026-12-09T23:46:14Z"
   },
   {
     "key": "tiktok-mirror",
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
     "state": "working",
-    "last_active": "2026-12-09T22:42:41Z"
+    "last_active": "2026-12-09T23:43:04Z"
   },
   {
     "key": "egypt-trends",
@@ -165,13 +165,13 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T23:22:34Z"
+    "last_active": "2026-12-09T23:52:39Z"
   },
   {
     "key": "jessica-indexing",
     "role": "Jessica indexing monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-09T21:52:14Z"
+    "last_active": "2026-12-09T23:52:35Z"
   }
 ]
