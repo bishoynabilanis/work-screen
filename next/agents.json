@@ -3,29 +3,29 @@
     "key": "makkook-builder",
     "role": "Makkook builder (continuing)",
     "floor": 7,
-    "state": "idle",
-    "last_active": "2026-12-08T18:22:09Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:25:44Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
-    "state": "idle",
-    "last_active": "2026-12-08T18:15:43Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:18:19Z"
   },
   {
     "key": "jessica-grammar",
     "role": "Jessica grammar series producer",
     "floor": 5,
     "state": "idle",
-    "last_active": "2026-12-08T18:20:22Z"
+    "last_active": "2026-12-09T00:54:39Z"
   },
   {
     "key": "ibrahim",
     "role": "Ibrahim reviewer 2",
     "floor": 8,
-    "state": "idle",
-    "last_active": "2026-12-08T17:53:25Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:07:00Z"
   },
   {
     "key": "yasser",
@@ -45,8 +45,8 @@
     "key": "channel-analyst",
     "role": "Daily المهندس channel analysis",
     "floor": 3,
-    "state": "idle",
-    "last_active": "2026-12-08T18:15:08Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:19:04Z"
   },
   {
     "key": "tr-package",
@@ -59,8 +59,8 @@
     "key": "tr-breaking",
     "role": "Trend Radar AI breaking-trend pipeline",
     "floor": 1,
-    "state": "idle",
-    "last_active": "2026-12-08T18:10:16Z"
+    "state": "working",
+    "last_active": "2026-12-09T02:11:18Z"
   },
   {
     "key": "b2",
@@ -73,29 +73,29 @@
     "key": "jessica-health",
     "role": "Jessica health monitor",
     "floor": 5,
-    "state": "idle",
-    "last_active": "2026-12-08T17:54:56Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:02:13Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
-    "state": "idle",
-    "last_active": "2026-12-08T17:55:49Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:10:42Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
-    "state": "idle",
-    "last_active": "2026-12-08T18:05:14Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:16:31Z"
   },
   {
     "key": "jessica-ideas",
     "role": "Jessica improvement ideas (standing)",
     "floor": 5,
     "state": "idle",
-    "last_active": "2026-12-08T15:55:12Z"
+    "last_active": "2026-12-09T00:55:25Z"
   },
   {
     "key": "worldwide-ai",
@@ -115,36 +115,36 @@
     "key": "tools-scout",
     "role": "free tools scout 24h",
     "floor": 7,
-    "state": "idle",
-    "last_active": "2026-12-08T18:09:46Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:11:11Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
-    "state": "idle",
-    "last_active": "2026-12-08T18:13:29Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:15:05Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
-    "state": "idle",
-    "last_active": "2026-12-08T17:58:05Z"
+    "state": "working",
+    "last_active": "2026-12-09T02:58:17Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
-    "state": "idle",
-    "last_active": "2026-12-08T18:05:48Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:25:40Z"
   },
   {
     "key": "tiktok-mirror",
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
-    "state": "idle",
-    "last_active": "2026-12-08T17:30:27Z"
+    "state": "working",
+    "last_active": "2026-12-09T02:35:10Z"
   },
   {
     "key": "egypt-trends",
@@ -164,14 +164,14 @@
     "key": "screen-ideas",
     "role": "Work screen ideas every 30 min",
     "floor": 7,
-    "state": "idle",
-    "last_active": "2026-12-08T18:11:05Z"
+    "state": "working",
+    "last_active": "2026-12-09T03:14:32Z"
   },
   {
     "key": "jessica-indexing",
     "role": "Jessica indexing monitor",
     "floor": 5,
-    "state": "idle",
-    "last_active": "2026-12-08T17:46:57Z"
+    "state": "working",
+    "last_active": "2026-12-09T01:48:24Z"
   }
 ]
