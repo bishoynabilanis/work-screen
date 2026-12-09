@@ -4,14 +4,14 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T11:24:36Z"
+    "last_active": "2026-12-09T11:45:22Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-09T11:24:02Z"
+    "last_active": "2026-12-09T11:40:24Z"
   },
   {
     "key": "jessica-grammar",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-09T11:24:26Z"
+    "last_active": "2026-12-09T11:35:58Z"
   },
   {
     "key": "tr-package",
@@ -74,7 +74,7 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-09T11:06:34Z"
+    "last_active": "2026-12-09T11:37:04Z"
   },
   {
     "key": "posts",
@@ -88,7 +88,7 @@
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-09T11:24:09Z"
+    "last_active": "2026-12-09T11:34:15Z"
   },
   {
     "key": "jessica-ideas",
@@ -116,7 +116,7 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T11:11:36Z"
+    "last_active": "2026-12-09T11:31:37Z"
   },
   {
     "key": "gmail-review",
@@ -130,21 +130,21 @@
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-09T10:57:58Z"
+    "last_active": "2026-12-09T11:28:01Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-09T11:15:08Z"
+    "last_active": "2026-12-09T11:41:44Z"
   },
   {
     "key": "tiktok-mirror",
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
     "state": "working",
-    "last_active": "2026-12-09T10:38:05Z"
+    "last_active": "2026-12-09T11:38:28Z"
   },
   {
     "key": "egypt-trends",
