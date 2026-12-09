@@ -4,14 +4,14 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T21:07:20Z"
+    "last_active": "2026-12-09T21:28:02Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-09T20:45:48Z"
+    "last_active": "2026-12-09T21:26:18Z"
   },
   {
     "key": "jessica-grammar",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-09T20:51:09Z"
+    "last_active": "2026-12-09T21:27:44Z"
   },
   {
     "key": "tr-package",
@@ -74,7 +74,7 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-09T20:41:57Z"
+    "last_active": "2026-12-09T21:12:13Z"
   },
   {
     "key": "posts",
@@ -88,7 +88,7 @@
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-09T21:07:15Z"
+    "last_active": "2026-12-09T21:09:50Z"
   },
   {
     "key": "jessica-ideas",
@@ -116,28 +116,28 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T20:52:13Z"
+    "last_active": "2026-12-09T21:12:15Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-09T20:38:13Z"
+    "last_active": "2026-12-09T21:20:50Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-09T20:58:08Z"
+    "last_active": "2026-12-09T21:28:02Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-09T20:55:44Z"
+    "last_active": "2026-12-09T21:25:52Z"
   },
   {
     "key": "tiktok-mirror",
@@ -165,7 +165,7 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T20:51:33Z"
+    "last_active": "2026-12-09T21:21:43Z"
   },
   {
     "key": "jessica-indexing",
