@@ -6,12 +6,12 @@ function load(src) { var ctx = { module: { exports: {} }, self: {}, Date: Date, 
 var rsrc = fs.readFileSync(path.join(__dirname, '../next/roster.js'), 'utf8'), lsrc = fs.readFileSync(path.join(__dirname, '../next/live.js'), 'utf8');
 function run(R, L, fix) {
   var feed = JSON.parse(fs.readFileSync(path.join(__dirname, '../feed.json'), 'utf8')), list = JSON.parse(fs.readFileSync(path.join(__dirname, '../next/agents.json'), 'utf8'));
-  var now = Date.parse('2026-12-09T09:19:00Z'); if (fix) list = fix(list, now); var o = R.build(feed, list, now), r = {};
+  var now = Date.parse('2026-12-09T09:40:00Z'); if (fix) list = fix(list, now); var o = R.build(feed, list, now), r = {};
   r.n = o.staff.length; r.working = o.staff.filter(function (s) { return s.state === 'running'; }).length; r.idle = o.staff.filter(function (s) { return !s.state; }).map(function (s) { return s.name; });
   r.persona = o.staff.some(function (s) { return /^[cdjmqrstv]\d+$/.test(s.id); }); r.handoffs = o.handoffs.length + o.tasks.length;
   r.names = o.staff.map(function (s) { return s.name; }); r.byFloor = {}; o.staff.forEach(function (s) { r.byFloor[s.dept] = (r.byFloor[s.dept] || 0) + 1; });
   var l = JSON.parse(JSON.stringify(o)); L.overlay(l, [JSON.stringify({ event: 'message', time: now / 1000, message: JSON.stringify({ id: 'yasmin', state: 'work' }) })], now); r.liveAlso = (l.also || []).length;
-  r.upd = o.updated; r.stale = R.build(feed, list, Date.parse('2026-12-09T11:49:00Z')); return r;
+  r.upd = o.updated; r.stale = R.build(feed, list, Date.parse('2026-12-09T12:10:00Z')); return r;
 }
 var r = run(load(rsrc), load(lsrc));
 chk(r.n === 25, 'exactly the 25 real agents are staff (' + r.n + ')'); chk(r.persona === false, 'no feed persona (c1, r2, q7 ...) is on screen');

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09T09:20:45Z",
+  "updated": "2026-12-09T09:38:12Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -76,7 +76,7 @@
       "dept": "content",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-09T08:50:54Z",
+      "time": "2026-12-09T09:21:33Z",
       "g": "m"
     },
     {
@@ -126,7 +126,7 @@
       "dept": "video",
       "level": "lead",
       "state": "done",
-      "time": "2026-12-09T08:37:07Z",
+      "time": "2026-12-09T09:37:47Z",
       "g": "f"
     },
     {
@@ -186,7 +186,7 @@
       "dept": "jessica",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-09T08:45:08Z",
+      "time": "2026-12-09T09:23:48Z",
       "g": "f"
     },
     {
@@ -296,7 +296,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-09T08:37:52Z",
+      "time": "2026-12-09T09:38:12Z",
       "g": "m"
     },
     {
@@ -315,8 +315,8 @@
       "title": "أخبار الذكاء الاصطناعي",
       "dept": "mail",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-09T09:20:45Z",
+      "state": "done",
+      "time": "2026-12-09T09:21:25Z",
       "g": "f"
     },
     {
@@ -326,7 +326,7 @@
       "dept": "mail",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-09T07:42:56Z",
+      "time": "2026-12-09T09:32:58Z",
       "g": "m"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-09T08:58:07Z",
+      "time": "2026-12-09T09:27:53Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-09T09:11:24Z",
+      "time": "2026-12-09T09:31:30Z",
       "g": "m"
     },
     {
