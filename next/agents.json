@@ -4,14 +4,14 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T22:30:29Z"
+    "last_active": "2026-12-09T22:51:16Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-09T22:26:33Z"
+    "last_active": "2026-12-09T22:47:21Z"
   },
   {
     "key": "jessica-grammar",
@@ -25,13 +25,13 @@
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-09T22:00:06Z"
+    "last_active": "2026-12-09T22:30:43Z"
   },
   {
     "key": "yasser",
     "role": "R&D head ياسر",
     "floor": 7,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-09T20:37:44Z"
   },
   {
@@ -74,21 +74,21 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-09T22:12:45Z"
+    "last_active": "2026-12-09T22:42:59Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-09T22:08:40Z"
+    "last_active": "2026-12-09T22:39:24Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-09T22:11:11Z"
+    "last_active": "2026-12-09T22:41:48Z"
   },
   {
     "key": "jessica-ideas",
@@ -116,14 +116,14 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T22:12:18Z"
+    "last_active": "2026-12-09T22:32:19Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-09T22:18:50Z"
+    "last_active": "2026-12-09T22:46:18Z"
   },
   {
     "key": "sherif",
@@ -137,14 +137,14 @@
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-09T22:25:52Z"
+    "last_active": "2026-12-09T22:45:53Z"
   },
   {
     "key": "tiktok-mirror",
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
     "state": "working",
-    "last_active": "2026-12-09T21:42:22Z"
+    "last_active": "2026-12-09T22:42:41Z"
   },
   {
     "key": "egypt-trends",
