@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09T07:34:51Z",
+  "updated": "2026-12-09T07:36:32Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -295,8 +295,8 @@
       "title": "أخبار مصر",
       "dept": "mail",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-09T06:36:18Z",
+      "state": "running",
+      "time": "2026-12-09T07:36:32Z",
       "g": "m"
     },
     {
