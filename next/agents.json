@@ -4,14 +4,14 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T19:43:52Z"
+    "last_active": "2026-12-09T20:04:48Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-09T19:43:12Z"
+    "last_active": "2026-12-09T19:45:07Z"
   },
   {
     "key": "jessica-grammar",
@@ -25,14 +25,14 @@
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-09T19:27:10Z"
+    "last_active": "2026-12-09T19:57:42Z"
   },
   {
     "key": "yasser",
     "role": "R&D head ياسر",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T18:58:53Z"
+    "last_active": "2026-12-09T19:56:29Z"
   },
   {
     "key": "daily-short",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-09T19:26:49Z"
+    "last_active": "2026-12-09T19:49:32Z"
   },
   {
     "key": "tr-package",
@@ -116,7 +116,7 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T19:32:10Z"
+    "last_active": "2026-12-09T19:52:11Z"
   },
   {
     "key": "gmail-review",
@@ -130,14 +130,14 @@
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-09T19:27:55Z"
+    "last_active": "2026-12-09T19:58:01Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-09T19:25:45Z"
+    "last_active": "2026-12-09T19:55:50Z"
   },
   {
     "key": "tiktok-mirror",
@@ -165,13 +165,13 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T19:20:58Z"
+    "last_active": "2026-12-09T19:51:11Z"
   },
   {
     "key": "jessica-indexing",
     "role": "Jessica indexing monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-09T17:51:30Z"
+    "last_active": "2026-12-09T19:51:52Z"
   }
 ]
