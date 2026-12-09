@@ -4,7 +4,7 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T20:46:16Z"
+    "last_active": "2026-12-09T21:07:20Z"
   },
   {
     "key": "saif-2",
@@ -25,7 +25,7 @@
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-09T20:28:20Z"
+    "last_active": "2026-12-09T20:58:56Z"
   },
   {
     "key": "yasser",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-09T20:27:16Z"
+    "last_active": "2026-12-09T20:51:09Z"
   },
   {
     "key": "tr-package",
@@ -81,20 +81,20 @@
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-09T20:36:27Z"
+    "last_active": "2026-12-09T21:07:12Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-09T20:39:13Z"
+    "last_active": "2026-12-09T21:07:15Z"
   },
   {
     "key": "jessica-ideas",
     "role": "Jessica improvement ideas (standing)",
     "floor": 5,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-09T18:55:58Z"
   },
   {
@@ -116,7 +116,7 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T20:32:12Z"
+    "last_active": "2026-12-09T20:52:13Z"
   },
   {
     "key": "gmail-review",
@@ -130,14 +130,14 @@
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-09T20:28:00Z"
+    "last_active": "2026-12-09T20:58:08Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-09T20:45:02Z"
+    "last_active": "2026-12-09T20:55:44Z"
   },
   {
     "key": "tiktok-mirror",
@@ -165,7 +165,7 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-09T20:21:23Z"
+    "last_active": "2026-12-09T20:51:33Z"
   },
   {
     "key": "jessica-indexing",
