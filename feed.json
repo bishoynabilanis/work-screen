@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09T09:11:24Z",
+  "updated": "2026-12-09T09:20:45Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-09T08:49:30Z",
+      "time": "2026-12-09T09:20:24Z",
       "g": "f"
     },
     {
@@ -315,8 +315,8 @@
       "title": "أخبار الذكاء الاصطناعي",
       "dept": "mail",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-09T08:21:15Z",
+      "state": "running",
+      "time": "2026-12-09T09:20:45Z",
       "g": "f"
     },
     {
