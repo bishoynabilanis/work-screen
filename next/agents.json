@@ -4,7 +4,7 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T21:02:57Z"
+    "last_active": "2026-12-10T21:23:44Z"
   },
   {
     "key": "saif-2",
@@ -25,14 +25,14 @@
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-10T20:58:31Z"
+    "last_active": "2026-12-10T21:23:05Z"
   },
   {
     "key": "yasser",
     "role": "R&D head ياسر",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T19:24:31Z"
+    "last_active": "2026-12-10T21:23:42Z"
   },
   {
     "key": "daily-short",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-10T20:39:37Z"
+    "last_active": "2026-12-10T21:17:37Z"
   },
   {
     "key": "tr-package",
@@ -74,21 +74,21 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-10T21:01:23Z"
+    "last_active": "2026-12-10T21:11:08Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-10T20:42:30Z"
+    "last_active": "2026-12-10T21:13:00Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-10T20:49:49Z"
+    "last_active": "2026-12-10T21:20:05Z"
   },
   {
     "key": "jessica-ideas",
@@ -116,14 +116,14 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T20:53:28Z"
+    "last_active": "2026-12-10T21:13:29Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-10T20:45:20Z"
+    "last_active": "2026-12-10T21:16:00Z"
   },
   {
     "key": "sherif",
@@ -172,6 +172,6 @@
     "role": "Jessica indexing monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-10T20:15:52Z"
+    "last_active": "2026-12-10T21:12:54Z"
   }
 ]
