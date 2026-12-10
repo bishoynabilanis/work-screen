@@ -4,14 +4,14 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T09:53:50Z"
+    "last_active": "2026-12-10T10:17:40Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-10T09:31:33Z"
+    "last_active": "2026-12-10T10:05:19Z"
   },
   {
     "key": "jessica-grammar",
@@ -25,14 +25,14 @@
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-10T09:44:35Z"
+    "last_active": "2026-12-10T10:15:18Z"
   },
   {
     "key": "yasser",
     "role": "R&D head ياسر",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T09:50:38Z"
+    "last_active": "2026-12-10T10:16:54Z"
   },
   {
     "key": "daily-short",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-10T09:33:16Z"
+    "last_active": "2026-12-10T10:12:42Z"
   },
   {
     "key": "tr-package",
@@ -81,21 +81,21 @@
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-10T09:25:09Z"
+    "last_active": "2026-12-10T10:08:55Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-10T09:53:03Z"
+    "last_active": "2026-12-10T10:15:07Z"
   },
   {
     "key": "jessica-ideas",
     "role": "Jessica improvement ideas (standing)",
     "floor": 5,
-    "state": "idle",
-    "last_active": "2026-12-10T06:56:09Z"
+    "state": "working",
+    "last_active": "2026-12-10T09:56:10Z"
   },
   {
     "key": "worldwide-ai",
@@ -116,28 +116,28 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T09:52:52Z"
+    "last_active": "2026-12-10T10:12:52Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-10T09:51:44Z"
+    "last_active": "2026-12-10T09:58:39Z"
   },
   {
     "key": "sherif",
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-10T09:46:15Z"
+    "last_active": "2026-12-10T09:58:00Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-10T09:49:46Z"
+    "last_active": "2026-12-10T10:05:33Z"
   },
   {
     "key": "tiktok-mirror",
@@ -165,13 +165,13 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T09:26:16Z"
+    "last_active": "2026-12-10T09:56:28Z"
   },
   {
     "key": "jessica-indexing",
     "role": "Jessica indexing monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-10T09:45:33Z"
+    "last_active": "2026-12-10T09:54:35Z"
   }
 ]
