@@ -4,14 +4,14 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T18:16:22Z"
+    "last_active": "2026-12-10T18:37:11Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-10T17:58:47Z"
+    "last_active": "2026-12-10T18:35:56Z"
   },
   {
     "key": "jessica-grammar",
@@ -25,14 +25,14 @@
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-10T18:13:29Z"
+    "last_active": "2026-12-10T18:35:51Z"
   },
   {
     "key": "yasser",
     "role": "R&D head ياسر",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T18:13:48Z"
+    "last_active": "2026-12-10T18:36:13Z"
   },
   {
     "key": "daily-short",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-10T18:08:30Z"
+    "last_active": "2026-12-10T18:37:12Z"
   },
   {
     "key": "tr-package",
@@ -74,7 +74,7 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-10T17:53:23Z"
+    "last_active": "2026-12-10T18:23:39Z"
   },
   {
     "key": "posts",
@@ -88,7 +88,7 @@
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-10T18:05:56Z"
+    "last_active": "2026-12-10T18:36:03Z"
   },
   {
     "key": "jessica-ideas",
@@ -116,7 +116,7 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T18:13:21Z"
+    "last_active": "2026-12-10T18:33:24Z"
   },
   {
     "key": "gmail-review",
@@ -130,14 +130,14 @@
     "role": "Jessica security reviewer",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-10T17:57:57Z"
+    "last_active": "2026-12-10T18:27:57Z"
   },
   {
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-10T17:55:56Z"
+    "last_active": "2026-12-10T18:32:20Z"
   },
   {
     "key": "tiktok-mirror",
@@ -165,7 +165,7 @@
     "role": "Work screen ideas every 30 min",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-10T17:59:25Z"
+    "last_active": "2026-12-10T18:29:36Z"
   },
   {
     "key": "jessica-indexing",
