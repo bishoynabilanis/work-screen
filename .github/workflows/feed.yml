@@ -21,6 +21,7 @@ jobs:
       - run: node tests/feed-time-test.js
       - run: node tests/chain-test.js
       - run: node tests/feed-sig-test.js
+      - run: node tests/feed-freshness-test.js
       - run: node scripts/update-feed.js
         env:
           STATUS_HMAC_KEY: ${{ secrets.STATUS_HMAC_KEY }}

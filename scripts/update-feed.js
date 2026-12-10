@@ -1,6 +1,10 @@
 /* Updates feed.json (state + time per worker) from the public status stream, on a GitHub runner every 15 minutes.
    Reads the ntfy topic named in app.js (STATUS_BASE). Takes only: which worker, done/blocked/running, and when.
-   It never copies any text, job name or number from a message into feed.json (free text stays off). Writes only feed.json, only when something changed. */
+   It never copies any text, job name or number from a message into feed.json (free text stays off). Writes only feed.json.
+   Every run also stamps generatedAt with the generation wall-clock, so the file is written on every successful run, not only
+   when content changed: a sweep reading the live URL can then tell a live-but-quiet pipeline (fresh generatedAt, old updated)
+   from a stale one (old generatedAt). generatedAt is a generation time, not a publication time; publication is proven by the
+   reader fetching this copy from the live site. */
 'use strict';
 var fs = require('fs'), path = require('path'), crypto = require('crypto');
 var ROOT = path.join(__dirname, '..');
@@ -136,7 +140,7 @@ function applyChain(feed, hops, nowMs) {
   var changed = JSON.stringify(tasks) !== before;
   return { feed: out, changed: changed, n: changed ? 1 : 0 };
 }
-/* Rewrites every stored time (updated, staff time, chain at) to one format, UTC with Z, same instant. A value that does not parse is left alone. Returns { feed, changed }. */
+/* Rewrites every stored time (updated, generatedAt, staff time, chain at) to one format, UTC with Z, same instant. A value that does not parse is left alone. Returns { feed, changed }. */
 function normalizeTimes(feed) {
   var out = JSON.parse(JSON.stringify(feed)), changed = false;
   function fix(o, k) {
@@ -145,6 +149,7 @@ function normalizeTimes(feed) {
     var z = isoS(ms); if (z !== v) { o[k] = z; changed = true; }
   }
   fix(out, 'updated');
+  fix(out, 'generatedAt');
   (Array.isArray(out.staff) ? out.staff : []).forEach(function (s) { fix(s, 'time'); });
   (Array.isArray(out.tasks) ? out.tasks : []).forEach(function (t) { (Array.isArray(t.chain) ? t.chain : []).forEach(function (e) { fix(e, 'at'); }); });
   return { feed: out, changed: changed };
@@ -161,6 +166,7 @@ if (require.main === module) {
     var old = JSON.parse(fs.readFileSync(file, 'utf8')), sg = { key: process.env.STATUS_HMAC_KEY || '', counts: { signed: 0, unsigned: 0, bad: 0 } }, hg = { key: sg.key, counts: { signed: 0, unsigned: 0, bad: 0 } }, r = apply(old, parseStream(t, sg), Date.now()), c = applyChain(r.feed, parseHops(t, hg), Date.now()), nz = normalizeTimes(c.feed);
     console.log('feed: signatures ' + (sg.key ? 'checked (' + (REQUIRE_SIG ? 'enforcing' : 'log-only') + '), worker lines signed ' + sg.counts.signed + ', unsigned ' + sg.counts.unsigned + ', bad ' + sg.counts.bad + '; hop lines signed ' + hg.counts.signed + ', unsigned ' + hg.counts.unsigned + ', bad ' + hg.counts.bad : 'not checked (no key set)'));
     console.log('feed: ' + (r.changed ? r.n + ' workers updated' : 'workers unchanged') + ', ' + (c.changed ? c.n + ' tasks updated' : 'tasks unchanged'));
-    if (r.changed || c.changed || nz.changed) { fs.writeFileSync(file, JSON.stringify(nz.feed, null, 2) + '\n'); }
+    nz.feed.generatedAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    if (r.changed || c.changed || nz.changed || nz.feed.generatedAt !== old.generatedAt) { fs.writeFileSync(file, JSON.stringify(nz.feed, null, 2) + '\n'); }
   }).catch(function (e) { console.log('feed: skipped (' + (e && e.message ? e.message : 'error') + ')'); });
 }
