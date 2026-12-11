@@ -53,3 +53,45 @@
 /* handoff chain active: the chain owns bottom-center, so the strip moves above it (chain is <=52px tall + 10px bottom);
    left:264px also clears the Open-Meteo credit (.foot right edge ~252px) and the wrapped two-column #fl under 500px */
 @media (max-height: 780px) { body:has(#chain:not([hidden])) .nx-also { left: 264px; bottom: 70px; } }
+
+/* Statuses carry a fixed symbol and shape, not colour alone, and the panels honour
+   prefers-contrast and forced-colors (idea 102). */
+.nx-st .dot { display: inline-flex; align-items: center; justify-content: center; flex: none; font-style: normal; }
+.nx-st .dot::after { font-size: calc(7px*var(--nx-s, 1)); line-height: 1; font-weight: 700; color: #101827; }
+.nx-st.running .dot::after { content: "\25B6"; } /* play triangle: working */
+.nx-st.done .dot::after { content: "\2713"; } /* check: finished */
+.nx-st.waiting .dot::after { content: "\2016"; } /* pause bars: waiting */
+.nx-st.blocked .dot { border-radius: 2px; } /* square: blocked */
+.nx-st.blocked .dot::after { content: "\2715"; } /* cross: blocked */
+.nx-st.unknown .dot { box-sizing: border-box; background: transparent; border: 2px solid #a9b8d0; } /* hollow ring: no signal */
+.nx-st.unknown .dot::after { content: "?"; font-size: calc(6px*var(--nx-s, 1)); color: #a9b8d0; }
+.nx-stale-dot { position: relative; }
+.nx-stale-dot::after { content: "!"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(7px*var(--nx-s, 1)); line-height: 1; font-weight: 700; color: #1c1300; }
+
+@media (prefers-contrast: more) {
+  .nx-sheet { background: rgba(10, 15, 28, .94); border-color: #6b7ca6; }
+  .nx-pill, .nx-wait, .nx-card, .nx-chip, .nx-x, .nx-msg, .nx-job { border-color: #6b7ca6; }
+  .nx-dept { border-top-color: #6b7ca6; }
+  .nx-role, .nx-sub, .nx-doing, .nx-dept em, .nx-job .nx-steps, .nx-rowbtn .nx-steps, .nx-mgmt em, .nx-empty, .nx-wait { color: #d7e3f8; }
+  .nx-st .dot, .nx-stale-dot { box-shadow: 0 0 0 2px currentColor; } /* a ring in the status colour keeps the mark readable if the fill blends into the card */
+  .nx-st.unknown .dot { box-shadow: none; } /* already a drawn ring */
+  .nx-pill:focus-visible, .nx-wait:focus-visible, .nx-card:focus-visible, .nx-chip:focus-visible, .nx-go:focus-visible, .nx-x:focus-visible, .nx-rowbtn:focus-visible { outline-width: 4px; }
+}
+
+@media (forced-colors: active) {
+  .nx-st { color: CanvasText; }
+  .nx-st .dot { box-shadow: none; }
+  .nx-st .dot::after { color: ButtonFace; }
+  .nx-st.running .dot, .nx-st.waiting .dot, .nx-st.blocked .dot { background: ButtonText; }
+  .nx-st.done .dot { background: Mark; }
+  .nx-st.done .dot::after { color: MarkText; }
+  .nx-st.unknown .dot { background: transparent; border-color: ButtonText; }
+  .nx-st.unknown .dot::after { color: ButtonText; }
+  .nx-stale-dot { background: Mark; }
+  .nx-stale-dot::after { color: MarkText; }
+  .nx-card.sel { border-color: Highlight; box-shadow: none; outline: 2px solid Highlight; }
+  .nx-chip.on { border-color: Highlight; background: Highlight; color: HighlightText; }
+  .nx-pill.on, .nx-wait.has { background: Highlight; border-color: Highlight; color: HighlightText; }
+  .nx-flag { border-color: CanvasText; color: CanvasText; }
+  .nx-arrow { color: CanvasText; }
+}
