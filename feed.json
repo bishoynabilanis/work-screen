@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11T06:42:20Z",
+  "updated": "2026-12-11T06:46:14Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -226,7 +226,7 @@
       "dept": "seo",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-11T06:15:24Z",
+      "time": "2026-12-11T06:46:14Z",
       "g": "f"
     },
     {
@@ -512,5 +512,5 @@
   ],
   "handoffs": [],
   "tasks": [],
-  "generatedAt": "2026-12-11T06:43:15Z"
+  "generatedAt": "2026-12-11T06:47:35Z"
 }
