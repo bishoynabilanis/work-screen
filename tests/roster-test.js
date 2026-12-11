@@ -6,16 +6,16 @@ function load(src) { var ctx = { module: { exports: {} }, self: {}, Date: Date, 
 var rsrc = fs.readFileSync(path.join(__dirname, '../next/roster.js'), 'utf8'), lsrc = fs.readFileSync(path.join(__dirname, '../next/live.js'), 'utf8');
 function run(R, L, fix) {
   var feed = JSON.parse(fs.readFileSync(path.join(__dirname, '../feed.json'), 'utf8')), list = JSON.parse(fs.readFileSync(path.join(__dirname, '../next/agents.json'), 'utf8'));
-  var now = Date.parse('2026-12-11T07:47:00Z'); if (fix) list = fix(list, now); var o = R.build(feed, list, now), r = {};
+  var now = Date.parse('2026-12-11T08:08:00Z'); if (fix) list = fix(list, now); var o = R.build(feed, list, now), r = {};
   r.n = o.staff.length; r.working = o.staff.filter(function (s) { return s.state === 'running'; }).length; r.idle = o.staff.filter(function (s) { return !s.state; }).map(function (s) { return s.name; });
   r.persona = o.staff.some(function (s) { return /^[cdjmqrstv]\d+$/.test(s.id); }); r.handoffs = o.handoffs.length + o.tasks.length;
   r.names = o.staff.map(function (s) { return s.name; }); r.byFloor = {}; o.staff.forEach(function (s) { r.byFloor[s.dept] = (r.byFloor[s.dept] || 0) + 1; });
   var l = JSON.parse(JSON.stringify(o)); L.overlay(l, [JSON.stringify({ event: 'message', time: now / 1000, message: JSON.stringify({ id: 'yasmin', state: 'work' }) })], now); r.liveAlso = (l.also || []).length;
-  r.upd = o.updated; r.stale = R.build(feed, list, Date.parse('2026-12-11T10:17:00Z')); return r;
+  r.upd = o.updated; r.stale = R.build(feed, list, Date.parse('2026-12-11T10:38:00Z')); return r;
 }
 var r = run(load(rsrc), load(lsrc));
 chk(r.n === 25, 'exactly the 25 real agents are staff (' + r.n + ')'); chk(r.persona === false, 'no feed persona (c1, r2, q7 ...) is on screen');
-chk(r.working === 20 && r.idle.length === 5, 'working = last activity under 2 h (20 working, idle: ' + r.idle.join(', ') + ')');
+chk(r.working === 19 && r.idle.length === 6, 'working = last activity under 2 h (19 working, idle: ' + r.idle.join(', ') + ')');
 chk(['Ibrahim', 'Ryan', 'B2', 'Sherif'].every(function (n) { return r.names.indexOf(n) >= 0; }), 'real names show as labels (Ibrahim, Ryan, B2, Sherif)');
 chk(r.handoffs === 0, 'no persona handoffs or tasks carried over'); chk(r.liveAlso === 0, 'the old live stream adds no names in roster mode');
 chk(r.stale.staff.every(function (s) { return !s.state; }), 'two hours later nobody is working');
@@ -28,7 +28,7 @@ chk(/NextRoster\.load\(f\)/.test(o) && /NextRoster\.load\(f\)/.test(fs.readFileS
 function active3h(list, now) { return list.map(function (a) { var c = JSON.parse(JSON.stringify(a)); c.last_active = new Date(now - 3 * 3600 * 1000).toISOString(); return c; }); }
 var fx = run(load(rsrc), load(lsrc), active3h); chk(fx.n === 25 && fx.working === 0 && fx.stale.staff.every(function (s) { return !s.state; }), 'fixture alone stays idle under the real 2 h window');
 /* mutants */
-function mut(name, rs, ls, fix) { var m = run(load(rs), load(ls), fix); var bad = m.n !== 25 || m.persona || m.working !== 20 || m.liveAlso !== 0 || m.stale.staff.some(function (s) { return s.state; }); chk(bad, 'mutant "' + name + '" is caught'); }
+function mut(name, rs, ls, fix) { var m = run(load(rs), load(ls), fix); var bad = m.n !== 25 || m.persona || m.working !== 19 || m.liveAlso !== 0 || m.stale.staff.some(function (s) { return s.state; }); chk(bad, 'mutant "' + name + '" is caught'); }
 mut('2 h window becomes 9 h', rsrc.replace('2 * 3600 * 1000', '9 * 3600 * 1000'), lsrc, active3h);
 mut('live overlay not skipped', rsrc, lsrc.replace('if (feed && feed.roster) {', 'if (false) {'));
 mut('feed personas kept as staff', rsrc.replace('staff: staff, handoffs', 'staff: staff.concat(feed.staff), handoffs'), lsrc);
