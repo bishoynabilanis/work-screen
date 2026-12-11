@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11T23:46:38Z",
+  "updated": "2026-12-11T23:47:32Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -125,8 +125,8 @@
       "title": "تيك توك",
       "dept": "video",
       "level": "lead",
-      "state": "running",
-      "time": "2026-12-11T23:46:38Z",
+      "state": "done",
+      "time": "2026-12-11T23:47:32Z",
       "g": "f"
     },
     {
@@ -512,5 +512,5 @@
   ],
   "handoffs": [],
   "tasks": [],
-  "generatedAt": "2026-12-11T23:47:21Z"
+  "generatedAt": "2026-12-11T23:48:31Z"
 }
