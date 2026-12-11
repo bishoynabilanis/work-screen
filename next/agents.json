@@ -45,7 +45,7 @@
     "key": "channel-analyst",
     "role": "Daily المهندس channel analysis",
     "floor": 3,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T04:17:28Z"
   },
   {
@@ -80,14 +80,14 @@
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T04:23:55Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T04:23:16Z"
   },
   {
