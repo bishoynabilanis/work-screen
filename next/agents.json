@@ -4,14 +4,14 @@
     "role": "Makkook builder (continuing)",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-11T01:33:36Z"
+    "last_active": "2026-12-11T01:54:09Z"
   },
   {
     "key": "saif-2",
     "role": "Saif 2: world news outside US/Iran plus Spain election watch",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-11T00:38:18Z"
+    "last_active": "2026-12-11T01:38:11Z"
   },
   {
     "key": "jessica-grammar",
@@ -25,7 +25,7 @@
     "role": "Ibrahim reviewer 2",
     "floor": 8,
     "state": "working",
-    "last_active": "2026-12-11T01:03:35Z"
+    "last_active": "2026-12-11T01:34:10Z"
   },
   {
     "key": "yasser",
@@ -46,7 +46,7 @@
     "role": "Daily المهندس channel analysis",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-11T01:18:08Z"
+    "last_active": "2026-12-11T01:41:12Z"
   },
   {
     "key": "tr-package",
@@ -74,21 +74,21 @@
     "role": "Jessica health monitor",
     "floor": 5,
     "state": "working",
-    "last_active": "2026-12-11T01:33:38Z"
+    "last_active": "2026-12-11T01:33:47Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-11T01:18:47Z"
+    "last_active": "2026-12-11T01:49:32Z"
   },
   {
     "key": "yt-replies",
     "role": "YouTube comment replies",
     "floor": 4,
     "state": "working",
-    "last_active": "2026-12-11T01:21:59Z"
+    "last_active": "2026-12-11T01:52:19Z"
   },
   {
     "key": "jessica-ideas",
@@ -116,14 +116,14 @@
     "role": "free tools scout 24h",
     "floor": 7,
     "state": "working",
-    "last_active": "2026-12-11T01:13:42Z"
+    "last_active": "2026-12-11T01:54:07Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
     "state": "working",
-    "last_active": "2026-12-11T01:22:15Z"
+    "last_active": "2026-12-11T01:53:01Z"
   },
   {
     "key": "sherif",
@@ -137,14 +137,14 @@
     "role": "Reach department head",
     "floor": 3,
     "state": "working",
-    "last_active": "2026-12-11T01:25:53Z"
+    "last_active": "2026-12-11T01:36:14Z"
   },
   {
     "key": "tiktok-mirror",
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
     "state": "working",
-    "last_active": "2026-12-11T00:52:03Z"
+    "last_active": "2026-12-11T01:52:19Z"
   },
   {
     "key": "egypt-trends",
