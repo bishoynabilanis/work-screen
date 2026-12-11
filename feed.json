@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11T04:46:49Z",
+  "updated": "2026-12-11T05:19:26Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -75,8 +75,8 @@
       "title": "ردود تعليقات يوتيوب",
       "dept": "content",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-11T04:46:49Z",
+      "state": "done",
+      "time": "2026-12-11T05:19:26Z",
       "g": "m"
     },
     {
@@ -126,7 +126,7 @@
       "dept": "video",
       "level": "lead",
       "state": "done",
-      "time": "2026-12-11T03:53:04Z",
+      "time": "2026-12-11T04:53:28Z",
       "g": "f"
     },
     {
@@ -226,7 +226,7 @@
       "dept": "seo",
       "level": "specialist",
       "state": "running",
-      "time": "2026-12-11T04:12:15Z",
+      "time": "2026-12-11T05:13:59Z",
       "g": "f"
     },
     {
@@ -286,7 +286,7 @@
       "dept": "mail",
       "level": "lead",
       "state": "running",
-      "time": "2026-12-11T04:27:04Z",
+      "time": "2026-12-11T04:57:46Z",
       "g": "f"
     },
     {
@@ -476,7 +476,7 @@
       "dept": "qa",
       "level": "specialist",
       "state": "done",
-      "time": "2026-12-11T04:27:53Z",
+      "time": "2026-12-11T04:57:53Z",
       "g": "m"
     },
     {
@@ -486,7 +486,7 @@
       "dept": "tools",
       "level": "member",
       "state": "done",
-      "time": "2026-12-11T04:33:49Z",
+      "time": "2026-12-11T05:13:57Z",
       "g": "m"
     },
     {
@@ -512,5 +512,5 @@
   ],
   "handoffs": [],
   "tasks": [],
-  "generatedAt": "2026-12-11T04:46:56Z"
+  "generatedAt": "2026-12-11T05:19:33Z"
 }
