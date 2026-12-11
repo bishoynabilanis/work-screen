@@ -94,7 +94,7 @@
     "key": "jessica-ideas",
     "role": "Jessica improvement ideas (standing)",
     "floor": 5,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T03:57:32Z"
   },
   {
@@ -143,7 +143,7 @@
     "key": "tiktok-mirror",
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T03:53:05Z"
   },
   {
@@ -171,7 +171,7 @@
     "key": "jessica-indexing",
     "role": "Jessica indexing monitor",
     "floor": 5,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T03:58:08Z"
   }
 ]
