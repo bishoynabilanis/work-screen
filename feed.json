@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-12T00:28:52Z",
+  "updated": "2026-12-12T00:29:28Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -295,8 +295,8 @@
       "title": "أخبار مصر",
       "dept": "mail",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-12T00:28:52Z",
+      "state": "done",
+      "time": "2026-12-12T00:29:28Z",
       "g": "m"
     },
     {
@@ -315,8 +315,8 @@
       "title": "أخبار الذكاء الاصطناعي",
       "dept": "mail",
       "level": "specialist",
-      "state": "running",
-      "time": "2026-12-12T00:28:52Z",
+      "state": "done",
+      "time": "2026-12-12T00:29:28Z",
       "g": "f"
     },
     {
@@ -512,5 +512,5 @@
   ],
   "handoffs": [],
   "tasks": [],
-  "generatedAt": "2026-12-12T00:29:08Z"
+  "generatedAt": "2026-12-12T00:29:48Z"
 }
