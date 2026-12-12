@@ -3,7 +3,7 @@
     "key": "makkook-builder",
     "role": "Makkook builder (continuing)",
     "floor": 7,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T23:47:12Z"
   },
   {
@@ -24,7 +24,7 @@
     "key": "ibrahim",
     "role": "Ibrahim reviewer 2",
     "floor": 8,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T23:44:04Z"
   },
   {
@@ -45,7 +45,7 @@
     "key": "channel-analyst",
     "role": "Daily المهندس channel analysis",
     "floor": 3,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T23:31:29Z"
   },
   {
@@ -73,14 +73,14 @@
     "key": "jessica-health",
     "role": "Jessica health monitor",
     "floor": 5,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T23:47:10Z"
   },
   {
     "key": "posts",
     "role": "المهندس recurring posts and illustrations",
     "floor": 4,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T23:33:49Z"
   },
   {
@@ -115,14 +115,14 @@
     "key": "tools-scout",
     "role": "free tools scout 24h",
     "floor": 7,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T23:40:39Z"
   },
   {
     "key": "gmail-review",
     "role": "Hourly Gmail review and cleanup approvals",
     "floor": 6,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T23:34:22Z"
   },
   {
@@ -136,14 +136,14 @@
     "key": "reach-head",
     "role": "Reach department head",
     "floor": 3,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T23:45:54Z"
   },
   {
     "key": "tiktok-mirror",
     "role": "TikTok mirror of المهندس videos",
     "floor": 2,
-    "state": "working",
+    "state": "idle",
     "last_active": "2026-12-11T23:47:15Z"
   },
   {
