@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-12T01:48:12Z",
+  "updated": "2026-12-12T01:52:53Z",
   "assistant": {
     "name": "ريم",
     "title": "المديرة",
@@ -75,8 +75,8 @@
       "title": "ردود تعليقات يوتيوب",
       "dept": "content",
       "level": "specialist",
-      "state": "done",
-      "time": "2026-12-12T01:23:45Z",
+      "state": "running",
+      "time": "2026-12-12T01:52:53Z",
       "g": "m"
     },
     {
@@ -512,5 +512,5 @@
   ],
   "handoffs": [],
   "tasks": [],
-  "generatedAt": "2026-12-12T01:52:13Z"
+  "generatedAt": "2026-12-12T01:53:02Z"
 }
