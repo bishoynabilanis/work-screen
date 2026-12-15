@@ -1,9 +1,8 @@
-/* Feed watchdog: GitHub's cron for feed.yml and weather.yml is unreliable (it can skip for hours), so this runs on its own
-   schedule at off-peak minutes and, when a workflow has had no successful run for too long, starts it with workflow_dispatch.
-   It reads run times from the Actions API, never the content of feed.json or weather.json (weather.json is rewritten only
-   every ~2 h on a calm night, so its own time says nothing about the scheduler). It writes nothing to the repo. */
+/* Weather watchdog: GitHub can skip scheduled runs for hours, so this checks the latest successful weather run and
+   dispatches weather only when stale and not already active or recent. It reads Actions run history, not weather.json.
+   Status publishing is intentionally outside this watchdog. It writes nothing to the repo. */
 'use strict';
-var TARGETS = [{ file: 'feed.yml', staleMin: 35 }, { file: 'weather.yml', staleMin: 75 }];
+var TARGETS = [{ file: 'weather.yml', staleMin: 75 }];
 var REF = 'main', BUSY_MIN = 12, ACTIVE = ['queued', 'in_progress', 'waiting', 'requested', 'pending'];
 
 /* A workflow is stale when its newest successful run is more than staleMin old. No run, or a time that does not parse, counts as stale. */
