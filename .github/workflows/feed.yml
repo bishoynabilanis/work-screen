@@ -22,21 +22,27 @@ jobs:
       - run: node tests/chain-test.js
       - run: node tests/feed-sig-test.js
       - run: node tests/feed-freshness-test.js
-      - run: node scripts/update-feed.js
-        env:
-          STATUS_HMAC_KEY: ${{ secrets.STATUS_HMAC_KEY }}
-      - run: node scripts/update-weather.js
-        continue-on-error: true
+      - run: node tests/feed-push-test.js
       - run: |
-          git add feed.json weather.json
-          git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update feed.json (state and time only)"
-          set +e
+          # feed.yml writes feed.json and weather.json, and the weather workflow writes weather.json, so a run can
+          # land on top of another run's commit. Rebasing our commit over theirs conflicts on those files, so never
+          # rebase: start from the current main and let both updaters decide again on top of it. Each one writes
+          # nothing when the published file is already fresh and unchanged, so a run that lost the race finds
+          # nothing to publish and exits green instead of fighting over the file.
           for i in 1 2 3 4; do
-            if git pull --rebase && git push; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            node scripts/update-feed.js
+            node scripts/update-weather.js || true
+            git add feed.json weather.json
+            if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
+            git commit -q -m "Update feed.json (state and time only)"
+            if git push -q origin HEAD:main; then exit 0; fi
             sleep $((i * 5))
           done
+          echo "could not publish feed.json after 4 attempts"
           exit 1
+        env:
+          STATUS_HMAC_KEY: ${{ secrets.STATUS_HMAC_KEY }}
