@@ -46,6 +46,7 @@ chk((wf.match(/^permissions:\n  contents: write\n(?!  )/m) || []).length === 1 &
 chk(/runs-on: ubuntu-latest/.test(wf) && !/self-hosted/.test(wf), 'runs on a free GitHub-hosted runner');
 chk(/git add weather\.json\n/.test(wf) && !/git add (-A|\.)/.test(wf) && !/feed\.json/.test(wf), 'workflow commits weather.json only');
 chk(/git add weather\.json\n[\s\S]*if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi/.test(wf), 'workflow commits only when the file changed');
+chk(/timeout-minutes: 10/.test(wf) && /timeout 30 git fetch/.test(wf) && /timeout 60 git push/.test(wf), 'workflow bounds every network step and gives the job 10 minutes, so one stalled fetch cannot kill the run');
 /* page: no third-party request from the visitor's browser */
 chk(!/open-meteo/i.test(o3) && !/open-meteo/i.test(app), 'scene and app code never mention Open-Meteo');
 var om = html.match(/open-meteo/gi) || [];
