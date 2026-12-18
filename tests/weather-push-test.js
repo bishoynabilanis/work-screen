@@ -1,4 +1,4 @@
-/* Weather publish step. Run: node tests/weather-push-test.js   (WXP_BAD=1 and WXP_BAD=2 must each FAIL)
+/* Weather publish step. Run: node tests/weather-push-test.js   (WXP_BAD=1, WXP_BAD=2 and WXP_BAD=3 must each FAIL)
    Two real incidents are covered here.
    2026-12-06 (run 52): another job pushed after the checkout, so a plain "git push" was rejected. The fix then was a
    pull-rebase loop, which works when the other job changed a different file.
@@ -30,6 +30,10 @@ if (process.env.WXP_BAD === '1') {
     'exit 1\n';
 } else if (process.env.WXP_BAD === '2') {
   step = step.split('git reset -q --hard origin/main').join(':'); /* regenerate on a stale checkout: the push can only be rejected */
+} else if (process.env.WXP_BAD === '3') {
+  /* the guard is gone: a failed fetch falls through and a stale snapshot gets published */
+  step = step.split('if ! timeout 30 git fetch -q origin main; then echo "fetch attempt $i failed or timed out"; sleep $((i * 5)); continue; fi')
+             .join('timeout 30 git fetch -q origin main || true');
 }
 step = step.replace(/sleep \$\(\(i \* 5\)\)/g, 'sleep 0');
 
@@ -69,7 +73,11 @@ function setup(opts) {
     if (opts.moves.feed) { fs.writeFileSync(path.join(a, 'feed.json'), '{"n":1}\n'); }
     sh('git add -A && git commit -q -m "other job" && git push -q origin main', a);
   }
-  if (opts.brokenRemote) { sh('git remote set-url origin ' + path.join(tmp, 'missing.git'), b); }
+  if (opts.brokenRemote) {
+    /* only the fetch side is broken: if the step ignored the failed fetch it could still push a stale snapshot */
+    sh('git remote set-url origin ' + path.join(tmp, 'missing.git'), b);
+    sh('git remote set-url --push origin ' + bare, b);
+  }
   if (opts.rejectPushes) {
     var hook = path.join(bare, 'hooks/pre-receive');
     fs.writeFileSync(hook, '#!/bin/sh\nn=$(cat "$GIT_DIR/reject-count" 2>/dev/null || echo 0)\nn=$((n+1))\necho $n > "$GIT_DIR/reject-count"\nif [ ' + opts.rejectPushes + ' -eq 0 ] || [ $n -le ' + opts.rejectPushes + ' ]; then echo "rejected on purpose" >&2; exit 1; fi\nexit 0\n');
