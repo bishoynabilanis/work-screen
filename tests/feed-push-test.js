@@ -1,4 +1,4 @@
-/* Feed publish step. Run: node tests/feed-push-test.js   (FXP_BAD=1 and FXP_BAD=2 must each FAIL)
+/* Feed publish step. Run: node tests/feed-push-test.js   (FXP_BAD=1, FXP_BAD=2 and FXP_BAD=3 must each FAIL)
    feed.yml writes feed.json and weather.json, and weather.yml writes weather.json too, so the same same-file race
    that turned weather run 50383454220 red on 2026-12-18 waits here as well: two runs land in the same minute, one
    rebases its commit on top of the other's and hits "CONFLICT (content)". The step now never rebases: it starts from
@@ -29,6 +29,10 @@ if (process.env.FXP_BAD === '1') {
     'exit 1\n';
 } else if (process.env.FXP_BAD === '2') {
   step = step.split('git reset -q --hard origin/main').join(':'); /* regenerate on a stale checkout: every push is rejected */
+} else if (process.env.FXP_BAD === '3') {
+  /* the guard is gone: a failed fetch falls through and a stale snapshot gets published */
+  step = step.split('if ! timeout 30 git fetch -q origin main; then echo "fetch attempt $i failed or timed out"; sleep $((i * 5)); continue; fi')
+             .join('timeout 30 git fetch -q origin main || true');
 }
 step = step.replace(/sleep \$\(\(i \* 5\)\)/g, 'sleep 0');
 
@@ -82,6 +86,11 @@ function setup(opts) {
     }
     sh('git add -A && git commit -q -m "other job" && git push -q origin main', a);
   }
+  if (opts.brokenRemote) {
+    /* only the fetch side is broken: if the step ignored the failed fetch it could still push a stale snapshot */
+    sh('git remote set-url origin ' + path.join(tmp, 'missing.git'), b);
+    sh('git remote set-url --push origin ' + bare, b);
+  }
   if (opts.rejectPushes) {
     var hook = path.join(bare, 'hooks/pre-receive');
     fs.writeFileSync(hook, '#!/bin/sh\nn=$(cat "$GIT_DIR/reject-count" 2>/dev/null || echo 0)\nn=$((n+1))\necho $n > "$GIT_DIR/reject-count"\nif [ ' + opts.rejectPushes + ' -eq 0 ] || [ $n -le ' + opts.rejectPushes + ' ]; then echo "rejected on purpose" >&2; exit 1; fi\nexit 0\n');
@@ -127,6 +136,12 @@ check(r3.log[0] === 'Update feed.json (state and time only)', 'the retried feed 
 /* 4. Every push rejected: the step must fail honestly, not pretend it published. */
 var r4 = runStep({ moves: { weather: true }, rejectPushes: 99, fakeFeed: 3, fakeTemp: 99 });
 check(r4.code !== 0, 'the step fails when the push never lands', 'exit ' + r4.code);
+
+/* 5. The remote is unreachable for fetch but reachable for push: a step that ignored the failed fetch would publish
+   a stale snapshot and exit green, so this is what makes the guard itself covered. */
+var r5 = runStep({ brokenRemote: true, fakeFeed: 7, fakeTemp: 42 });
+check(r5.code !== 0, 'the step fails honestly when it cannot reach the remote for fetch', 'exit ' + r5.code);
+check(r5.feed.n === 0, 'nothing stale is published when the fetch never succeeds', 'n ' + r5.feed.n);
 
 console.log(fails ? 'feed-push-test FAIL ' + fails : 'PASS: feed publish step survives the same-file race, publishes on top of another job without losing its file, retries a rejected push and fails honestly');
 process.exit(fails ? 1 : 0);
