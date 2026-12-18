@@ -11,7 +11,7 @@ permissions:
 jobs:
   weather:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -22,14 +22,17 @@ jobs:
           # "CONFLICT (content): Merge conflict in weather.json", four identical retries, red run). So never rebase:
           # start from the current main and let the updater decide again on top of it. It writes nothing when the
           # published snapshot is already fresh and unchanged, and otherwise the push carries a real change.
+          # Every network step is bounded: a stalled fetch once hung for 300s and the job timeout killed the run
+          # before it could publish (run 50401866199, 2026-12-18: "Connection timed out after 300034 milliseconds"),
+          # so a slow attempt now fails fast and the loop retries instead of burning the whole job budget.
           for i in 1 2 3 4; do
-            git fetch -q origin main
+            if ! timeout 30 git fetch -q origin main; then echo "fetch attempt $i failed or timed out"; sleep $((i * 5)); continue; fi
             git reset -q --hard origin/main
             node scripts/update-weather.js
             git add weather.json
             if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
             git commit -q -m "Update weather.json (coarse)"
-            if git push -q origin HEAD:main; then exit 0; fi
+            if timeout 60 git push -q origin HEAD:main; then exit 0; fi
             sleep $((i * 5))
           done
           echo "could not publish a weather snapshot after 4 attempts"
