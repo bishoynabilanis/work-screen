@@ -14,17 +14,23 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: node scripts/update-weather.js
       - run: |
-          git add weather.json
-          git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update weather.json (coarse)"
-          set +e
+          # The hourly cron and the watchdog dispatch can land in the same minute, and both write weather.json.
+          # Rebasing our own commit on top of theirs conflicts on that file every time (run 50383454220, 2026-12-18:
+          # "CONFLICT (content): Merge conflict in weather.json", four identical retries, red run). So never rebase:
+          # start from the current main and let the updater decide again on top of it. It writes nothing when the
+          # published snapshot is already fresh and unchanged, and otherwise the push carries a real change.
           for i in 1 2 3 4; do
-            if git pull --rebase && git push; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            node scripts/update-weather.js
+            git add weather.json
+            if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
+            git commit -q -m "Update weather.json (coarse)"
+            if git push -q origin HEAD:main; then exit 0; fi
             sleep $((i * 5))
           done
+          echo "could not publish a weather snapshot after 4 attempts"
           exit 1
