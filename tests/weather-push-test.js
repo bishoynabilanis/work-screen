@@ -15,6 +15,7 @@ var m = wf.match(/- run: \|\n((?:          .*\n?)+)/);
 if (!m) { console.log('FAIL: the publish step is not the first run block in weather.yml'); process.exit(1); }
 var step = m[1].replace(/^ {10}/gm, '');
 if (step.indexOf('git pull --rebase') >= 0) { console.log('FAIL: the publish step still rebases'); process.exit(1); }
+if (step.indexOf('timeout 30 git fetch') < 0) { console.log('FAIL: the fetch is not bounded, so one stalled attempt can eat the whole job'); process.exit(1); }
 if (process.env.WXP_BAD === '1') {
   /* the code that failed on 2026-12-18 */
   step = 'node scripts/update-weather.js\n' +
@@ -68,6 +69,7 @@ function setup(opts) {
     if (opts.moves.feed) { fs.writeFileSync(path.join(a, 'feed.json'), '{"n":1}\n'); }
     sh('git add -A && git commit -q -m "other job" && git push -q origin main', a);
   }
+  if (opts.brokenRemote) { sh('git remote set-url origin ' + path.join(tmp, 'missing.git'), b); }
   if (opts.rejectPushes) {
     var hook = path.join(bare, 'hooks/pre-receive');
     fs.writeFileSync(hook, '#!/bin/sh\nn=$(cat "$GIT_DIR/reject-count" 2>/dev/null || echo 0)\nn=$((n+1))\necho $n > "$GIT_DIR/reject-count"\nif [ ' + opts.rejectPushes + ' -eq 0 ] || [ $n -le ' + opts.rejectPushes + ' ]; then echo "rejected on purpose" >&2; exit 1; fi\nexit 0\n');
@@ -111,6 +113,11 @@ check(r3.log[0] === 'Update weather.json (coarse)', 'the retried snapshot lands'
 /* 4. Every push rejected: the step must fail honestly, not pretend it published. */
 var r4 = runStep({ moves: { feed: true }, rejectPushes: 99 });
 check(r4.code !== 0, 'the step fails when the push never lands', 'exit ' + r4.code);
+
+/* 5. The remote is unreachable: a stalled or failing fetch must not publish anything or hang forever. */
+var r5 = runStep({ brokenRemote: true, fakeTemp: 42 });
+check(r5.code !== 0, 'the step fails honestly when it cannot reach the remote', 'exit ' + r5.code);
+check(r5.published.temp === 20, 'nothing stale is published when the fetch never succeeds', 'temp ' + r5.published.temp);
 
 console.log(fails ? 'weather-push-test FAIL ' + fails : 'PASS: weather publish step survives the same-file race, keeps a fresher snapshot, retries a rejected push and fails honestly');
 process.exit(fails ? 1 : 0);
