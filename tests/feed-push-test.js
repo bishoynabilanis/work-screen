@@ -12,6 +12,7 @@ var m = wf.match(/- run: \|\n((?:          .*\n?)+)/);
 if (!m) { console.log('FAIL: the publish step is not a run block in feed.yml'); process.exit(1); }
 var step = m[1].replace(/^ {10}/gm, '');
 if (step.indexOf('git pull --rebase') >= 0) { console.log('FAIL: the publish step still rebases'); process.exit(1); }
+if (step.indexOf('timeout 30 git fetch') < 0) { console.log('FAIL: the fetch is not bounded, so one stalled attempt can eat the whole job'); process.exit(1); }
 if (step.indexOf('node scripts/update-feed.js') < 0) { console.log('FAIL: the publish step does not rerun the feed updater'); process.exit(1); }
 if (process.env.FXP_BAD === '1') {
   /* the shape that fails on a same-file race */
@@ -36,14 +37,14 @@ function sh(cmd, cwd) {
     env: Object.assign({}, process.env, { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }) });
 }
 /* Stand-ins for the two real updaters: each writes its file only when the value changed, like decide(). */
+/* The real update-feed stamps generatedAt on every run, so this stub always writes: that is why the reset, not a
+   no-op branch, is what makes a same-minute race safe here. */
 var FEED_STUB = [
   "'use strict';",
   "var fs = require('fs'), path = require('path');",
   "var f = path.join(__dirname, '..', 'feed.json');",
-  "var next = { generatedAt: '2026-12-19T00:00:00Z', n: Number(process.env.FAKE_FEED || 1) };",
-  "var old = null;",
-  "try { old = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { old = null; }",
-  "if (!old || JSON.stringify(old) !== JSON.stringify(next)) { fs.writeFileSync(f, JSON.stringify(next, null, 2) + '\\n'); }"
+  "var next = { generatedAt: new Date().toISOString().replace(/\\.\\d+Z$/, 'Z'), n: Number(process.env.FAKE_FEED || 1) };",
+  "fs.writeFileSync(f, JSON.stringify(next, null, 2) + '\\n');"
 ].join('\n');
 var WEATHER_STUB = [
   "'use strict';",
@@ -106,32 +107,26 @@ function runStep(env) {
 var fails = 0;
 function check(ok, label, extra) { if (!ok) { fails++; console.log('FAIL: ' + label + (extra ? ' :: ' + extra : '')); } }
 
-/* 1. Another run already published the same feed.json in the same minute: nothing to publish, exit green. */
-var r1 = runStep({ moves: { feed: 1 }, rejectPushes: 0, fakeFeed: 1, fakeTemp: 20 });
-check(r1.code === 0, 'the step succeeds when the same snapshot already landed (no rebase conflict)', 'exit ' + r1.code + ' ' + r1.out.slice(-300));
-check(r1.log[0] === 'other job', 'no empty or duplicate commit is added', r1.log.slice(0, 3).join(' / '));
-check(r1.feed.n === 1, 'the published feed.json is the fresh one', 'n ' + r1.feed.n);
+/* 1. The same-minute race: both runs write feed.json, each with its own generatedAt. */
+var r1 = runStep({ moves: { feed: 1 }, rejectPushes: 0, fakeFeed: 2, fakeTemp: 20 });
+check(r1.code === 0, 'the step succeeds when both runs write the same file (no rebase conflict)', 'exit ' + r1.code + ' ' + r1.out.slice(-300));
+check(r1.log[0] === 'Update feed.json (state and time only)', 'our commit lands on top of the other job', r1.log.slice(0, 3).join(' / '));
+check(r1.feed.n === 2, 'the published feed.json is ours', 'n ' + r1.feed.n);
 
-/* 2. The 2026-12-18 shape: both runs write weather.json in the same minute with their own timestamp. */
-var r2 = runStep({ moves: { weather: true }, rejectPushes: 0, fakeFeed: 1, fakeTemp: 21 });
-check(r2.code === 0, 'the step succeeds when both runs write the same file (no rebase conflict)', 'exit ' + r2.code + ' ' + r2.out.slice(-300));
-check(r2.weather.temp === 21, 'our reading is published on top of theirs', 'temp ' + r2.weather.temp);
-check(r2.log[0] === 'Update feed.json (state and time only)', 'the commit lands after the other job', r2.log.slice(0, 3).join(' / '));
+/* 2. Another job moved weather.json after the checkout: the feed commit lands and their snapshot is kept. */
+var r2 = runStep({ moves: { weather: true }, rejectPushes: 0, fakeFeed: 3, fakeTemp: 99 });
+check(r2.code === 0, 'the step succeeds when the remote moved ahead with another file', 'exit ' + r2.code + ' ' + r2.out.slice(-200));
+check(r2.feed.n === 3, 'the published feed.json is ours', 'n ' + r2.feed.n);
+check(r2.weather.temp === 99, 'the weather snapshot the other job published is kept, not overwritten', 'temp ' + r2.weather.temp);
 
-/* 3. Another job pushed a different file after the checkout: the feed snapshot must still land, theirs is kept. */
-var r3 = runStep({ moves: { weather: true }, rejectPushes: 0, fakeFeed: 2, fakeTemp: 99 });
-check(r3.code === 0, 'the step succeeds when the remote moved ahead with another file', 'exit ' + r3.code + ' ' + r3.out.slice(-200));
-check(r3.feed.n === 2, 'the published feed.json is ours', 'n ' + r3.feed.n);
-check(r3.weather.temp === 99, 'the weather snapshot the other job published is kept, not overwritten', 'temp ' + r3.weather.temp);
+/* 3. One rejected push, then the retry lands. */
+var r3 = runStep({ moves: { weather: true }, rejectPushes: 1, fakeFeed: 3, fakeTemp: 99 });
+check(r3.code === 0, 'the step retries a rejected push and succeeds', 'exit ' + r3.code + ' ' + r3.out.slice(-200));
+check(r3.log[0] === 'Update feed.json (state and time only)', 'the retried feed commit lands', r3.log.slice(0, 3).join(' / '));
 
-/* 4. One rejected push, then the retry lands. */
-var r4 = runStep({ moves: { weather: true }, rejectPushes: 1, fakeFeed: 2, fakeTemp: 99 });
-check(r4.code === 0, 'the step retries a rejected push and succeeds', 'exit ' + r4.code + ' ' + r4.out.slice(-200));
-check(r4.log[0] === 'Update feed.json (state and time only)', 'the retried feed commit lands', r4.log.slice(0, 3).join(' / '));
-
-/* 5. Every push rejected: the step must fail honestly, not pretend it published. */
-var r5 = runStep({ moves: { weather: true }, rejectPushes: 99, fakeFeed: 2, fakeTemp: 99 });
-check(r5.code !== 0, 'the step fails when the push never lands', 'exit ' + r5.code);
+/* 4. Every push rejected: the step must fail honestly, not pretend it published. */
+var r4 = runStep({ moves: { weather: true }, rejectPushes: 99, fakeFeed: 3, fakeTemp: 99 });
+check(r4.code !== 0, 'the step fails when the push never lands', 'exit ' + r4.code);
 
 console.log(fails ? 'feed-push-test FAIL ' + fails : 'PASS: feed publish step survives the same-file race, publishes on top of another job without losing its file, retries a rejected push and fails honestly');
 process.exit(fails ? 1 : 0);
