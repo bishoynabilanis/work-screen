@@ -14,7 +14,7 @@ permissions:
 jobs:
   feed:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: node tests/feed-test.js
@@ -28,18 +28,21 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # feed.yml writes feed.json and weather.json, and the weather workflow writes weather.json, so a run can
           # land on top of another run's commit. Rebasing our commit over theirs conflicts on those files, so never
-          # rebase: start from the current main and let both updaters decide again on top of it. Each one writes
-          # nothing when the published file is already fresh and unchanged, so a run that lost the race finds
-          # nothing to publish and exits green instead of fighting over the file.
+          # rebase: start from the current main, reset onto it and let both updaters decide again on top of it. The
+          # reset is what makes a same-minute race safe: our commit lands on top of theirs instead of conflicting.
+          # update-feed stamps generatedAt on every run, so this step normally has a change to publish; the
+          # nothing-to-publish branch stays as a guard for a regeneration that comes out identical.
+          # Every network step is bounded: a stalled fetch hung for 300s and the job timeout killed the run before it
+          # could publish (weather run 50401866199, 2026-12-18), so a slow attempt now fails fast and the loop retries.
           for i in 1 2 3 4; do
-            git fetch -q origin main
+            if ! timeout 30 git fetch -q origin main; then echo "fetch attempt $i failed or timed out"; sleep $((i * 5)); continue; fi
             git reset -q --hard origin/main
             node scripts/update-feed.js
             node scripts/update-weather.js || true
             git add feed.json weather.json
             if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
             git commit -q -m "Update feed.json (state and time only)"
-            if git push -q origin HEAD:main; then exit 0; fi
+            if timeout 60 git push -q origin HEAD:main; then exit 0; fi
             sleep $((i * 5))
           done
           echo "could not publish feed.json after 4 attempts"
