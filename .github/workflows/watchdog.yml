@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '23 * * * *'
     - cron: '53 * * * *'
+  # Cron slots get dropped for hours at a time in this repo (2026-12-19), so a push to main also runs the check.
+  # It still dispatches weather only when the published snapshot is past its 75-minute threshold.
+  push:
+    branches: [main]
   workflow_dispatch:
 concurrency:
   group: watchdog
@@ -12,6 +16,8 @@ permissions:
   contents: read
 jobs:
   watchdog:
+    # Skip our own publish commits so the push trigger cannot loop; schedule runs are unaffected.
+    if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
