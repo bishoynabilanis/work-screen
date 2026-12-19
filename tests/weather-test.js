@@ -48,6 +48,7 @@ chk(/git add weather\.json\n/.test(wf) && !/git add (-A|\.)/.test(wf) && !/feed\
 chk(/git add weather\.json\n[\s\S]*if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi/.test(wf), 'workflow commits only when the file changed');
 chk(/timeout-minutes: 10/.test(wf) && /timeout 30 git fetch/.test(wf) && /timeout 60 git push/.test(wf), 'workflow bounds every network step and gives the job 10 minutes, so one stalled fetch cannot kill the run');
 chk(/push:\n    branches: \[main\]/.test(wf) && /if: github\.event_name != 'push' \|\| github\.actor != 'github-actions\[bot\]'/.test(wf), 'workflow also runs on a push to main, and skips its own publish commit so the trigger cannot loop');
+chk(/repository_dispatch:\n    types: \[makkook-tick\]/.test(wf), 'workflow also accepts the hourly nudge from the Makkook job, so a dropped cron slot is not a multi-hour gap');
 /* page: no third-party request from the visitor's browser */
 chk(!/open-meteo/i.test(o3) && !/open-meteo/i.test(app), 'scene and app code never mention Open-Meteo');
 var om = html.match(/open-meteo/gi) || [];
