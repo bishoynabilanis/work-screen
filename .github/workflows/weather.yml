@@ -6,6 +6,11 @@ on:
     # the repo ran fine), and a second slot halves the chance that the published snapshot goes hours without a run.
     - cron: '19 * * * *'
     - cron: '49 * * * *'
+  # GitHub's scheduler drops cron slots in this repo for hours at a time (2026-12-19: no scheduled run of any
+  # workflow between 01:43Z and 04:00Z while push-triggered runs worked). A push to main is the one event that still
+  # arrives, so it also refreshes the snapshot; the updater writes nothing when the published file is fresh.
+  push:
+    branches: [main]
   workflow_dispatch:
 concurrency:
   group: weather
@@ -14,6 +19,8 @@ permissions:
   contents: write
 jobs:
   weather:
+    # Skip our own publish commit so the push trigger cannot loop; schedule runs are unaffected.
+    if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
