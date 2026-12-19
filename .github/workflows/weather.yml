@@ -1,7 +1,11 @@
 name: weather
 on:
   schedule:
+    # Two fixed minutes an hour, both off the busy :00/:15/:30/:45 slots. One hourly slot is easy for the GitHub
+    # scheduler to drop under load (2026-12-18: three slots in a row produced no run at all while other workflows in
+    # the repo ran fine), and a second slot halves the chance that the published snapshot goes hours without a run.
     - cron: '19 * * * *'
+    - cron: '49 * * * *'
   workflow_dispatch:
 concurrency:
   group: weather
