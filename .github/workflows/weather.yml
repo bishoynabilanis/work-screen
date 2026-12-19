@@ -11,6 +11,10 @@ on:
   # arrives, so it also refreshes the snapshot; the updater writes nothing when the published file is fresh.
   push:
     branches: [main]
+  # Makkook's hourly job nudges this repo when GitHub is dropping cron slots here (2026-12-19: the weather snapshot
+  # went 5h34m without a run). The nudge carries no data: this workflow decides for itself whether to publish.
+  repository_dispatch:
+    types: [makkook-tick]
   workflow_dispatch:
 concurrency:
   group: weather
