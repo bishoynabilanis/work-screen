@@ -7,6 +7,9 @@ on:
   # It still dispatches weather only when the published snapshot is past its 75-minute threshold.
   push:
     branches: [main]
+  # Makkook's hourly job nudges this repo when GitHub is dropping cron slots here; the staleness rule still decides.
+  repository_dispatch:
+    types: [makkook-tick]
   workflow_dispatch:
 concurrency:
   group: watchdog
