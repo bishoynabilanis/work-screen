@@ -93,6 +93,7 @@ async function sim(lastWeather, anyWeather) {
   chk(/permissions:\s*\n\s+actions: write\s*\n\s+contents: read/.test(wf), 'workflow has actions: write and only read access to contents');
   chk(/workflow_dispatch:/.test(wf) && /run: node scripts\/watchdog\.js/.test(wf) && /GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/.test(wf), 'workflow runs the script with the built-in token and can be started by hand');
   chk(/push:\n    branches: \[main\]/.test(wf) && /if: github\.event_name != 'push' \|\| github\.actor != 'github-actions\[bot\]'/.test(wf), 'workflow also runs on a push to main, and skips its own publish commits so the trigger cannot loop');
+  chk(/repository_dispatch:\n    types: \[makkook-tick\]/.test(wf), 'workflow also accepts the hourly nudge from the Makkook job, so a dropped cron slot is not a multi-hour gap');
   chk(!/git (push|commit|add)/.test(wf + src) && !/writeFile/.test(src), 'it writes nothing to the repo');
   console.log(fails ? 'FAIL ' + fails + ' of ' + n : '0 FAIL (' + n + ' checks)'); process.exit(fails ? 1 : 0);
 })();
