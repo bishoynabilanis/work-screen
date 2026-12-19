@@ -41,7 +41,7 @@ chk(Object.keys(out).sort().join() === 'cloud,code,temp,updated', 'written file 
 var url = (script.match(/var API = '([^']+)'/) || [, ''])[1];
 chk(/^https:\/\/api\.open-meteo\.com\/v1\/forecast\?latitude=25\.2&longitude=55\.3&current=temperature_2m,weather_code,cloud_cover/.test(url), 'API call is Open-Meteo with city-level Dubai coordinates (one decimal) and three variables');
 chk(!/feed\.json|staff|assistant|handoff|process\.env|secrets/.test(script), 'script never touches feed.json, work data, env or secrets');
-chk(!/cron:\s*'[^']*\*\/|cron:\s*'\*/.test(wf) && /cron: '\d{1,2} \* \* \* \*'/.test(wf), 'workflow cron is once an hour at a fixed minute');
+chk(!/cron:\s*'[^']*\*\/|cron:\s*'\*/.test(wf) && (function (m) { var mins = (wf.match(/cron: '(\d{1,2}) \* \* \* \*'/g) || []).map(function (x) { return Number(x.match(/(\d{1,2})/)[1]); }); return mins.length === 2 && Math.abs(mins[0] - mins[1]) === 30 && mins.every(function (x) { return x > 0 && x < 60 && x !== 0 && x !== 15 && x !== 30 && x !== 45; }); })(), 'workflow has two fixed cron minutes an hour, 30 minutes apart, both off the busy quarter-hours');
 chk((wf.match(/^permissions:\n  contents: write\n(?!  )/m) || []).length === 1 && !/(actions|issues|pull-requests|packages|id-token): /.test(wf), 'only permission is contents: write');
 chk(/runs-on: ubuntu-latest/.test(wf) && !/self-hosted/.test(wf), 'runs on a free GitHub-hosted runner');
 chk(/git add weather\.json\n/.test(wf) && !/git add (-A|\.)/.test(wf) && !/feed\.json/.test(wf), 'workflow commits weather.json only');
