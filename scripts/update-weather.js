@@ -5,7 +5,7 @@ var fs = require('fs'), path = require('path');
 var API = 'https://api.open-meteo.com/v1/forecast?latitude=25.2&longitude=55.3&current=temperature_2m,weather_code,cloud_cover&timezone=GMT';
 var FILE = path.join(__dirname, '..', 'weather.json');
 var CODES = [0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99];
-var HEARTBEAT_MIN = 120;
+var HEARTBEAT_MIN = 100;
 
 function parse(j) {
   var c = j && j.current;
@@ -17,7 +17,10 @@ function parse(j) {
   return { code: code, cloud: Math.round(cloud), temp: Math.round(t) };
 }
 /* Write only when one of the three fields changed. One exception: a refresh when the file is older than HEARTBEAT_MIN,
-   because the page treats a file older than about 3 hours as stale and would fall back to the plain sky on a calm night. */
+   because the page treats a file older than about 3 hours as stale and would fall back to the plain sky on a calm night.
+   100 rather than 120 on purpose: the workflow's hourly runs sit at :05, roughly 59.7 minutes after a write that landed
+   at :05:46, so a 120-minute heartbeat is tested at 119.7 minutes and misses by seconds (2026-12-30, run 603: green,
+   nothing published, the file reached 2h40m). At 100 the second hourly run always clears it and the file stays under 2h. */
 function decide(existing, fresh, nowMs) {
   if (!fresh) { return { write: false, why: 'no valid data' }; }
   if (!existing || typeof existing !== 'object') { return { write: true, why: 'no file yet' }; }
