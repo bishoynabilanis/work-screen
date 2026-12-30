@@ -42,7 +42,7 @@ function sh(cmd, cwd) {
     env: Object.assign({}, process.env, { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }) });
 }
 /* A stand-in for scripts/update-weather.js: it writes the snapshot only when the value changed or the published
-   file is missing or older than the 120-minute heartbeat, exactly like the real updater's decide(). */
+   file is missing or older than the 100-minute heartbeat, exactly like the real updater's decide(). */
 var STUB = [
   "'use strict';",
   "var fs = require('fs'), path = require('path');",
@@ -51,7 +51,7 @@ var STUB = [
   "var now = Date.now();",
   "var old = null;",
   "try { old = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { old = null; }",
-  "var stale = !old || !(Date.parse(old.updated) > 0) || now - Date.parse(old.updated) > 120 * 60000;",
+  "var stale = !old || !(Date.parse(old.updated) > 0) || now - Date.parse(old.updated) > 100 * 60000;",
   "if (!old || old.temp !== temp || stale) {",
   "  fs.writeFileSync(f, JSON.stringify({ updated: new Date(now).toISOString().replace(/\\.\\d+Z$/, 'Z'), code: 0, cloud: 80, temp: temp }, null, 2) + '\\n');",
   "}"
